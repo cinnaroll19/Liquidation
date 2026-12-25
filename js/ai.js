@@ -1,0 +1,407 @@
+/* ════════════════════════════════════════════════════════════════
+   ai.js — 會砍樹、躲樹林、搬真貨、做空玩家的 AI
+   · 跟玩家一樣受戰爭迷霧限制：只知道看得到的、記得的、雷達掃到的
+   · 只透過 sim.cmd() 下指令，和真人走同一個入口
+   · 走路用尋路＋直線修順：會走斜坡、直接跳下高台、爬梯，也會避開對手的高地射界
+   決策順序：① 被清算→換命  ② 自救還債  ③ 做空或扛走真貨  ④ 阻斷空間債
+             ⑤ 主動預支施壓  ⑥ 搶真貨／先藏再借  ⑦ 對槍、埋伏、搜索
+   ════════════════════════════════════════════════════════════════ */
+(function (root) {
+  'use strict';
+  const CD = root.CD;
+
+  /* 難度：see 看到人後多久敢開槍、err 準度誤差、gap 每槍多等幾秒、owe 多久發現你欠債、turn 轉身速度、skill 用技能的積極度 */
+  const LV = [
+    { see: .8, err: .4, gap: .65, owe: 1.4, turn: 4, skill: .3 },
+    { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1 },
+    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2 }
+  ];
+
+  class Bot {
+    constructor(sim, i, talk, lv = 1) { this.sim = sim; this.i = i; this.talk = talk; this.lv = LV[lv] || LV[1]; this.reset(); }
+
+    reset() {
+      const r = Math.random(), rand = CD.rand;
+      this.pathKey = ''; this.map = null; this.risk = null; this.stuckT = 0; this.sideT = 0; this.at = null; this.fv = { x: 0, z: 0 }; this.thinkT = rand(.1, .4); this.actT = 0; this.mode = ''; this.goal = null;
+      this.hist = []; this.vis = false; this.seeT = 0; this.last = null; this.scan = {};
+      this.owe = { space: 0, gun: 0, shield: 0 }; this.roll = {}; this.said = {};
+      this.shotT = rand(.1, .4); this.holdT = 0; this.tacT = 0; this.spot = null; this.ambushT = 0;
+      this.borrowT = rand(1.2, 5); this.spaceT = rand(4, 9);
+      this.perch = Math.random() < .45 ? rand(5, 11) : 0;     // 開局想先佔高地，最多待到第幾秒
+      // 開局打算：搶真槍 / 搶護盾 / 先偷藏真槍再借 / 直接借
+      this.plan = r < .3 ? 'gun' : r < .5 ? 'shield' : r < .74 ? 'stash' : 'loan';
+      this.lift = Math.random() < .5;                         // 開局封印期先到神壇時：扛起來等解封，還是直接預支再摸真貨平帳
+      this.stashed = false; this.hide = null; this.nest = null; this.greed = Math.random() < .65 ? rand(1.5, 5) : 0; // 願意花幾秒去搶符文
+    }
+
+    update(dt) {
+      const S = this.sim.S, me = S.p[this.i], op = S.p[1 - this.i];
+      me.in.x = me.in.z = 0; me.in.f = false;
+      if (!me.alive || !op.alive) return;
+      for (const k of ['thinkT', 'actT', 'shotT', 'holdT', 'tacT', 'borrowT', 'spaceT', 'ambushT']) this[k] -= dt;
+      this.perceive(S, me, op, dt);
+      if (me.stun > 0) return;
+      if (this.thinkT <= 0) { this.thinkT = .1; this.map = null; this.danger(S, me); this.think(S, me, op); this.map = null; this.useSkill(S, me, op); }
+      this.steer(S, me, op, dt);
+      if (this.mode !== 'short' && this.mode !== 'steal') this.aim(S, me, op, dt); else this.look(S, me, op, dt);
+    }
+
+    /* ── 感知 ── */
+    perceive(S, me, op, dt) {
+      this.vis = CD.seesFoe(S, this.i);
+      if (this.vis) {
+        this.last = { x: op.cell.x, y: op.cell.y, z: op.cell.z, t: S.time };
+        this.hist.push({ t: S.time, x: op.pos.x, y: op.pos.y, z: op.pos.z });
+        while (this.hist.length > 2 && this.hist[0].t < S.time - .17) this.hist.shift();
+        const a = this.hist[0], b = this.hist[this.hist.length - 1], T = b.t - a.t; if (T > .08) this.fv = { x: (b.x - a.x) / T, z: (b.z - a.z) / T }; // 對手大概往哪跑
+      } else {
+        this.hist.length = 0;
+        const g = S.ping[op.i];
+        if (g && (!this.last || g.t > this.last.t)) { const c = this.nearest(S, g.x, g.z); if (c) this.last = { ...c, t: g.t }; }
+      }
+      for (const k of CD.KINDS) {
+        const d = CD.debtOf(op, k);
+        if (d && d.st !== 'liq') { if (!this.owe[k]) this.roll[k] = Math.random(); this.owe[k] += dt; }
+        else { this.owe[k] = 0; this.said[k] = false; }
+      }
+    }
+    nearest(S, x, z) {
+      let b = null, bs = 1e9; const M = S.M;
+      for (let j = 0; j < M.D; j++) for (let i = 0; i < M.W; i++) { const s = Math.hypot(i - x, j - z); if (s < bs && CD.walkable(S, i, j)) { bs = s; b = { x: i, y: M.lv[j * M.W + i], z: j }; } }
+      return b;
+    }
+    /* 對手在比我高的地方：他看得到的格子走起來比較貴，寧可繞進樹林或貼著岩壁走 */
+    danger(S, me) {
+      const l = this.last, M = S.M; this.risk = null; if (!l || S.time - l.t > 4 || M.lv[l.z * M.W + l.x] <= M.lv[me.cell.z * M.W + me.cell.x]) return;
+      const eye = M.lv[l.z * M.W + l.x], w = this.riskA = this.riskA && this.riskA.length === M.N ? this.riskA : new Float32Array(M.N); w.fill(0);
+      for (let z = Math.max(0, l.z - 9); z <= Math.min(M.D - 1, l.z + 9); z++) for (let x = Math.max(0, l.x - 9); x <= Math.min(M.W - 1, l.x + 9); x++) { const k = z * M.W + x; if (M.lv[k] < eye && CD.lineClear(S, l, { x, z }, eye)) w[k] = .9; }
+      this.risk = w;
+    }
+    opt(me, o) { return Object.assign({ chop: this.chopCost(me), risk: this.risk }, o); }
+    chopCost(me) { return 4 + me.axe / CD.STEP; }
+    /* 同一次思考裡，到各目標的距離共用一張距離圖 */
+    cost(S, me, to) { if (!this.map) this.map = CD.flood3D(S, me.cell, null, this.opt(me)).dist; return this.map[to.z * S.M.W + to.x] * CD.STEP; }
+    act(a) { if (this.actT > 0) return; this.actT = .14; this.sim.cmd(this.i, { a }); }
+    say(k, how) { if (this.said[k]) return; this.said[k] = true; if (this.talk) this.sim.emit('warn', { k, how }); }
+    /* 身邊有想做的事就按下去 */
+    tryUse(S, act, k) { const u = CD.useTarget(S, this.i); if (u && u.act === act && (!k || u.k === k)) { this.act('use'); return true; } return false; }
+    tryGrab(S, act, k) { const g = CD.grabTarget(S, this.i); if (g && g.act === act && (!k || g.k === k)) { this.act('grab'); return true; } return false; }
+
+    /* ── 決策 ── */
+    think(S, me, op) {
+      const know = S.know[this.i], mine = k => CD.openDebt(me, k), his = k => CD.openDebt(op, k), rand = CD.rand;
+      this.mode = ''; this.goal = null;
+
+      // ① 已被做空：最後 2.5 秒全力換命
+      if (me.debts.some(d => d.st === 'liq')) { this.mode = 'berserk'; return this.fight(S, me, op, true); }
+
+      // ② 自救還債
+      const sp = CD.debtOf(me, 'space');
+      if (sp && sp.st === 'settling') { this.mode = 'hold'; return; }
+      if (sp) return this.paySpace(S, me, op, sp);
+      let best = null;
+      for (const k of CD.GOODS2) {
+        const d = mine(k), m = know[k]; if (!d) continue;
+        if (this.tryUse(S, 'settle', k)) return;
+        const need = m && m.x !== undefined ? this.cost(S, me, m) : 3;
+        if (!best || d.t - need < best.slack) best = { k, m, need, slack: d.t - need };
+      }
+      if (best) {
+        const m = best.m, foeNear = this.vis && m && m.st === 'at' && CD.cheb(op.cell, m) < 4;
+        if (this.holdT > 0 && best.slack > 3 && !foeNear && this.vis) { this.mode = 'fight'; return this.fight(S, me, op); }
+        this.mode = 'repay';
+        if (m && m.st === 'at') this.goal = m;
+        else if (m && m.st === 'foe') this.goal = op.cell;   // 追著扛槍的人跑
+        else this.search(S, me, best.k);
+        return;
+      }
+
+      // ③ 做空玩家：粉碎真貨，或扛走它鑽進樹林
+      for (const k of CD.GOODS2) {
+        if (!his(k) || !S.items[k].on || this.owe[k] < this.lv.owe) continue;
+        const m = know[k];
+        if (me.carry === k) {
+          this.mode = 'steal';
+          if (this.vis && CD.cheb(op.cell, me.cell) <= 2) { this.act('grab'); this.roll[k] = 1; return; } // 快被追上：放下，下一拍直接粉碎
+          if (!this.hide || CD.same(this.hide, me.cell)) this.hide = this.hideout(S, me, op) || this.hide;
+          this.goal = this.hide; return;
+        }
+        if (me.carry) { this.act('grab'); return; }
+        if (m && m.st === 'at') {
+          const n = this.cost(S, me, m); if (n > 60) continue;
+          const steal = this.roll[k] < .35 && his(k).t > n + 2;
+          this.mode = steal ? 'steal' : 'short'; this.goal = m;
+          this.say(k, steal ? 'steal' : 'short');
+          if (steal ? this.tryGrab(S, 'lift', k) : this.tryUse(S, 'short', k)) this.hide = null;
+          return;
+        }
+        if (!m) { this.mode = 'short'; this.search(S, me, k); return; }
+      }
+
+      // 手上扛著真貨但沒人欠債：先藏再借，或直接裝備
+      if (me.carry) {
+        if (this.plan === 'stash' && !this.stashed && me.carry === 'gun') {
+          this.mode = 'stash';
+          if (!this.hide) this.hide = this.hideout(S, me, op, 7);
+          if (this.hide && !CD.same(this.hide, me.cell)) { this.goal = this.hide; return; }
+          this.stashed = true; this.act('grab'); this.borrowT = 0; this.hide = null; return;
+        }
+        if (CD.sealed(S)) { this.plan = 'gun'; if (this.vis && this.los(S, me, op)) { this.act('grab'); this.lift = false; return; } this.mode = 'hold'; return; } // 封印期：抱著等解封，被看到才放下
+        if (me.ammo ? me.carry === 'gun' : me.sh && me.carry === 'shield') this.act('grab'); else this.act('use'); return; // 扛在背上也能直接裝備
+      }
+
+      // ④ 阻斷空間債
+      const od = CD.debtOf(op, 'space');
+      if (od && me.jams > 0 && this.owe.space > .3 && this.roll.space < .75) {
+        if (this.tryUse(S, 'jam')) return;
+        let t = null, tn = 1e9;
+        S.M.lads.forEach((L, l) => {
+          if (L.plat !== CD.platOf(S, od.to) || S.lad[l].jam > 0) return;
+          const f = L.foot, n = this.cost(S, me, f); if (n < tn) { tn = n; t = f; }
+        });
+        if (t && tn < od.t - 1) { this.mode = 'jam'; this.goal = t; this.say('space', 'jam'); return; }
+      }
+
+      // ⑤ 主動預支施壓（刻意留出被玩家反做空的空檔）
+      if (this.borrowT <= 0 && this.vis) {
+        const g = know.gun, s = know.shield, at = m => m && m.st === 'at', dist = CD.cheb(me.cell, op.cell);
+        if (!CD.borrowBlock(S, this.i, 'gun') && at(g) && !me.ammo && this.los(S, me, op) && dist > 1) {
+          const n = this.cost(S, me, g), safe = this.stashed || n < CD.pathCost(S, op.cell, g) * CD.STEP * 1.6;
+          this.borrowT = rand(1.4, 3);
+          if (n < 3.2 && safe && Math.random() < (this.plan === 'loan' || this.stashed ? .95 : .5) && this.sim.borrow(this.i, 'gun')) {
+            this.holdT = rand(1.6, 3.4); this.shotT = rand(.7, 1); return;
+          }
+        }
+        if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && me.hp <= 2 && !me.sh) {
+          const n = this.cost(S, me, s); this.borrowT = Math.max(this.borrowT, rand(1.2, 2.4));
+          if (n < 3 && Math.random() < .5 && this.sim.borrow(this.i, 'shield')) { this.holdT = rand(.5, 1.6); return; }
+        }
+      }
+      if (this.spaceT <= 0 && !CD.borrowBlock(S, this.i, 'space')) {
+        this.spaceT = rand(7, 13);
+        if (this.last && Math.random() < (me.ammo ? .8 : .4)) {
+          const c = [], M = S.M, to = CD.cellPos(M, this.last);
+          for (let z = 0; z < M.D; z++) for (let x = 0; x < M.W; x++) if (CD.warpable(S, x, z) && !(op.cell.x === x && op.cell.z === z)) {
+            const d = Math.hypot(x - to.x, z - to.z); if (d < (me.ammo ? 14 : 8) && CD.clearShot(S, me, CD.cellPos(M, { x, z }), to, me.ammo > 0)) c.push([x, z]);
+          }
+          if (c.length && this.sim.borrow(this.i, 'space', c[(Math.random() * c.length) | 0])) { this.shotT = rand(.6, .9); return; }
+        }
+      }
+
+      // 符文：快出現或已經出現，而且走得到就去搶
+      const rn = S.rune, rc = S.M.rs && S.M.rs[rn.at];
+      const bold = S.time > 30; // 拖太久就不搶符文、不埋伏，直接找對方打，避免兩邊隔著牆僵持
+      if (rc && !bold && !me.carry && !me.bk && (rn.on || rn.t < 1.8)) { const n = this.cost(S, me, rc); if (n < (this.vis ? 1.8 : this.greed) && n > rn.t - .8) { this.mode = 'rune'; this.goal = rc; return; } }
+
+      // ⑥ 搶真貨：裝備，或先扛去樹林藏好
+      const want = this.plan === 'shield' ? ['shield', 'gun'] : ['gun', 'shield'];
+      if (!((this.plan === 'loan' && S.time < 5) || (this.perch > S.time && this.plan !== 'stash'))) for (const k of want) {
+        const m = know[k], q = S.items[k], home = S.M.items[k];
+        if (!q.on && home && q.re > 0 && q.re < 5 && !(k === 'gun' ? me.ammo : me.sh)) { // 快重鑄好了：先到神壇旁邊卡位
+          const n = this.cost(S, me, home); if (n < q.re + 1.5 && n > q.re - 1.2 && !this.vis) { this.mode = 'grab'; this.goal = home; return; }
+        }
+        if (!m || m.st !== 'at' || !S.items[k].on || (k === 'gun' && (me.ammo || this.stashed)) || (k === 'shield' && me.sh)) continue;
+        const n = this.cost(S, me, m), on = this.last ? CD.pathCost(S, this.last, m, { chop: 6 }) * CD.STEP : 9;
+        if (n > 50 || n > on + .4) continue;
+        const stash = k === 'gun' && this.plan === 'stash' && !this.vis;
+        this.mode = 'grab'; this.goal = m;
+        if (stash) this.tryGrab(S, 'lift', k);
+        else if (CD.sealed(S)) { // 還不能裝備：到了神壇邊就扛走，或預支後馬上摸真貨平帳
+          if (n < .4) { if (this.lift && !this.vis) this.tryGrab(S, 'lift', k); else if (!CD.borrowBlock(S, this.i, k)) this.sim.borrow(this.i, k); }
+        } else this.tryUse(S, 'take', k);
+        return;
+      }
+
+      // ⑦ 看得到就打，看不到就埋伏或搜索
+      if (me.bk === 'veil' && this.vis && CD.cheb(me.cell, op.cell) > 3 && !me.ammo) { this.mode = 'hunt'; this.goal = op.cell; return; } // 隱身時先貼近再開火
+      if (this.vis) { this.mode = 'fight'; return this.fight(S, me, op); }
+      if (this.perch > S.time && !me.carry) { // 佔狙擊高地：站在朝場中央的邊緣等人
+        const M = S.M; if (me.cell.y === 2 && this.nest && CD.same(me.cell, this.nest)) { this.mode = 'perch'; return; }
+        if (!this.nest) { let bs = 1e9; for (let k = 0; k < M.N; k++) if (M.lv[k] === 2 && M.rd[k] < 0 && CD.walkable(S, k % M.W, (k / M.W) | 0)) { const c = { x: k % M.W, y: 2, z: (k / M.W) | 0 }, n = this.cost(S, me, c), s = n * 4 + Math.abs(c.x - M.W / 2) + Math.random(); if (n < 5 && s < bs) { bs = s; this.nest = c; } } }
+        if (this.nest) { this.mode = 'perch'; this.goal = this.nest; return; } this.perch = 0;
+      }
+      if (!bold && this.ambushT > 0 && CD.isBush(S, me.cell)) { this.mode = 'ambush'; return; }
+      if (this.last && S.time - this.last.t < 5 && !CD.same(this.last, me.cell)) {
+        if (!bold && me.hp <= 1 && this.ambushT < -6) { // 血少：躲進樹林等對方送上門
+          const b = this.bushes(S).filter(c => this.cost(S, me, c) < 1.6)[0];
+          if (b) { this.mode = 'ambush'; this.goal = b; if (CD.cheb(b, me.cell) <= 1) this.ambushT = rand(1.5, 3.5); return; }
+        }
+        this.mode = 'hunt'; this.goal = { x: this.last.x, y: this.last.y, z: this.last.z };
+        if (this.cost(S, me, this.goal) > 130) this.search(S, me);
+        return;
+      }
+      this.mode = 'hunt'; this.search(S, me);
+    }
+
+    /* 還空間債：先踢梯；路被樹擋住就下去砍出一條路 */
+    paySpace(S, me, op, d) {
+      this.mode = 'repay'; const M = S.M;
+      if (!d.armed) {
+        let b = null, bn = 1e9;
+        M.lads.forEach((L, l) => { if (S.lad[l].jam > 0 || L.plat !== CD.platOf(S, d.to)) return; const n = this.cost(S, me, L.top); if (n < bn) { bn = n; b = L.top; } });
+        if (b && bn < 90) this.goal = b; else { this.mode = 'hold'; if (this.vis) this.fight(S, me, op); }
+        return;
+      }
+      if (CD.findPath3D(S, d.o, me.cell)) { this.mode = 'hold'; return; }
+      const p = CD.findPath3D(S, d.o, me.cell, { chop: 8 }), t = p && p.find(c => S.tree[c.z * M.W + c.x]);
+      if (t) this.goal = t; else { this.mode = 'hold'; if (this.vis) this.fight(S, me, op); }
+    }
+
+    bushes(S) {
+      if (this.bu && this.buM === S.M) return this.bu; const o = [], M = S.M; this.buM = M;
+      for (let i = 0; i < M.N; i++) if (M.g[i] === 'b') o.push({ x: i % M.W, y: M.lv[i], z: (i / M.W) | 0 });
+      return this.bu = o;
+    }
+    /* 藏身處：離對手遠、自己近的樹林 */
+    hideout(S, me, op, limit) {
+      const f = CD.flood3D(S, me.cell, null, this.opt(me)), foe = this.last || op.cell; let b = null, bs = -1e9;
+      for (const c of this.bushes(S)) {
+        const n = f.dist[c.z * S.M.W + c.x]; if (n > (limit || 26) || CD.same(c, me.cell)) continue;
+        const s = Math.hypot(c.x - foe.x, c.z - foe.z) * (limit ? .6 : 1.2) - n * .5 + Math.random();
+        if (s > bs) { bs = s; b = c; }
+      }
+      return b;
+    }
+    /* 搜索：真貨附近、樹林、高地，挑最近又最久沒看過的。找某件真貨時，先追剛出現的共鳴波紋 */
+    search(S, me, k) {
+      const w = k && S.echo && S.echo[k]; if (w && S.time - w.t < 3.4) { const c = this.trace(S, me, w); if (c) { this.goal = c; return; } }
+      const M = S.M, f = CD.flood3D(S, me.cell, null, this.opt(me)); let b = null, bs = 1e9;
+      const spots = this.bushes(S).concat(M.lads.map(l => l.top), CD.GOODS2.map(k => M.items[k]).filter(Boolean), M.spawn.filter(Boolean));
+      for (const c of spots) {
+        const id = c.z * M.W + c.x;
+        if (f.dist[id] > 900) continue;
+        if (CD.spots(S, this.i, c, false)) { this.scan[id] = S.time; continue; }
+        const s = f.dist[id] - Math.min(14, S.time - (this.scan[id] || -20)) * 1.4 + Math.random() * .5 - (M.lv[id] === 2 ? 2 : 0);
+        if (s < bs) { bs = s; b = c; }
+      }
+      this.goal = b;
+    }
+
+    /* 波紋附近 3 格：先翻最近沒看過的樹林，都翻過就走到波紋中心 */
+    trace(S, me, w) {
+      const M = S.M; let b = null, bs = 1e9;
+      for (const c of this.bushes(S)) {
+        if (Math.hypot(c.x - w.x, c.z - w.z) > 3.6) continue; const id = c.z * M.W + c.x; if (CD.spots(S, this.i, c, false)) { this.scan[id] = S.time; continue; }
+        if (S.time - (this.scan[id] === undefined ? -20 : this.scan[id]) < 5) continue; const n = this.cost(S, me, c); if (n < bs) { bs = n; b = c; }
+      }
+      if (b) return b; const c = this.nearest(S, w.x, w.z); return c && this.cost(S, me, c) < 60 && CD.cheb(c, me.cell) > 1 ? c : null;
+    }
+
+    /* ── 走位 ── */
+    los(S, me, op) { return CD.clearShot(S, me, me.pos, op.pos, me.ammo > 0); }
+    fight(S, me, op, rush) {
+      const M = S.M, foe = this.vis ? op.pos : this.last ? CD.cellPos(M, this.last) : null;
+      if (!foe) return this.search(S, me);
+      if (this.tacT > 0) { this.goal = this.spot && !CD.same(this.spot, me.cell) ? this.spot : null; return; }
+      this.tacT = rush ? .2 : CD.rand(.3, .8);
+      const f = CD.flood3D(S, me.cell, null, { avoid: this.vis ? op.cell : null, risk: this.risk }), ready = me.cd < .25, sn = me.ammo > 0, R = rush ? 14 : 7, want = sn ? 7 : 4.5;
+      let b = null, bs = -1e9;
+      for (let z = Math.max(0, me.cell.z - R); z <= Math.min(M.D - 1, me.cell.z + R); z++) for (let x = Math.max(0, me.cell.x - R); x <= Math.min(M.W - 1, me.cell.x + R); x++) {
+        const k = z * M.W + x, c = f.dist[k]; if (c > R) continue;
+        const at = CD.cellPos(M, { x, z }), d = Math.hypot(x - foe.x, z - foe.z), see = CD.clearShot(S, me, at, foe, sn);
+        let s = -c * .22 + Math.random() * 1.6;
+        if (rush) s += see ? 6 : -d * .5;
+        else {
+          s += see ? (ready ? 3.2 : -1) : (ready ? 0 : 1.4);
+          s -= Math.abs(d - want) * .32;
+          s += (at.y - foe.y) / CD.LH * (sn ? 1.3 : .8);            // 搶高地，不待在對手腳下
+          if (d > 1.6 && M.g[k] === 'b') s += 1.1;                  // 站在樹林裡開火
+        }
+        if (s > bs) { bs = s; b = { x, y: M.lv[k], z }; }
+      }
+      this.spot = b; this.goal = b && !CD.same(b, me.cell) ? b : null;
+    }
+
+    /* 從目前位置直直走到某格會不會撞到東西（把格子路徑修成順的斜線） */
+    straight(S, me, c) {
+      const M = S.M, dx = c.x - me.pos.x, dz = c.z - me.pos.z, n = Math.ceil(Math.hypot(dx, dz) / .25), y = me.pos.y;
+      for (let i = 1; i <= n; i++) {
+        const x = me.pos.x + dx * i / n, z = me.pos.z + dz * i / n;
+        for (const a of [-.34, .34]) for (const b of [-.34, .34]) { const u = Math.round(x + a), v = Math.round(z + b); if (!CD.walkable(S, u, v) || M.rd[v * M.W + u] >= 0 || Math.abs(M.fy[v * M.W + u] - y) > .2) return false; }
+      }
+      return true;
+    }
+    steer(S, me, op, dt) {
+      const M = S.M, g = this.goal, go = (x, z, k = 1) => { const a = x - me.pos.x, b = z - me.pos.z, l = Math.hypot(a, b); if (l > .06) { me.in.x = a / l * k; me.in.z = b / l * k; } };
+      if (!g || me.climb) { this.stuckT = 0; return; }
+      if (CD.same(g, me.cell)) { if (Math.hypot(g.x - me.pos.x, g.z - me.pos.z) > .25) go(g.x, g.z, .5); return; }
+      const foe = this.vis && !CD.same(op.cell, g) && !CD.same(op.cell, me.cell) ? op.cell : null, id = c => c ? c.z * M.W + c.x : -1;
+      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.lad.map(l => l.down && l.jam <= 0 ? 1 : 0).join('')].join();
+      if (key !== this.pathKey) { // 狀況沒變就沿用上一條路
+        const o = this.opt(me); this.pathKey = key;
+        this.path = CD.findPath3D(S, me.cell, g, { ...o, avoid: foe }) || CD.findPath3D(S, me.cell, g, o);
+      }
+      const path = this.path; if (!path || path.length < 2) return;
+      let n = path[1]; const tree = S.tree[id(n)];
+      if (tree) { // 前面是樹：靠過去面向它，冷卻好就砍
+        const l = Math.hypot(n.x - me.pos.x, n.z - me.pos.z); if (l > 1.3) go(n.x, n.z); me.face = Math.atan2(n.z - me.pos.z, n.x - me.pos.x); me.faceT = .3;
+        if (me.axe <= 0 && l < 1.6) this.act('chop'); return;
+      }
+      const w = CD.stepKind(S, me.cell, n);
+      if (w === 2) { if (n.y > me.cell.y) { go(me.cell.x, me.cell.z, .7); this.act('use'); return; } }
+      else if (w === 1) for (let i = Math.min(path.length - 1, 5); i > 1; i--) if (this.straight(S, me, path[i])) { n = path[i]; break; }
+      go(n.x, n.z);
+      // 卡住半秒就往旁邊擠一下
+      const a = this.at; if (!a || Math.hypot(a.x - me.pos.x, a.z - me.pos.z) > .3) { this.at = { x: me.pos.x, z: me.pos.z }; this.stuckT = 0; } else if ((this.stuckT += dt) > .5) { this.sideT = .25; this.side = Math.random() < .5 ? 1 : -1; this.stuckT = 0; this.pathKey = ''; }
+      if (this.sideT > 0) { this.sideT -= dt; const x = me.in.x; me.in.x = me.in.x * .3 - me.in.z * this.side; me.in.z = me.in.z * .3 + x * this.side; }
+    }
+
+    /* 每 0.1 秒想一次要不要用技能：兩個技能各自判斷 */
+    useSkill(S, me, op) {
+      const d = Math.hypot(op.pos.x - me.pos.x, op.pos.z - me.pos.z), M = S.M;
+      CD.HEROES[me.hero].k.forEach((id, s) => {
+        if (me.cds[s] > 0) return; const q = this[id](S, me, op, d, M); if (q && Math.random() < q[0] * this.lv.skill) { this.sim.cmd(this.i, Object.assign({ a: 'skill', s }, q[1])); if (id === 'dash') this.shotT = Math.min(this.shotT, CD.rand(.16, .3)); } // 閃完馬上接一槍
+      });
+    }
+    dash(S, me, op, d, M) {
+      if (me.carry || me.root > 0) return;
+      if (this.vis && this.mode === 'fight' && d < 11) { // 對槍時橫向閃開
+        const w = Math.random() < .5 ? 1 : -1, x = -(op.pos.z - me.pos.z) / d * w, z = (op.pos.x - me.pos.x) / d * w, c = CD.cellAt(M, me.pos.x + x * 2.5, me.pos.z + z * 2.5);
+        return CD.walkable(S, c.x, c.z) && c.y === me.cell.y ? [.07, { x, z }] : null;
+      }
+      if (this.goal && (this.mode === 'repay' || this.mode === 'short') && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 4 && Math.hypot(me.vx, me.vz) > 4) return [.15, { x: me.vx, z: me.vz }];
+    }
+    /* 煙幕：受傷時丟在腳下補血；扛著貨或趕著還債時，丟在兩人中間擋視線 */
+    smoke(S, me, op, d) {
+      if (me.hp < 3 && !me.climb) return [me.hp <= 1 ? .35 : .08, { x: me.pos.x + me.vx * .35, z: me.pos.z + me.vz * .35 }]; // 丟在腳下補血
+      if (!this.vis || d < 3) return; const need = me.carry || (this.mode === 'repay' && d < 9) || op.ammo > 0 && !me.ammo; if (!need) return;
+      const k = Math.min(3, d * .5) / d; return [.12, { x: me.pos.x + (op.pos.x - me.pos.x) * k, z: me.pos.z + (op.pos.z - me.pos.z) * k }];
+    }
+    trap(S, me, op, d, M) {
+      if (S.traps[this.i]) return; if (CD.GOODS2.some(k => S.items[k].on && S.items[k].by < 0 && Math.hypot(S.items[k].x - me.pos.x, S.items[k].z - me.pos.z) < 1.6)) return [.35];
+      if (this.mode === 'perch' || this.mode === 'ambush' || this.mode === 'hold') return [.1]; if (this.vis && d < 5) return [.05]; if (M.rd[me.cell.z * M.W + me.cell.x] >= 0) return [.06];
+    }
+    /* 鎖鏈鉤：中間沒擋住就甩，瞄準時帶一點提前量 */
+    hook(S, me, op, d) {
+      if (!this.vis || me.carry || d < 2.6 || d > 7.3 || !CD.hookFree(S, me.pos, op.pos)) return; // 高一階的狙擊手也鉤得下來
+      const t = d / 21, e = this.lv.err * d * 1.2, r = () => (Math.random() - .5) * e; return [op.carry ? .4 : op.pos.y - me.pos.y > .8 ? .3 : .1, { x: op.pos.x + this.fv.x * t + r(), z: op.pos.z + this.fv.z * t + r() }];
+    }
+    /* 反應失衡：趕路或對槍時開加速 */
+    surge(S, me, op, d) {
+      if (Math.hypot(me.vx, me.vz) < 3) return; const far = this.goal && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 5; return far && (this.mode === 'repay' || this.mode === 'short' || me.carry) ? [.3] : this.vis && d < 11 ? [.1] : null;
+    }
+    /* 時光倒流：2 秒內剛失血才補得回來 */
+    rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 1 ? .35 : .08]; }
+    /* 沒在瞄準時看哪：看得到人就盯著，剛跟丟就看最後位置，站著不動時左右張望 */
+    look(S, me, op, dt) {
+      const l = this.last; let g = me.face;
+      if (this.vis) g = Math.atan2(op.pos.z - me.pos.z, op.pos.x - me.pos.x);
+      else if (Math.hypot(me.vx, me.vz) < 1) g = (l && S.time - l.t < 3 ? Math.atan2(l.z - me.pos.z, l.x - me.pos.x) : me.face) + Math.sin(S.time * 1.5 + this.i) * 1.5;
+      const d = Math.atan2(Math.sin(g - me.ang), Math.cos(g - me.ang)); me.ang += CD.clamp(d, -this.lv.turn * dt, this.lv.turn * dt);
+    }
+    aim(S, me, op, dt) {
+      if (!this.vis || !this.hist.length) { this.seeT = Math.max(0, this.seeT - dt * .5); me.pit = 0; this.look(S, me, op, dt); return; }
+      const h = this.hist[0], ok = this.los(S, me, op), sn = me.ammo > 0, d = Math.hypot(h.x - me.pos.x, h.z - me.pos.z);
+      this.seeT = ok ? this.seeT + dt : Math.max(0, this.seeT - dt * .5); // 慢慢忘掉，不是歸零：互相探頭時才不會永遠不開槍
+      const L = .17 + (sn ? 0 : d / CD.BSPD), x = h.x + this.fv.x * L * .8, z = h.z + this.fv.z * L * .8;      // 預判：反應延遲＋子彈飛行時間
+      me.ang = Math.atan2(z - me.pos.z, x - me.pos.x); me.pit = Math.atan2(h.y - me.pos.y, d + .01);
+      if (ok && !me.carry && this.seeT > this.lv.see && me.cd <= 0 && this.shotT <= 0 && d < CD.RANGE[sn ? 1 : 0]) {
+        const g = Math.random() + Math.random() + Math.random() - 1.5;
+        this.sim.cmd(this.i, { a: 'fire', g: me.ang + g * this.lv.err, p: me.pit });
+        this.shotT = Math.max(CD.GCD[sn ? 1 : 0], (sn ? 1.15 : .6) + CD.rand(.15, .75) + this.lv.gap);
+      }
+    }
+  }
+
+  CD.Bot = Bot;
+})(typeof window !== 'undefined' ? window : globalThis);

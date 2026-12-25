@@ -1,0 +1,133 @@
+/* ════════════════════════════════════════════════════════════════
+   audio.js — Web Audio API 即時合成音效（零音檔）
+   手機瀏覽器規定要先有觸控才能出聲，所以第一次觸控會自動解鎖。
+   ════════════════════════════════════════════════════════════════ */
+(function (root) {
+  'use strict';
+  const CD = root.CD = root.CD || {};
+  const VOL = 0.6;
+
+  const S = CD.Audio = {
+    ctx: null, out: null, buf: null, mute: false,
+
+    unlock() {
+      if (!S.ctx) {
+        const AC = root.AudioContext || root.webkitAudioContext;
+        if (!AC) return;
+        try {
+          const c = S.ctx = new AC(), comp = c.createDynamicsCompressor();
+          comp.threshold.value = -14; comp.ratio.value = 6;
+          S.out = c.createGain(); S.out.gain.value = S.mute ? 0 : VOL;
+          S.out.connect(comp); comp.connect(c.destination);
+          S.buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+          const d = S.buf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        } catch (e) { S.ctx = null; return; }
+      }
+      // iOS 來電或切換 App 後會變成 interrupted，一樣用 resume 救回來
+      if (S.ctx.state !== 'running') { const p = S.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    },
+    setMute(m) { S.mute = !!m; if (S.ctx) S.out.gain.setTargetAtTime(m ? 0 : VOL, S.ctx.currentTime, 0.02); },
+    ready() { return S.ctx && !S.mute && S.ctx.state === 'running'; },
+
+    /* 基本零件：包絡、音調、濾波噪音 */
+    env(g, t, a, peak, dur) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak, t + a);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    },
+    tone(type, f0, f1, dur, vol, at = 0, a = 0.004, lp = 0) {
+      if (!S.ready()) return;
+      const c = S.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+      S.env(g, t, a, vol, dur);
+      let n = o;
+      if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); n = f; }
+      n.connect(g); g.connect(S.out); o.start(t); o.stop(t + dur + 0.03);
+    },
+    noise(type, f0, f1, q, dur, vol, at = 0, a = 0.002) {
+      if (!S.ready()) return;
+      const c = S.ctx, t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = S.buf; s.loop = true;
+      f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t);
+      f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      S.env(g, t, a, vol, dur);
+      s.connect(f); f.connect(g); g.connect(S.out); s.start(t, Math.random()); s.stop(t + dur + 0.03);
+    },
+
+    /* ── 武器與傷害 ── */
+    pistol() { S.tone('square', 980, 140, .12, .22); S.tone('sawtooth', 420, 60, .09, .18); S.noise('bandpass', 3200, 700, 1.2, .1, .35); },
+    sniper() {
+      S.tone('sine', 170, 28, .75, .95); S.tone('sawtooth', 1900, 70, .34, .24); S.tone('sawtooth', 1910, 74, .36, .2, .012);
+      S.noise('lowpass', 7000, 160, .7, .55, .6); S.noise('bandpass', 900, 240, 3, .9, .16, .14, .05);
+    },
+    hit() { S.noise('bandpass', 1500, 300, 2, .13, .6); S.tone('triangle', 240, 60, .16, .5); },
+    guard() { S.tone('sine', 1500, 2300, .16, .25); S.tone('triangle', 760, 1140, .2, .2); },
+    die() { S.tone('sine', 150, 26, .7, .8); S.noise('lowpass', 4200, 90, .6, .7, .7); for (let i = 0; i < 7; i++) S.tone('triangle', 2600 - i * 240, 1200 - i * 100, .13, .08, .03 + i * .035); },
+
+    /* ── 因果債 ── */
+    borrow() {
+      S.tone('sawtooth', 55, 41, 1.15, .5, 0, .05, 320); S.tone('sawtooth', 55.9, 41.7, 1.15, .45, 0, .05, 320);
+      S.tone('sine', 36, 30, 1.2, .6, 0, .04); S.tone('square', 220, 880, .12, .08); S.noise('bandpass', 160, 60, 4, .9, .35, 0, .1);
+    },
+    warp() { S.tone('sine', 300, 2200, .2, .2); S.noise('bandpass', 500, 5000, 3, .24, .3, 0, .08); },
+    beat(k) { S.tone('sine', 74, 42, .13, .75 + .2 * k); S.tone('sine', 64, 38, .15, .55 + .2 * k, .11); S.tone('square', 1250 + 500 * k, 1250 + 500 * k, .025, .05 + .05 * k); },
+    settle() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { S.tone('triangle', f, f, .75 - .08 * i, .24, i * .055); S.tone('sine', f * 2, f * 2, .4, .07, i * .055); }); },
+    crush() { // 做空成功：玻璃碎裂 + 警報
+      S.noise('highpass', 2600, 5200, .8, .3, .8); S.noise('highpass', 5200, 8000, .6, .55, .34, .05);
+      for (let i = 0; i < 13; i++) { const f = 1700 + Math.random() * 4300; S.tone('sine', f, f * .96, .12 + Math.random() * .26, .09, .02 + Math.random() * .36); }
+      for (let i = 0; i < 5; i++) { S.tone('square', 880, 880, .085, .17, .16 + i * .2, .004, 2600); S.tone('square', 622, 622, .085, .17, .26 + i * .2, .004, 2600); }
+      S.tone('sine', 120, 34, .6, .8);
+    },
+    boom() { // 因果自爆：先倒帶吸入，再爆開
+      if (!S.ready()) return;
+      const c = S.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = S.buf; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.4;
+      f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(4200, t + .42);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.85, t + .41); g.gain.linearRampToValueAtTime(.0001, t + .43);
+      s.connect(f); f.connect(g); g.connect(S.out); s.start(t); s.stop(t + .46);
+      S.tone('sawtooth', 50, 740, .42, .22, 0, .3);
+      S.tone('sine', 150, 22, 1.25, 1, .43); S.noise('lowpass', 5200, 60, .6, 1.15, .95, .43); S.noise('highpass', 3000, 900, .5, .4, .3, .45);
+    },
+    ladder() { for (let i = 0; i < 7; i++) { S.tone('square', 300 - i * 16, 160, .05, .2, i * .05); S.noise('bandpass', 2200, 1400, 5, .05, .5, i * .05); } },
+    ghost() { for (let i = 0; i < 9; i++) S.tone('sine', 660 + i * 70, 700 + i * 74, .13, .16, i * .08); },
+    jam() { for (let i = 0; i < 6; i++) S.tone('sawtooth', i % 2 ? 190 : 270, i % 2 ? 120 : 380, .1, .36, i * .075, .004, 2200); },
+    yank() { S.tone('sawtooth', 900, 45, .55, .32); S.noise('bandpass', 4200, 130, 2, .55, .5); },
+
+    /* ── 樹林與搬運 ── */
+    chop() { // 斧頭入木 → 枝葉倒下
+      S.noise('bandpass', 1100, 380, 3, .08, .9); S.tone('triangle', 210, 70, .12, .6);
+      S.noise('bandpass', 420, 180, 6, .3, .5, .12, .06); S.noise('highpass', 1800, 700, .6, .5, .28, .2, .12); S.tone('sine', 95, 38, .28, .7, .42);
+    },
+    push() { S.noise('bandpass', 300, 190, 4, .22, .8, 0, .03); S.tone('square', 74, 52, .2, .22, 0, .02, 420); S.tone('sine', 90, 40, .14, .5, .16); },
+    wall(w) { // 子彈打到樹／箱子是悶響，石頭是脆響
+      if (w === 'T' || w === 'x') { S.noise('bandpass', 420, 180, 3, .12, .5); S.tone('triangle', 190, 90, .08, .25); } else { S.noise('highpass', 5200, 2600, 1, .07, .22); S.tone('square', 1500, 620, .05, .07); }
+    },
+    dash() { S.noise('bandpass', 700, 3800, 1.6, .16, .4, 0, .03); S.tone('sine', 240, 620, .12, .12); },
+    trap() { S.tone('square', 200, 120, .05, .14); S.noise('bandpass', 1800, 900, 3, .07, .25, .05); },
+    snare() { S.tone('triangle', 900, 180, .22, .4); S.noise('bandpass', 2600, 500, 4, .2, .45); S.tone('square', 130, 70, .16, .2, .04); },
+    smoke() { S.noise('lowpass', 900, 240, .7, .7, .5, 0, .06); S.noise('bandpass', 2400, 700, 1.5, .2, .2); },
+    hook() { for (let i = 0; i < 6; i++) S.tone('square', 1500 + (i & 1) * 500, 900, .035, .08, i * .045); S.noise('bandpass', 1400, 3200, 2, .22, .25); },
+    hooked() { S.tone('triangle', 320, 70, .2, .5); S.noise('bandpass', 3400, 900, 4, .14, .5); for (let i = 0; i < 5; i++) S.tone('square', 1100, 700, .04, .1, .05 + i * .05); },
+    mend() { S.tone('sine', 520, 780, .16, .16); S.tone('sine', 780, 1170, .24, .15, .1); },
+    rewind() { S.tone('sine', 1600, 260, .4, .22); S.tone('triangle', 260, 1400, .34, .2, .18); S.noise('bandpass', 5200, 700, 3, .4, .2, 0, .08); },
+    surge() { S.tone('sawtooth', 180, 720, .22, .14, 0, .01, 2400); S.noise('bandpass', 900, 4200, 2, .24, .25, 0, .03); S.tone('sine', 980, 1240, .16, .1, .12); },
+    lift() { S.tone('triangle', 260, 520, .12, .3); S.noise('bandpass', 900, 1700, 2, .1, .25); },
+    drop() { S.tone('triangle', 420, 150, .13, .3); S.noise('lowpass', 900, 200, 1, .14, .45, .03); },
+    take() { [660, 990, 1320].forEach((f, i) => S.tone('square', f, f, .09, .12, i * .06, .004, 4200)); },
+    radar() { S.tone('sine', 1180, 1120, .5, .16, 0, .01); S.tone('sine', 1180, 1120, .4, .06, .2, .01); },
+    step() { S.tone('triangle', 150 + Math.random() * 30, 80, .045, .09); },
+
+    /* ── 介面 ── */
+    tick() { S.tone('square', 700, 700, .06, .12); },
+    go() { S.tone('square', 1050, 1050, .2, .16); S.tone('sine', 90, 40, .3, .6); },
+    ui() { S.tone('square', 540, 820, .05, .09); },
+    paint() { S.tone('square', 880, 990, .025, .05); },
+    no() { S.tone('square', 190, 150, .12, .2, 0, .004, 900); }
+  };
+
+  if (typeof document !== 'undefined') {
+    for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, S.unlock, { passive: true, capture: true });
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
