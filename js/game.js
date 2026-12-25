@@ -2637,11 +2637,11 @@
     const w = View.w, h = View.h, touch = document.body.classList.contains('touch'), port = h > w, R = id => $(id).getBoundingClientRect();
     if (mode === 'menu') { View.box = w > 1100 ? [Math.min(610, w * .46), 20, 30, 30] : [10, 10, h * .04, h * .04]; View.yaw0 = .36; return; }
     if (port !== In.port) { In.port = port; View.turned = false; if (mode === 'edit') aimCamera(); } // 手機轉向：重新挑最合適的視角
-    if (mode === 'edit') { View.box = CD.Editor.box(); View.yaw0 = port ? .12 : .28; return; }
+    if (mode === 'edit') { View.box = CD.Editor.box(); View.yaw0 = 0; return; }
     checkTurn(); In.ins = Lay.safe(); Lay.apply(); layMap(); if (drill) Coach.sync(); const top = R('top').bottom, pad = document.body.classList.contains('cus') ? { left: port ? 0 : w - 250 - In.ins.r, top: port ? h - 300 - In.ins.b : 0 } : R('pad');
-    if (touch && port) { View.box = [0, 0, top + 30, (h - pad.top) * .72]; View.yaw0 = .12; View.span = [9.4, 9]; }
-    else if (touch) { View.box = [0, w * .17, top * .4, 0]; View.yaw0 = .16; View.span = [14, 11.4]; }
-    else { View.box = [0, 0, top * .4, 40]; View.yaw0 = .2; View.span = [14, 11.4]; }
+    if (touch && port) { View.box = [0, 0, top + 30, (h - pad.top) * .72]; View.yaw0 = 0; View.span = [9.4, 9]; }
+    else if (touch) { View.box = [0, w * .17, top * .4, 0]; View.yaw0 = 0; View.span = [14, 11.4]; }
+    else { View.box = [0, 0, top * .4, 40]; View.yaw0 = 0; View.span = [14, 11.4]; }
     memo.set('padR', [pad.left, pad.top]); if (!View.turned) aimCamera();
   }
   /* 直屏把自己的出生點放在畫面下方；橫屏與電腦放在左邊 */
@@ -2839,7 +2839,8 @@
     const setOri = v => { Opt.ori = v; Maps.write('cdj-ori', v); syncOpts(); if (v === 'port' && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (x) { /* 沒鎖過 */ } if (View.ok) layout(); };
     document.querySelectorAll('[data-opt=ori]').forEach(b => tap(b, () => { setOri(Opt.ori === 'land' ? 'port' : 'land'); goLand(); })); tap('tPort', () => { setOri('port'); if (!$('vTurn').hidden) turned(); });
     // iPhone 的 Safari 沒有全螢幕功能：改教玩家加入主畫面，從那裡打開就沒有網址列
-    const ios = /iPhone|iPod/.test(navigator.userAgent) && root.top === root && /^http/.test(location.protocol); let from = 'vMain'; tap('fBack', () => view(from));
+    const ios = /iPhone|iPod/.test(navigator.userAgent) && root.top === root && /^http/.test(location.protocol); let from = 'vMain'; tap('fBack', () => { Maps.write('cdj-full', 1); view(from); });
+    if (ios && !Full.app() && !Maps.read('cdj-full', 0)) setTimeout(() => { if (mode === 'menu' && !$('vMain').hidden) view('vFull'); }, 0); // 第一次用 iPhone 開：先教怎麼去掉網址列
     document.querySelectorAll('[data-opt=full]').forEach(b => { b.hidden = Full.app() || !(Full.req || ios); tap(b, () => { if (!Full.req) { from = $('vMain').hidden ? 'vPause' : 'vMain'; view('vFull'); } else if (Full.on) Full.out(); else Full.go().catch(() => { b.textContent = '這裡不能全螢幕'; }); }); });
     document.querySelectorAll('[data-opt=keys]').forEach(b => tap(b, () => { if (mode === 'menu') { goLand(); train(); Lay.open(false); } else Lay.open(true); })); Lay.bind();
     const nm = $('inName'), cut = () => { if (Array.from(nm.value).length > 8) nm.value = Id.clean(nm.value); Id.me = Id.clean(nm.value); Maps.write('cdj-name', Id.me); }; nm.value = Id.me = Id.clean(Maps.read('cdj-name', ''));
