@@ -12,9 +12,9 @@
 
   /* 難度：see 看到人後多久敢開槍、err 準度誤差、gap 每槍多等幾秒、owe 多久發現你欠債、turn 轉身速度、skill 用技能的積極度 */
   const LV = [
-    { see: .8, err: .4, gap: .65, owe: 1.4, turn: 4, skill: .3 },
-    { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1 },
-    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2 }
+    { see: .8, err: .4, gap: .65, owe: 1.4, turn: 4, skill: .3, fool: .9 },
+    { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1, fool: .65 },
+    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4 }
   ];
 
   class Bot {
@@ -23,7 +23,7 @@
     reset() {
       const r = Math.random(), rand = CD.rand;
       this.pathKey = ''; this.map = null; this.risk = null; this.stuckT = 0; this.sideT = 0; this.at = null; this.fv = { x: 0, z: 0 }; this.thinkT = rand(.1, .4); this.actT = 0; this.mode = ''; this.goal = null;
-      this.hist = []; this.vis = false; this.seeT = 0; this.last = null; this.scan = {};
+      this.hist = []; this.fool = null; this.fk = false; this.vis = false; this.seeT = 0; this.last = null; this.scan = {};
       this.owe = { space: 0, gun: 0, shield: 0 }; this.roll = {}; this.said = {};
       this.shotT = rand(.1, .4); this.holdT = 0; this.tacT = 0; this.spot = null; this.ambushT = 0;
       this.borrowT = rand(1.2, 5); this.spaceT = rand(4, 9);
@@ -35,7 +35,7 @@
     }
 
     update(dt) {
-      const S = this.sim.S, me = S.p[this.i], op = S.p[1 - this.i];
+      const S = this.sim.S, me = S.p[this.i], op = this.mark(S, S.p[1 - this.i]);
       me.in.x = me.in.z = 0; me.in.f = false;
       if (!me.alive || !op.alive) return;
       for (const k of ['thinkT', 'actT', 'shotT', 'holdT', 'tacT', 'borrowT', 'spaceT', 'ambushT']) this[k] -= dt;
@@ -46,9 +46,15 @@
       if (this.mode !== 'short' && this.mode !== 'steal') this.aim(S, me, op, dt); else this.look(S, me, op, dt);
     }
 
+    /* 場上有替身時：出現當下決定會不會上當；上當就把替身當成本人。兩人換位後，盯著的那個位置變成另一個 */
+    mark(S, op) {
+      const f = S.fakes[1 - this.i], o = this.fool; let k = false; if (!f) this.fool = null; else if (!o || o.f !== f) this.fool = { f, on: Math.random() < this.lv.fool, sw: f.sw }; else if (o.sw !== f.sw) { o.sw = f.sw; o.on = !o.on; }
+      if (f && this.fool.on && CD.seesFake(S, this.i)) k = true;
+      if (k !== this.fk) { this.fk = k; this.hist.length = 0; } if (!k) return op; const q = Object.create(op); q.pos = f.pos; q.cell = f.cell; q.vx = f.vx; q.vz = f.vz; return q;
+    }
     /* ── 感知 ── */
     perceive(S, me, op, dt) {
-      this.vis = CD.seesFoe(S, this.i);
+      this.vis = this.fk || CD.seesFoe(S, this.i);
       if (this.vis) {
         this.last = { x: op.cell.x, y: op.cell.y, z: op.cell.z, t: S.time };
         this.hist.push({ t: S.time, x: op.pos.x, y: op.pos.y, z: op.pos.z });
@@ -326,7 +332,7 @@
       if (!g || me.climb) { this.stuckT = 0; return; }
       if (CD.same(g, me.cell)) { if (Math.hypot(g.x - me.pos.x, g.z - me.pos.z) > .25) go(g.x, g.z, .5); return; }
       const foe = this.vis && !CD.same(op.cell, g) && !CD.same(op.cell, me.cell) ? op.cell : null, id = c => c ? c.z * M.W + c.x : -1;
-      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.lad.map(l => l.down && l.jam <= 0 ? 1 : 0).join('')].join();
+      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.lad.map(l => l.down && l.jam <= 0 ? 1 : 0).join(''), S.scafs.map(q => q ? id(q.foot) : '').join('/')].join();
       if (key !== this.pathKey) { // 狀況沒變就沿用上一條路
         const o = this.opt(me); this.pathKey = key;
         this.path = CD.findPath3D(S, me.cell, g, { ...o, avoid: foe }) || CD.findPath3D(S, me.cell, g, o);
@@ -382,6 +388,21 @@
     }
     /* 時光倒流：2 秒內剛失血才補得回來 */
     rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 1 ? .35 : .08]; }
+    /* 律師：債快到期或被做空就暫緩；自己欠債、或對手看起來要借時叫他閉嘴 */
+    stay(S, me) { const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
+    mute(S, me, op, d) { if (!this.vis || this.fk || op.mute > 0 || d > CD.HUSHR) return; return me.debts.some(q => q.k !== 'space') ? [.35] : CD.GOODS2.some(k => S.items[k].on && Math.hypot(S.items[k].x - op.pos.x, S.items[k].z - op.pos.z) < 5) ? [.12] : [.04]; }
+    /* 建築工人：受傷、還在冷卻或趕著還債時立牆擋一下；要上高一階又繞遠路時搭鷹架 */
+    wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 1 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 1 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
+    scaf(S, me, op, d, M) {
+      const q = CD.scafSpot(S, this.i); if (!q || me.root > 0) return; const g = this.goal, up = op.pos.y > me.pos.y + .5 && this.vis;
+      if (g && M.lv[g.z * M.W + g.x] > me.cell.y) { const o = this.opt(me); return CD.pathCost(S, q.top, g, o) + 6 < CD.pathCost(S, me.cell, g, o) ? [.6] : null; } return this.mode === 'fight' && (up || d > 4) && !me.debts.length ? [.08] : null;
+    }
+    /* 魔術師：遇敵就放替身，被打痛了就和替身或木箱換位 */
+    decoy(S, me, op, d) { return this.vis && d < 12 ? [me.hp < 3 ? .3 : .02] : this.last && S.time - this.last.t < 2 && me.hp < 3 ? [.06] : null; }
+    swap(S, me, op, d) {
+      if (me.carry || me.root > 0) return; const q = CD.swapTarget(S, this.i); if (!q) return; const far = Math.hypot(q.x - op.pos.x, q.z - op.pos.z), at = { x: q.x, z: q.z };
+      if (q.fake) return this.vis && Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 2.5 && me.hp < 3 && far > d && this.los(S, me, op) ? [.25, at] : null; return this.vis && me.hp <= 1 && far > d + 1 ? [.15, at] : null;
+    }
     /* 沒在瞄準時看哪：看得到人就盯著，剛跟丟就看最後位置，站著不動時左右張望 */
     look(S, me, op, dt) {
       const l = this.last; let g = me.face;
