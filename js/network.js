@@ -14,8 +14,27 @@
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
   ];
+  /* 跨網連線：先用 STUN 找出自己的對外位址直連；直連不成（手機 4G／5G、公司網路）就由 TURN 轉送。
+     下面的 TURN 是 PeerJS 的免費共用機，不保證隨時可用；對外開放前請架自己的，把網址填進 TURN_URL（見 README「跨網連線」） */
+  const TURN_URL = '';
+  const ICE = [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }
+  ];
 
   const Net = CD.Net = {
+    turnURL: TURN_URL,
+    /* 這次連線要用的伺服器清單。自己的 TURN 2.5 秒內沒回應，就退回上面那組。網址加 ?relay=1 會強制走轉送，用來測 TURN 通不通 */
+    ice() {
+      const cfg = own => ({ iceServers: own.length ? [ICE[0], ...own] : ICE, iceTransportPolicy: /[?&]relay=1/.test(location.search) ? 'relay' : 'all' });
+      if (!Net.turnURL) return Promise.resolve(cfg([]));
+      const get = fetch(Net.turnURL, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+        const ok = u => /^turns?:/.test(u) && !/:53(\?|$)/.test(u); // 53 埠會被瀏覽器擋，留著只會拖慢
+        return [].concat(j && j.iceServers || []).map(q => ({ urls: [].concat(q.urls || []).filter(ok), username: q.username, credential: q.credential })).filter(q => q.urls.length && q.username);
+      }).catch(() => []);
+      return Promise.race([get, new Promise(r => setTimeout(r, 2500, []))]).then(cfg);
+    },
+
     PROTO, link: null, peer: null, bc: null, role: null, code: '', timer: 0, seen: 0, gen: 0,
     /* 由 game.js 接手的回呼 */
     onState() {}, onOpen() {}, onMsg() {}, onLost() {},
@@ -89,11 +108,11 @@
         if (bc) Net.onState('warn', NX.tabOnly(why), code);
         else Net.onState('bad', NX.off(why), null);
       };
-      Net.lib().then(ok => {
+      Net.lib().then(ok => ok && Net.ice()).then(ok => {
         if (g !== Net.gen || Net.link) return;
         if (!ok) return offline(NX.noPeer);
         let ready = false, p;
-        try { p = Net.peer = new root.Peer(PREFIX + code, { debug: 0 }); } catch (e) { return offline(NX.noStart); }
+        try { p = Net.peer = new root.Peer(PREFIX + code, { debug: 0, config: ok }); } catch (e) { return offline(NX.noStart); }
         Net.timer = setTimeout(() => { if (!ready) offline(NX.silent); }, 12000);
         p.on('open', () => {
           if (g !== Net.gen) return;
@@ -138,16 +157,16 @@
       if (bc) bc.postMessage({ from: me, hello: true });
       setTimeout(() => { // 先給同瀏覽器分頁 350ms 回應，沒有就走 PeerJS
         if (g !== Net.gen || Net.link) return;
-        Net.lib().then(ok => {
+        Net.lib().then(ok => ok && Net.ice()).then(ok => {
           if (g !== Net.gen || Net.link) return;
           if (!ok) return fail(NX.noPeerJoin);
-          let p;
-          try { p = Net.peer = new root.Peer({ debug: 0 }); } catch (e) { return fail(NX.noStart); }
-          Net.timer = setTimeout(() => fail(NX.slow), 15000);
+          let p, c = null;
+          try { p = Net.peer = new root.Peer({ debug: 0, config: ok }); } catch (e) { return fail(NX.noStart); }
+          Net.timer = setTimeout(() => fail(c ? NX.rtcFail : NX.slow), 20000) /* 找到房間卻接不上＝兩邊網路不通 */;
           p.on('error', e => { if (!Net.link) fail(Net.why(e)); });
           p.on('open', () => {
             if (g !== Net.gen || Net.link) return;
-            const c = p.connect(PREFIX + code, { reliable: true, serialization: 'json' }), l = Net.peerLink(c);
+            c = p.connect(PREFIX + code, { reliable: true, serialization: 'json' }); const l = Net.peerLink(c);
             c.on('open', () => { if (g === Net.gen && Net.attach(l)) Net.onOpen(l); });
             c.on('data', d => Net.recv(l, d));
             c.on('close', () => { if (Net.link === l) Net.lost(NX.hostGone); });
