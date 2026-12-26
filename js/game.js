@@ -18,7 +18,7 @@
   /* 移動：全速 = 每 0.15 秒一格 */
   const STEP = .15, SPEED = 1 / STEP, RAD = .3, ACC = 24, DEC = 30, GRAV = 26, UP = .36, CLIMB = .32, RISE = 14, CARRY = .85, AXE = 2.5, DIAG = Math.SQRT2;
   /* 節奏 */
-  const LIQ = 2.5, JAM = 7, WIN = 3, MAXDEBT = 2, RADAR = 2, OVERTIME = 60, REVEAL = 1.5;
+  const LIQ = 2.5, JAM = 7, WIN = 5, MAXHP = 5, LATE = 2, MAXDEBT = 2, RADAR = 2, OVERTIME = 60, REVEAL = 1.5;
   const SEAL = 6, REFORGE = 20, FORGE_T = 4, ECHO = 3, ECHO_R = 2.5;   // 開局封印、真貨重鑄、重鑄預告、共鳴波紋的間隔與誤差
   const ROOT = 1.2, PUFF = .45, BOOST = 2.5, BOOSTV = 1.18, DRAG = .35, GSTEP = .105; // 禁位移、煙中開槍暴露、平帳加速、殘影趕路時倒數的速度、殘影每格秒數
   const BSPD = 30, RANGE = [13, 26], GCD = [.55, 1];   // 手槍彈速、射程（手槍／狙擊）、冷卻
@@ -51,7 +51,7 @@
     audit: { n: '掀簿盤點', m: '盤點', cd: 16, d: '4 秒看見對手和真貨' },
     freeze: { n: '凍結餘額', m: '凍結', cd: 20, d: '對手 2.5 秒碰不到一件真貨' },
     ontime: { n: '負重如期', m: '如期', cd: 14, d: '4 秒不減速，扛著真貨也一樣' },
-    parcel: { n: '無人簽收', m: '簽收', cd: 9, r: 4, d: '丟箱砸 1 血，落地成掩體' },
+    parcel: { n: '無人簽收', m: '簽收', cd: 7.5, r: 4, d: '丟箱砸 1 血，落地成掩體' },
     blur: { n: '瞳孔失焦', m: '失焦', cd: 14, d: '正看你的人 1.8 秒只看得到 2 格' },
     zoom: { n: '望盡景深', m: '景深', cd: 12, d: '3 秒內射程多 5 格' },
     trip: { n: '跳閘一瞬', m: '跳閘', cd: 10, d: '貼身定住對手 1 秒' },
@@ -417,7 +417,7 @@
       if (p.carry === k || ground.includes(k)) return { act: 'settle', k, at: S.items[k] };
       if (S.items[k].on && o.alive && o.carry === k && Math.hypot(p.pos.x - o.pos.x, p.pos.z - o.pos.z) < 1.6 && Math.abs(p.pos.y - o.pos.y) < 1) return { act: 'settle', k, at: o.cell, rob: true };
     }
-    for (const k of ground) if (openDebt(o, k)) return p.mute > 0 ? { act: 'none', m: '被當庭緘默，還不能做空', mute: true } : { act: 'short', k, at: S.items[k] };
+    for (const k of ground) if (openDebt(o, k)) return p.mute > 0 ? { act: 'none', m: '被當庭緘默，還不能做空', mute: true } : S.frz[i] && S.frz[i].k === k ? { act: 'none', m: '你凍結了這件真貨，解凍後才能做空', ice: true } : { act: 'short', k, at: S.items[k] }; // 不能一邊凍住不讓人還、一邊粉碎
     const lads = S.M.lads, od = debtOf(o, 'space'), d = openDebt(p, 'space');
     for (let l = 0; l < lads.length; l++) {
       const L = lads[l], q = S.lad[l];
@@ -540,7 +540,7 @@
     S.p = [0, 1].map(i => {
       const was = old[i] || {}, s = M.spawn[i] || { x: i ? M.W - 2 : 1, y: 1, z: M.D >> 1 }, ang = s.x > M.W / 2 ? Math.PI : 0;
       return {
-        i, alive: true, hp: 3, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, jams: 1, axe: 0, rev: 0, carry: null,
+        i, alive: true, hp: MAXHP, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, jams: 1, axe: 0, rev: 0, carry: null,
         cell: { x: s.x, y: s.y, z: s.z }, pos: cellPos(M, s), vx: 0, vz: 0, vy: 0, kx: 0, kz: 0, air: false, climb: null,
         ang, pit: 0, face: ang, faceT: 0, debts: [], in: { x: 0, z: 0, f: false }, bk: null, bt: 0, vt: 0, hero: was.nhero === undefined ? was.hero || 0 : was.nhero, nhero: was.nhero, cds: [0, 0], hist: [], slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, hide: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, back: null, tc: !!was.tc, dash: 0, dx: 0, dz: 0, // bk／bt：身上的符文與剩餘秒數
         ut: 0, gt: 0, ct: 0, ft: 0, fa: 0, fp: 0, warnT: 0,
@@ -618,7 +618,7 @@
       p.rev = Math.max(p.rev, .8); this.emit('breach', { p: p.i, c: C, t: cut, n });
     },
     /* 醫師 */
-    suture(S, p) { if (p.hp >= 3) { this.toast(p, '血是滿的，不用縫'); return false; } if (p.air) return false; p.cast = SEW; p.vx = p.vz = p.dash = 0; this.emit('suture', { p: p.i }); },
+    suture(S, p) { if (p.hp >= MAXHP) { this.toast(p, '血是滿的，不用縫'); return false; } if (p.air) return false; p.cast = SEW; p.vx = p.vz = p.dash = 0; this.emit('suture', { p: p.i }); },
     numb(S, p) { p.dose = DOSE; this.emit('numb', { p: p.i }); },
     /* 會計師 */
     audit(S, p) { p.audit = AUDIT; this.emit('audit', { p: p.i }); },
@@ -758,7 +758,7 @@
       }
       if ((q.t -= dt) <= 0) { S.pkgs[i] = null; setTerrain(S, S.chopped, S.crates); this.emit('boxEnd', { c: [q.x, q.z] }); }
     }
-    pop(i, hit, heal = hit) { const f = this.S.fakes[i]; if (!f) return; this.S.fakes[i] = null; const p = this.S.p[i], up = heal && p.alive && p.hp < 3 ? 1 : 0; p.hp += up; /* 騙到人就補 1 點血 */ this.emit('pop', { p: i, x: r2(f.pos.x), y: r2(f.pos.y), z: r2(f.pos.z), h: hit ? 1 : 0, up }); }
+    pop(i, hit, heal = hit) { const f = this.S.fakes[i]; if (!f) return; this.S.fakes[i] = null; const p = this.S.p[i], up = heal && p.alive && p.hp < MAXHP ? 1 : 0; p.hp += up; /* 騙到人就補 1 點血 */ this.emit('pop', { p: i, x: r2(f.pos.x), y: r2(f.pos.y), z: r2(f.pos.z), h: hit ? 1 : 0, up }); }
     /* 灌漿牆中彈：每格撐 2 槍，長弓一箭就穿 */
     crack(k, n) {
       const S = this.S; for (const i of [0, 1]) { const w = S.walls[i], j = w ? w.c.indexOf(k) : -1; if (j < 0) continue; w.h[j] -= n; const gone = w.h[j] <= 0; if (gone) { w.c.splice(j, 1); w.h.splice(j, 1); if (!w.c.length) S.walls[i] = null; setTerrain(S, S.chopped, S.crates); } this.emit('crack', { k, g: gone ? 1 : 0 }); return; }
@@ -770,7 +770,7 @@
       p.climb = { t: 0, up: true, a: { ...p.pos }, b: cellPos(S.M, top) }; p.vx = p.vz = p.kx = p.kz = 0;
     }
     /* 煙散開的那一刻人在煙裡：補 1 點血 */
-    mend(p, f) { if (p.alive && p.hp < 3 && Math.hypot(p.pos.x - f.x, p.pos.z - f.z) < SMOKE_R) { p.hp++; this.emit('mend', { p: p.i }); } }
+    mend(p, f) { if (p.alive && p.hp < MAXHP && Math.hypot(p.pos.x - f.x, p.pos.z - f.z) < SMOKE_R) { p.hp++; this.emit('mend', { p: p.i }); } }
     /* 鉤中扣 1 點，護盾先擋。回傳有沒有扣到血 */
     gash(o, why = 'hook') { this.rip(o); if (o.sh) { if (!--o.sh) o.shLoan = false; return 0; } o.hp = Math.max(0, o.hp - 1); if (!o.hp) this.kill(o, why, false); return 1; }
     /* 鎖鏈鉤：直線飛出去，碰到牆就停；鉤中扣 1 點血並把人拖過來，他背上的真貨會掉在原地 */
@@ -992,7 +992,7 @@
         }
         d.t -= dt * (slow ? DRAG : d.st === 'open' && iced(S, p.i, d.k) ? .5 : 1); /* 真貨被凍結時，倒數只走一半：還不了不是你的錯 */ if (d.t > 0) continue; // 殘影趕路時倒數變慢，但不會停
         d.t = 0; p.debts.splice(p.debts.indexOf(d), 1);
-        if (d.k !== 'space') { this.kill(p, d.k, d.st === 'liq'); continue; }
+        if (d.k !== 'space') { this.lapse(p, d.k, d.st === 'liq'); if (!p.alive) return; continue; }
         let to = d.o; const o = S.p[1 - p.i], at = { ...p.pos };
         if (p.carry) this.drop(p);
         if (!walkable(S, to.x, to.z) || (o.alive && Math.hypot(o.pos.x - to.x, o.pos.z - to.z) < .7)) { const a = DIRS.find(([x, z]) => walkable(S, d.o.x + x, d.o.z + z)); if (a) to = { x: d.o.x + a[0], z: d.o.z + a[1] }; }
@@ -1061,7 +1061,7 @@
       if (hit && o.alive && o.hp <= 0) this.kill(o, dmg > 1 ? 'sniper' : 'pistol', false);
     }
     /* 縫合：站定 1 秒補 1 點；中途被打就斷掉 */
-    sewing(p, dt) { if (!(p.cast > 0)) return; if (p.stun > 0) return this.rip(p); p.cast = Math.max(0, p.cast - dt); if (!p.cast) { p.hp = Math.min(3, p.hp + 1); this.emit('sewn', { p: p.i }); } }
+    sewing(p, dt) { if (!(p.cast > 0)) return; if (p.stun > 0) return this.rip(p); p.cast = Math.max(0, p.cast - dt); if (!p.cast) { p.hp = Math.min(MAXHP, p.hp + 1); this.emit('sewn', { p: p.i }); } }
     rip(o) { if (o.cast > 0) { o.cast = 0; o.cds[0] *= .5; /* 被打斷：冷卻退一半 */ this.emit('ripped', { p: o.i }); } }
     /* 奉還：只擋正面（左右各 80 度） */
     parried(o, g) { return o.par > 0 && o.alive && -Math.cos(g - o.ang) > .17; }
@@ -1071,6 +1071,12 @@
     }
     /* 這段彈道有沒有打到對手的短路箱：打 1 槍就壞 */
     zap(i, a, b) { const f = this.S.fuses[1 - i]; if (!f || hitBody(a, b, f) === null) return false; this.S.fuses[1 - i] = null; this.emit('fuseEnd', { p: 1 - i, c: [f.x, f.y, f.z], h: 1 }); return true; }
+    /* 武器債／護盾債到期：被做空的直接自爆；自己拖到逾期的扣 LATE 血並收回東西，血不夠扣才會死 */
+    lapse(p, c, sh) {
+      if (sh || p.hp <= LATE) return this.kill(p, c, sh);
+      p.hp -= LATE; this.rip(p); this.seize(p, c); this.emit('lapse', { p: p.i, c });
+    }
+    seize(p, c) { if (c === 'gun') { if (p.gunLoan) p.ammo = 0; p.gunLoan = false; } else if (c === 'shield') { if (p.shLoan) p.sh = 0; p.shLoan = false; } }
     kill(p, c, sh) { if (!p.alive) return; p.alive = false; p.hp = 0; p.cause = c; p.shorted = sh; this.emit('die', { p: p.i, c, sh }); }
     judge() {
       const S = this.S, [a, b] = S.p;
@@ -1083,7 +1089,7 @@
   }
 
   /* 給 ai.js、editor.js、network.js 使用 */
-  Object.assign(CD, {
+  Object.assign(CD, { MAXHP, LATE, WIN,
     SEAL, REFORGE, FORGE_T, BOOST, sealed, jammed, inSmoke, hookFree, GCD, SK, HEROES, SMOKE_R, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
     inFront, setTerrain, walkable, isBush, warpable, canWarp, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
     debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim
@@ -1115,7 +1121,7 @@
     }
     set(k, v) {
       const S = this.S, f = S.p[1]; this.O[k] = v;
-      if (k === 'act') { this.setFoe(); this.home(); } else if (k === 'spot') this.home(); else if (k === 'fhero') { f.hero = v; f.cds = [0, 0]; } else if (k === 'god' && v) S.p[0].hp = 3; else if (k === 'fgod' && v) f.hp = 3;
+      if (k === 'act') { this.setFoe(); this.home(); } else if (k === 'spot') this.home(); else if (k === 'fhero') { f.hero = v; f.cds = [0, 0]; } else if (k === 'god' && v) S.p[0].hp = CD.MAXHP; else if (k === 'fgod' && v) f.hp = CD.MAXHP;
     }
     home() { const p = this.S.p[1]; if (!p.alive) return; if (p.carry) this.drop(p); this.S.hooks = [null, null]; this.place(p, this.post()); this.away = 0; this.emit('back', { p: 1 }); }
     cmd(i, c) {
@@ -1129,13 +1135,14 @@
       const k = GOODS2.filter(k => !borrowBlock(S, 1, k) && !debtOf(S.p[0], k)).sort((x, y) => d(x) - d(y))[0]; return !!k && this.borrow(1, k);
     }
     radar(p) { if (p.debts.length) super.radar(p); }
+    lapse(p, c, sh) { return (p.i ? this.O.fgod : this.O.god) ? this.kill(p, c, sh) : super.lapse(p, c, sh); }
     kill(p, c, sh) {
       if (!(p.i ? this.O.fgod : this.O.god)) return super.kill(p, c, sh);
-      if (c === 'gun') { p.gunLoan = false; p.ammo = 0; } else if (c === 'shield') { p.shLoan = false; p.sh = 0; } // 債到期：東西收回，但不會自爆
-      this.emit('toast', { p: 0, m: p.i ? '對手無敵，沒有自爆' : '無敵中：真貨沒還清，正式對戰會自爆' });
+      this.seize(p, c); // 債到期：東西收回，但不扣血、不自爆
+      this.emit('toast', { p: 0, m: p.i ? '對手無敵，沒有受罰' : '無敵中：真貨沒還清，正式對戰會扣 ' + CD.LATE + ' 血；被做空就直接自爆' });
     }
     revive(p) {
-      Object.assign(p, { alive: true, hp: 3, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, rev: 0, bk: null, bt: 0, debts: [], cds: [0, 0], cause: '', shorted: false });
+      Object.assign(p, { alive: true, hp: CD.MAXHP, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, rev: 0, bk: null, bt: 0, debts: [], cds: [0, 0], cause: '', shorted: false });
       if (p.i) this.setFoe(); this.place(p, p.i ? this.post() : this.S.M.spawn[0]); this.away = 0; this.emit('back', { p: p.i });
     }
     step(dt) {
@@ -2487,7 +2494,7 @@
   }
   function skillBtn(S, p, live) {
     CD.HEROES[p.hero].k.forEach((k, s) => {
-      const id = 'bSk' + s, cd = p.cds[s], r = live && cd <= 0 && p.stun <= 0 && !p.climb && !CD.hushed(p) && !(p.cast > 0) && (k !== 'suture' || p.hp < 3) && (k !== 'trip' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.TRIPR)) && !(p.carry && k === 'parcel') && (k !== 'freeze' || S.items.gun.on || S.items.shield.on) && !(p.root > 0 && (k === 'dash' || k === 'rewind' || k === 'swap' || k === 'scaf')) && !(p.carry && (k === 'dash' || k === 'hook' || k === 'rewind' || k === 'swap')) && (k !== 'swap' || !!In.swp) && (k !== 'scaf' || !!In.scf) && (k !== 'stay' || p.debts.length > 0) && (k !== 'mute' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.HUSHR));
+      const id = 'bSk' + s, cd = p.cds[s], r = live && cd <= 0 && p.stun <= 0 && !p.climb && !CD.hushed(p) && !(p.cast > 0) && (k !== 'suture' || p.hp < CD.MAXHP) && (k !== 'trip' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.TRIPR)) && !(p.carry && k === 'parcel') && (k !== 'freeze' || S.items.gun.on || S.items.shield.on) && !(p.root > 0 && (k === 'dash' || k === 'rewind' || k === 'swap' || k === 'scaf')) && !(p.carry && (k === 'dash' || k === 'hook' || k === 'rewind' || k === 'swap')) && (k !== 'swap' || !!In.swp) && (k !== 'scaf' || !!In.scf) && (k !== 'stay' || p.debts.length > 0) && (k !== 'mute' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.HUSHR));
       btn(id, k, (document.body.classList.contains('touch') || innerWidth < 1480) && CD.SK[k].m || CD.SK[k].n, r ? 'glow' : '', s ? '#d8a8ff' : '#8fd8ff'); put(id + 'C', cd > 0 ? Math.ceil(cd) : '');
       const c = (cd / CD.SK[k].cd * 100).toFixed(0) + '%'; if (memo.get(id + 'k') !== c) { memo.set(id + 'k', c); $(id).style.setProperty('--cd', c); }
     });
@@ -2525,9 +2532,9 @@
   /* 頭頂血條：三格生命，後面接護盾格 */
   const bars = [null, null];
   function lifeBar(i, v, q, name, own = i === me) {
-    let b = bars[i]; if (!b) { const e = document.createElement('div'); e.className = 'hb'; e.innerHTML = '<b></b><div><i></i><i></i><i></i><s></s><s></s></div>'; $('tags').appendChild(e); b = bars[i] = { e, n: e.firstChild, c: e.lastChild.children, k: '' }; }
+    let b = bars[i]; if (!b) { const e = document.createElement('div'); e.className = 'hb'; e.innerHTML = '<b></b><div>' + '<i></i>'.repeat(CD.MAXHP) + '<s></s><s></s></div>'; $('tags').appendChild(e); b = bars[i] = { e, n: e.firstChild, c: e.lastChild.children, k: '' }; }
     b.live = true; const p = View.proj(v.x, v.y + 1.86, v.z), k = [q.hp, q.sh, q.shLoan ? 1 : 0, own ? 1 : 0].join(); if (b.name !== name) b.n.textContent = b.name = name;
-    if (b.k !== k) { b.k = k; b.e.className = 'hb ' + (own ? 'me' : 'op') + (q.shLoan ? ' loan' : ''); for (let j = 0; j < 5; j++) cls(b.c[j], 'on', j < 3 ? j < q.hp : j - 3 < q.sh); }
+    if (b.k !== k) { b.k = k; b.e.className = 'hb ' + (own ? 'me' : 'op') + (q.shLoan ? ' loan' : ''); for (let j = 0, n = CD.MAXHP; j < n + 2; j++) cls(b.c[j], 'on', j < n ? j < q.hp : j - n < q.sh); }
     b.e.style.transform = `translate(${p.x.toFixed(1)}px,${Math.max(p.y, View.box[2] + 26).toFixed(1)}px) translate(-50%,-100%)`; if (b.off) { b.off = false; b.e.style.display = ''; }
   }
   function sweepBars() { for (const b of bars) if (b) { if (!b.live && !b.off) { b.off = true; b.e.style.display = 'none'; } b.live = false; } }
@@ -2620,7 +2627,7 @@
       case 'borrow': {
         X.borrow(); if (fx) { View.wave(e.o.x, e.o.z, COL.rd, 9); View.rune('pact', P.x, P.y, P.z, COL.rd, .2, 1.7, .8, 2); View.column(P.x, P.y, P.z, COL.rd, .5, .7); View.spark(P.x, P.y + .4, P.z, COL.rd, 40, 3, -1, .9); View.bump(.3); }
         if (e.k === 'space') { X.warp(); if (fx) { View.cut = mine && ds2(e.o, e.to) > 9; const t = cellPos(S.M, e.to), o = cellPos(S.M, e.o); View.rune('clock', t.x, t.y, t.z, COL.gho, 1.6, .5, .5, 2); View.rune('clock', o.x, o.y, o.z, COL.gho, .4, 1.6, .9, -2); View.column(t.x, t.y, t.z, COL.gho, .5, .6); View.spark(o.x, o.y + .6, o.z, COL.gho, 34, 2.6, 0, .7); } }
-        const T = { space: ['瞬移上高地', mine ? '12 秒內踢梯，讓過去的你追上來' : '到梯腳 H 放干擾器，讓他違約'], gun: ['預支奧術長弓', mine ? '12 秒內摸到真長弓，否則自爆' : '找到真長弓，粉碎它或扛走它！'], shield: ['預支不朽神盾', mine ? '10 秒內摸到真神盾，否則自爆' : '找到真神盾，粉碎它或扛走它！'] }[e.k];
+        const T = { space: ['瞬移上高地', mine ? '12 秒內踢梯，讓過去的你追上來' : '到梯腳 H 放干擾器，讓他違約'], gun: ['預支奧術長弓', mine ? '12 秒內摸到真長弓，否則扣 2 血' : '找到真長弓，粉碎它或扛走它！'], shield: ['預支不朽神盾', mine ? '10 秒內摸到真神盾，否則扣 2 血' : '找到真神盾，粉碎它或扛走它！'] }[e.k];
         B(who(e.p) + T[0], T[1], R, { pri: 1 }); break;
       }
       case 'settle': {
@@ -2648,6 +2655,11 @@
       case 'ghost': X.ghost(); break;
       case 'gbreak': X.no(); if (fx) View.shard(e.a.x, e.a.y + .5, e.a.z, COL.gho, 26, 2.6, .6); B(mine ? '你的殘影被攔下' : '殘影攔截成功', '路線中斷，倒數繼續', mine ? R : Q, { pri: 2 }); break;
       case 'jam': X.jam(); if (fx) { const L = S.M.lads[e.l].foot, y = gy(L.x, L.z); View.rune('pact', L.x, y, L.z, COL.vi, .2, 1.8, .8, 2); View.wave(L.x, L.z, 0x4a2068, 8); View.spark(L.x, y + .4, L.z, COL.vi, 34, 3); } B(who(e.p) + '放置了干擾器', '梯點封鎖 7 秒', Q, { pri: 2 }); break;
+      case 'lapse': { // 自己逾期：扣血、東西被收回，但還活著
+        X.hit(); X.yank(); View.pl[e.p].flash = .16; if (mine) buzz(120);
+        if (fx) { View.rune('pact', P.x, P.y, P.z, COL.rd, 1.8, .1, .5, 3); View.ring(P.x, P.y, P.z, COL.rd, 2.2, .5, .9); View.spark(P.x, P.y + .6, P.z, COL.rd, 40, 5); View.bump(.6); if (mine && !quiet) View.tint(COL.rd, .22); }
+        B(who(e.p) + '逾期沒還' + (c === 'gun' ? '長弓' : '神盾'), '扣 ' + CD.LATE + ' 血，東西被收回', mine ? R : A, { pri: 2, alarm: mine, d: 2.2 }); break;
+      }
       case 'yank': X.yank(); if (fx) { const a = e.a, o = cellPos(S.M, e.o); if (mine) View.cut = true; { const p0 = { x: a.x, y: a.y + .6, z: a.z }, p1 = { x: o.x, y: o.y + .6, z: o.z }; View.bolt(p0, p1, 0xff8a2a, .05, .55, .35, 7); View.bolt(p0, p1, COL.rd, .03, .5, .6, 7); View.rune('clock', o.x, o.y, o.z, COL.rd, 1.8, .4, .7, 3); } View.shard(o.x, o.y + .4, o.z, COL.rd, 22, 3, .7); View.ring(o.x, o.y, o.z, COL.rd, 2.4); View.bump(.7); } B(who(e.p) + '違約了：拉回起點', '空間債逾期，暈眩 2 秒', R, { pri: 2 }); break;
       case 'die': {
         const o = View.pl[e.p], boom = c === 'gun' || c === 'shield'; o.imp = boom; o.dead = 0; if (boom) X.boom(); else X.die(); if (mine) buzz(220); if (!fx) break; const at = { ...P }, col = boom ? COL.rd : COL.p[e.p];
@@ -2656,7 +2668,7 @@
       }
       case 'over': {
         if (e.w < 0) { B('雙方同歸於盡', '這回合不計分', '#fff', { pri: 4, d: 3 }); break; }
-        const L = who(1 - e.w), w = { sniper: L + '被奧術箭貫穿', pistol: L + '被奧術飛彈擊倒', hook: L + '被鎖鏈鉤擊倒', breach: L + '被破拆斧劈倒', parcel: L + '被快遞箱砸倒', gun: L + (e.sh ? '的長弓被做空，當場自爆' : '逾期沒還長弓，當場自爆'), shield: L + (e.sh ? '的神盾被做空，當場自爆' : '逾期沒還神盾，當場自爆') }[c];
+        const L = who(1 - e.w), w = { sniper: L + '被奧術箭貫穿', pistol: L + '被奧術飛彈擊倒', hook: L + '被鎖鏈鉤擊倒', breach: L + '被破拆斧劈倒', parcel: L + '被快遞箱砸倒', gun: L + (e.sh ? '的長弓被做空，當場自爆' : '逾期沒還長弓，血不夠賠'), shield: L + (e.sh ? '的神盾被做空，當場自爆' : '逾期沒還神盾，血不夠賠') }[c];
         B(e.w === me ? '這回合你拿下！' : ai() + '拿下這回合', w, e.w === me ? A : R, { pri: 4, d: 3.1 }); break;
       }
       case 'match': if (!quiet) setTimeout(() => { if (mode !== 'menu' && mode !== 'edit' && G() && G().phase === 'match') showEnd(e.w); }, 350); break;
@@ -2769,7 +2781,7 @@
     const S = G(); if (!playing() || S.phase !== 'play') return; const p = S.p[me], id = CD.HEROES[p.hero].k[s], K = CD.SK[id]; In.sel = false; if (p.cds[s] > 0) return toast(K.n + '還要 ' + Math.ceil(p.cds[s]) + ' 秒');
     if (p.root > 0 && (id === 'dash' || id === 'rewind' || id === 'swap' || id === 'scaf')) return toast('被絆索套住，還不能位移');
     if (id === 'dash') { const m = Math.hypot(In.x, In.z) > .1, d = m ? { x: In.x, z: In.z } : { x: Math.cos(p.face), z: Math.sin(p.face) }; if (p.carry) return toast('扛著真貨不能閃步'); if (mode === 'client') In.dash = d; else order({ a: 'skill', s, x: d.x, z: d.z }); return; }
-    if (id === 'smoke' && !t && !In.mouse && p.hp < 3) t = { x: p.pos.x + p.vx * .4, z: p.pos.z + p.vz * .4 }; // 手機受傷時輕點：直接丟在腳下補血
+    if (id === 'smoke' && !t && !In.mouse && p.hp < CD.MAXHP) t = { x: p.pos.x + p.vx * .4, z: p.pos.z + p.vz * .4 }; // 手機受傷時輕點：直接丟在腳下補血
     if (id === 'swap') { const q = CD.swapTarget(S, me, t || (In.mouse && In.aim ? In.aim : null)); return order(q ? { a: 'skill', s, x: r2(q.x), z: r2(q.z) } : { a: 'skill', s }); }
     if ((id === 'parcel' || id === 'oil') && !t && !In.mouse) { const o = S.p[1 - me], fk = View.fk[1 - me], q = View.pl[1 - me].seen && o.alive ? o.pos : fk.on && fk.seen ? fk.pos : null; if (q && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < K.r + 1) t = { x: q.x + (q === o.pos ? o.vx * .3 : 0), z: q.z + (q === o.pos ? o.vz * .3 : 0) }; } // 手機輕點：對手夠近就丟向他
     if (K.r && !t) t = In.mouse && In.aim ? In.aim : { x: p.pos.x + Math.cos(In.ang) * Math.min(6, K.r), z: p.pos.z + Math.sin(In.ang) * Math.min(6, K.r) };

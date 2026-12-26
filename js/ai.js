@@ -178,7 +178,7 @@
             this.holdT = rand(1.6, 3.4); this.shotT = rand(.7, 1); return;
           }
         }
-        if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && me.hp <= 2 && !me.sh) {
+        if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && me.hp <= 3 && !me.sh) {
           const n = this.cost(S, me, s); this.borrowT = Math.max(this.borrowT, rand(1.2, 2.4));
           if (n < 3 && Math.random() < .5 && this.sim.borrow(this.i, 'shield')) { this.holdT = rand(.5, 1.6); return; }
         }
@@ -228,7 +228,7 @@
       }
       if (!bold && this.ambushT > 0 && CD.isBush(S, me.cell)) { this.mode = 'ambush'; return; }
       if (this.last && S.time - this.last.t < 5 && !CD.same(this.last, me.cell)) {
-        if (!bold && me.hp <= 1 && this.ambushT < -6) { // 血少：躲進樹林等對方送上門
+        if (!bold && me.hp <= 2 && this.ambushT < -6) { // 血少：躲進樹林等對方送上門
           const b = this.bushes(S).filter(c => this.cost(S, me, c) < 1.6)[0];
           if (b) { this.mode = 'ambush'; this.goal = b; if (CD.cheb(b, me.cell) <= 1) this.ambushT = rand(1.5, 3.5); return; }
         }
@@ -370,7 +370,7 @@
     }
     /* 煙幕：受傷時丟在腳下補血；扛著貨或趕著還債時，丟在兩人中間擋視線 */
     smoke(S, me, op, d) {
-      if (me.hp < 3 && !me.climb) return [me.hp <= 1 ? .35 : .08, { x: me.pos.x + me.vx * .35, z: me.pos.z + me.vz * .35 }]; // 丟在腳下補血
+      if (me.hp < CD.MAXHP && !me.climb) return [me.hp <= 2 ? .35 : .08, { x: me.pos.x + me.vx * .35, z: me.pos.z + me.vz * .35 }]; // 丟在腳下補血
       if (!this.vis || d < 3) return; const need = me.carry || (this.mode === 'repay' && d < 9) || op.ammo > 0 && !me.ammo; if (!need) return;
       const k = Math.min(3, d * .5) / d; return [.12, { x: me.pos.x + (op.pos.x - me.pos.x) * k, z: me.pos.z + (op.pos.z - me.pos.z) * k }];
     }
@@ -388,21 +388,21 @@
       if (Math.hypot(me.vx, me.vz) < 3) return; const far = this.goal && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 5; return far && (this.mode === 'repay' || this.mode === 'short' || me.carry) ? [.3] : this.vis && d < 11 ? [.1] : null;
     }
     /* 時光倒流：2 秒內剛失血才補得回來 */
-    rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 1 ? .35 : .08]; }
+    rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 2 ? .35 : .08]; }
     /* 律師：債快到期或被做空就暫緩；自己欠債、或對手看起來要借時叫他閉嘴 */
     stay(S, me) { const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
     mute(S, me, op, d) { if (!this.vis || this.fk || op.mute > 0 || d > CD.HUSHR) return; return me.debts.some(q => q.k !== 'space') ? [.35] : CD.GOODS2.some(k => S.items[k].on && Math.hypot(S.items[k].x - op.pos.x, S.items[k].z - op.pos.z) < 5) ? [.12] : [.04]; }
     /* 建築工人：受傷、還在冷卻或趕著還債時立牆擋一下；要上高一階又繞遠路時搭鷹架 */
-    wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 1 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 1 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
+    wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 2 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 2 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
     scaf(S, me, op, d, M) {
       const q = CD.scafSpot(S, this.i); if (!q || me.root > 0) return; const g = this.goal, up = op.pos.y > me.pos.y + .5 && this.vis;
       if (g && M.lv[g.z * M.W + g.x] > me.cell.y) { const o = this.opt(me); return CD.pathCost(S, q.top, g, o) + 6 < CD.pathCost(S, me.cell, g, o) ? [.6] : null; } return this.mode === 'fight' && (up || d > 4) && !me.debts.length ? [.08] : null;
     }
     /* 魔術師：遇敵就放替身，被打痛了就和替身或木箱換位 */
-    decoy(S, me, op, d) { return this.vis && d < 12 ? [me.hp < 3 ? .3 : .02] : this.last && S.time - this.last.t < 2 && me.hp < 3 ? [.06] : null; }
+    decoy(S, me, op, d) { return this.vis && d < 12 ? [me.hp < CD.MAXHP ? .3 : .02] : this.last && S.time - this.last.t < 2 && me.hp < CD.MAXHP ? [.06] : null; }
     swap(S, me, op, d) {
       if (me.carry || me.root > 0) return; const q = CD.swapTarget(S, this.i); if (!q) return; const far = Math.hypot(q.x - op.pos.x, q.z - op.pos.z), at = { x: q.x, z: q.z };
-      if (q.fake) return this.vis && Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 2.5 && me.hp < 3 && far > d && this.los(S, me, op) ? [.25, at] : null; return this.vis && me.hp <= 1 && far > d + 1 ? [.15, at] : null;
+      if (q.fake) return this.vis && Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 2.5 && me.hp < CD.MAXHP && far > d && this.los(S, me, op) ? [.25, at] : null; return this.vis && me.hp <= 2 && far > d + 1 ? [.15, at] : null;
     }
     /* 看到對手舉鍋：聰明的先停火，等他放下。每次舉鍋只判斷一次 */
     wise(op) { if (op.par > (this.parT || 0)) this.hold = Math.random() > this.lv.fool; this.parT = op.par; return this.hold; }
@@ -415,10 +415,10 @@
       const front = q => Math.cos(Math.atan2(q.z - me.pos.z, q.x - me.pos.x) - me.ang) > .5; if (this.vis && d < 1.8 && front(op.pos)) return [.8]; const w = S.walls[1 - this.i]; if (w && w.c.some(k => { const q = { x: k % S.M.W, z: (k / S.M.W) | 0 }; return Math.hypot(q.x - me.pos.x, q.z - me.pos.z) < 1.7 && front(q); })) return [.3];
     }
     /* 醫師：沒人看著時縫合；要開槍前先上麻醉 */
-    suture(S, me, op, d) { if (me.hp >= 3 || me.carry || me.debts.some(q => q.t < 4)) return; const seen = this.vis && (this.los(S, me, op) || d < 4); return seen ? null : [me.hp <= 1 ? .5 : .25]; }
+    suture(S, me, op, d) { if (me.hp >= CD.MAXHP || me.carry || me.debts.some(q => q.t < 4)) return; const seen = this.vis && (this.los(S, me, op) || d < 4); return seen ? null : [me.hp <= 2 ? .5 : .25]; }
     numb(S, me, op, d) { return this.vis && d < 11 && this.los(S, me, op) && me.cd < .3 ? [.3] : null; }
     /* 會計師：跟丟了就盤點；雙方有人欠債時凍結 */
-    audit(S, me, op) { return !this.vis && (me.debts.length || op.debts.length || !this.last || S.time - this.last.t > 1.5) ? [.25] : me.hp < 3 && !this.vis ? [.2] : null; }
+    audit(S, me, op) { return !this.vis && (me.debts.length || op.debts.length || !this.last || S.time - this.last.t > 1.5) ? [.25] : me.hp < CD.MAXHP && !this.vis ? [.2] : null; }
     freeze(S, me, op) {
       const k = CD.freezeTarget(S, this.i); if (!k) return; const q = S.items[k], o = CD.openDebt(op, k), m = CD.openDebt(me, k), n = Math.hypot(q.x - op.pos.x, q.z - op.pos.z);
       if (o) return o.t < 3.2 ? [1] : n < 3 || op.carry === k ? [.4] : null; return m && this.vis && n < 4 ? [.4] : null;
@@ -429,7 +429,7 @@
       if (!this.vis || me.carry || d > 4.7) return; const t = CD.BOXF, e = this.lv.err * 1.6, r = () => (Math.random() - .5) * e; return [.3, { x: op.pos.x + this.fv.x * t + r(), z: op.pos.z + this.fv.z * t + r() }];
     }
     /* 攝影師：對槍時閃他一下；距離剛好在射程外就拉長 */
-    blur(S, me, op, d) { return this.vis && d < CD.BLURD - .5 && CD.inFront(op, me.pos) && !(op.blur > 0) ? [me.hp < 3 || me.debts.length ? .25 : .1] : null; }
+    blur(S, me, op, d) { return this.vis && d < CD.BLURD - .5 && CD.inFront(op, me.pos) && !(op.blur > 0) ? [me.hp < CD.MAXHP || me.debts.length ? .25 : .1] : null; }
     zoom(S, me, op, d) { const R = CD.RANGE[me.ammo ? 1 : 0]; return this.vis && this.los(S, me, op) && d > R - 1 && d < R + 4 ? [.5] : null; }
     /* 電工：貼到身邊就電；在真貨旁或近身對槍時放短路箱 */
     trip(S, me, op, d) { return this.vis && d < CD.TRIPR - .1 && op.stun <= 0 && CD.hookFree(S, me.pos, op.pos) ? [.8] : null; }

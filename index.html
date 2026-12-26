@@ -29,16 +29,16 @@
   <div id="top">
     <section class="fighter me">
       <div class="nm"><b id="nmMe">你</b><span id="wpMe"></span></div>
-      <div class="bars"><div class="pp" id="hpMe"><i></i><i></i><i></i></div><div class="pp sh" id="shMe"><i></i><i></i></div></div>
+      <div class="bars"><div class="pp" id="hpMe"><i></i><i></i><i></i><i></i><i></i></div><div class="pp sh" id="shMe"><i></i><i></i></div></div>
     </section>
     <section id="score">
-      <div class="pips me" id="scMe"><i></i><i></i><i></i></div>
+      <div class="pips me" id="scMe"><i></i><i></i><i></i><i></i><i></i></div>
       <div id="rnd"><span id="rndN">0 : 0</span><small id="rndS">第 1 回合</small></div>
-      <div class="pips op" id="scOp"><i></i><i></i><i></i></div>
+      <div class="pips op" id="scOp"><i></i><i></i><i></i><i></i><i></i></div>
     </section>
     <section class="fighter op">
       <div class="nm"><b id="nmOp">AI</b><span id="wpOp"></span></div>
-      <div class="bars"><div class="pp" id="hpOp"><i></i><i></i><i></i></div><div class="pp sh" id="shOp"><i></i><i></i></div></div>
+      <div class="bars"><div class="pp" id="hpOp"><i></i><i></i><i></i><i></i><i></i></div><div class="pp sh" id="shOp"><i></i><i></i></div></div>
     </section>
   </div>
   <canvas id="mm" aria-hidden="true"></canvas>
@@ -165,8 +165,8 @@
     <details class="how">
       <summary>怎麼玩？先拿大招，再還真貨</summary>
       <ul>
-        <li><b>預支</b>瞬移、奧術長弓或不朽神盾，倒數立刻開始。時限內摸到場上的真貨就平帳：長弓補到至少 2 發，神盾則加速 2.5 秒。逾期就自爆。</li>
-        <li><b>做空</b>對手欠債時，搶先到真貨旁按「做空」粉碎它，2.5 秒後他就爆。</li>
+        <li><b>預支</b>瞬移、奧術長弓或不朽神盾，倒數立刻開始。時限內摸到場上的真貨就平帳：長弓補到至少 2 發，神盾則加速 2.5 秒。逾期扣 2 血、東西被收回，剩 2 血以下就會死。</li>
+        <li><b>做空</b>對手欠債時，搶先到真貨旁按「做空」粉碎它，2.5 秒後他直接自爆，剩幾滴血都一樣。</li>
         <li><b>藏匿</b>按「搬／放」把真貨扛走，藏進樹林再預支；或扛著它鑽樹林，讓欠債的人追著你跑。真貨離開神壇又有人欠債時，每 3 秒會閃一次「共鳴波紋」，指出大概位置。</li>
         <li><b>封印與重鑄</b>開打前 6 秒真貨不能直接裝備，只能預支或扛走。真貨用掉後，20 秒會在原本的神壇重鑄，最後 4 秒有光柱預告。</li>
         <li><b>樹林</b>走得進去，進去就隱身。對手要貼身、從高處俯視，或也在樹林裡 3 格內才看得到你。開槍會暴露。牆擋視線也擋子彈，樹林不擋。</li>
