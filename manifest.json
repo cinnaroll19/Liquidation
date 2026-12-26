@@ -6,5 +6,24 @@
   "orientation": "any",
   "background_color": "#12161a",
   "theme_color": "#12161a",
-  "icons": [{ "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2312161a' d='M0 0h32v32H0z'/%3E%3Cpath d='M16 5l6 9h-4l5 8H9l5-8h-4z' fill='%237ee05a'/%3E%3Cpath d='M14.500 22h3v5h-3z' fill='%23c8402a'/%3E%3C/svg%3E", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

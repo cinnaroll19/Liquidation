@@ -20,7 +20,7 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 
 **GitHub Pages**
 
-1. 把 `index.html`、`style.css`、`manifest.json`、`js/` 放到 repo 根目錄並推上 GitHub。
+1. 把 `index.html`、`style.css`、`manifest.json`、`icons/`、`js/` 放到 repo 根目錄並推上 GitHub。
 2. repo 的 Settings → Pages → Source 選 `Deploy from a branch`，分支 `main`、資料夾 `/ (root)`。
 3. 約一分鐘後，手機開 `https://<帳號>.github.io/<repo>/`。
 
@@ -195,6 +195,7 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 |---|---|
 | `index.html`、`style.css` | 頁面結構、HUD、觸控按鈕、編輯器介面 |
 | `manifest.json` | 加入主畫面時的名稱、圖示與全螢幕設定 |
+| `icons/` | 主畫面與分頁圖示（弓是天平的橫樑、箭是柱子；藍晶是借來的，紅晶是要還的） |
 | `js/map_data.js` | 三層地圖格式、範本、舊版轉換、存檔、匯入匯出 |
 | `js/textures.js` | 程序化手繪貼圖（草地、焦土、石磚、岩壁、河水、樹皮、法陣）與介面圖示，全部用 canvas 畫，沒有外部圖片 |
 | `js/audio.js` | Web Audio 合成音效 |

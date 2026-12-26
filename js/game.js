@@ -3345,8 +3345,8 @@
     const q = Maps.read('cdj-q', null); View.q = q === null || !(q >= 0 && q <= 4) ? (mq('(pointer:coarse)') ? 1 : 0) : q; // 手機預設中畫質；之後沿用上次自動調整的結果
     document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal('這個瀏覽器目前無法使用 WebGL。請開啟硬體加速，或改用新版 Chrome、Safari、Edge、Firefox。');
     bindInput(); bindNet(); bindMenu(); CD.Editor.init(); applyTouch(); View.onSize = layout; last = rl = raf = performance.now(); toMenu(); View.prime(); drawHeroes(); startPump(); requestAnimationFrame(loop);
-    if (/^http/.test(location.protocol) && root.top === root) { // 自己架站時可以「加入主畫面」：全螢幕開啟，圖示當場畫
-      const l = (r, h) => { const e = document.createElement('link'); e.rel = r; e.href = h; document.head.appendChild(e); }, c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); x.fillStyle = '#12161a'; x.fillRect(0, 0, 180, 180); x.strokeStyle = '#c8a253'; x.lineWidth = 8; x.strokeRect(14, 14, 152, 152); x.fillStyle = '#7ee05a'; for (const [y, w] of [[34, 30], [66, 42]]) { x.beginPath(); x.moveTo(90, y); x.lineTo(90 + w, y + 54); x.lineTo(90 - w, y + 54); x.fill(); } x.fillStyle = '#c8402a'; x.fillRect(82, 120, 16, 26); l('apple-touch-icon', c.toDataURL('image/png')); l('manifest', 'manifest.json');
+    if (/^http/.test(location.protocol) && root.top === root) { // 自己架站時可以「加入主畫面」：全螢幕開啟，圖示在 icons/
+      const e = document.createElement('link'); e.rel = 'manifest'; e.href = 'manifest.json'; document.head.appendChild(e);
     }
     const room = (/[?&]room=(\d{5})/.exec(location.search) || [])[1]; // 邀請連結：開頁直接加入
     if (room) { view('vJoin'); $('inCode').value = room; Net.join(room); }
