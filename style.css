@@ -111,7 +111,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 .debt.low { animation: low .5s ease-in-out infinite; }
 @keyframes low { 50% { background: rgba(196, 48, 28, .5); } }
 .debt.ok .t { color: var(--t-ok); } .debt.ok .bar i { background: var(--t-ok); }
-#jams { font-size: 12.5px; color: var(--dim); margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+
 
 #count { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 700 clamp(72px, 14vw, 160px)/1 var(--serif); color: var(--gdl); text-shadow: 0 4px 0 #3a2a10, 0 0 34px rgba(255, 190, 90, .55); }
 #count small { display: block; font: 700 18px/1.5 var(--serif); color: var(--ink); text-shadow: 0 0 8px #000; } #count em { display: block; margin-top: 10px; font: 400 clamp(15px, 1.6vw, 20px)/1.5 var(--serif); letter-spacing: .12em; color: #d9cfb6; text-shadow: 0 0 10px #000, 0 1px 2px #000; }
@@ -163,7 +163,6 @@ kbd { font: 700 12px/1 var(--sans); color: var(--gdl); background: #0d1013; bord
 #bSk0::after, #bSk1::after, #bChop::after { content: ""; position: absolute; left: 0; bottom: 0; z-index: 2; width: var(--cd, 0%); height: 2px; background: #EAE3D2; pointer-events: none; }
 #pad .bor { border-color: rgba(212, 42, 32, .35); color: #E6CFC8; background: rgba(58, 16, 15, .55); } #pad .bor span { font-variant-numeric: tabular-nums; }
 #pad .bor.off { opacity: .32; }
-#pad .bor.sel { background: rgba(212, 42, 32, .55); color: #fff; border-color: #F4EFE3; }
 #pad .bor.own { color: #fff; border-color: var(--hot); background: rgba(104, 18, 15, .72); box-shadow: 0 0 11px rgba(212, 42, 32, .42); } #pad .bor.own span { font: 700 16px/1 var(--sans); } #pad .bor.own i { font-size: 12px; opacity: .8; }
 #pad .bor.own::before { content: ""; position: absolute; left: 5px; right: 5px; top: -1px; height: 2px; background: #FF5A4C; box-shadow: 0 0 7px var(--hot); }
 #bFire, #stick { display: none !important; }
@@ -215,7 +214,7 @@ kbd { font: 700 12px/1 var(--sans); color: var(--gdl); background: #0d1013; bord
 .touch #prompt { bottom: calc(246px + var(--sb)); font-size: 14px; padding: 6px 12px; }
 
 /* 手機共用：精簡帳本，只在有債時出現 */
-.touch .panel h2, .touch .panel .lend, .touch #jams, .touch .panel.none { display: none; }
+.touch .panel h2, .touch .panel .lend, .touch .panel.none { display: none; }
 .touch .panel { padding: 0; border: 0; background: none; width: auto; box-shadow: none; }
 .touch .debt, .touch .debt + .debt { margin: 0 0 4px; padding: 3px 8px 5px; border: 1px solid var(--edge); border-left: 3px solid var(--c); border-radius: 2px; background: var(--pan); }
 .touch .debt b { font-size: 13px; } .touch .debt .t { font-size: 15px; } .touch .debt p { font-size: 11.5px; line-height: 1.35; margin-top: 1px; } .touch .debt .do.hot { padding: 1px 5px; margin-top: 2px; } .touch .debt .bar { height: 4px; margin-top: 3px; border: 0; }

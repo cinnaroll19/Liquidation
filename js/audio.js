@@ -84,7 +84,6 @@
       S.tone('sawtooth', 55, 41, 1.15, .5, 0, .05, 320); S.tone('sawtooth', 55.9, 41.7, 1.15, .45, 0, .05, 320);
       S.tone('sine', 36, 30, 1.2, .6, 0, .04); S.tone('square', 220, 880, .12, .08); S.noise('bandpass', 160, 60, 4, .9, .35, 0, .1);
     },
-    warp() { S.tone('sine', 300, 2200, .2, .2); S.noise('bandpass', 500, 5000, 3, .24, .3, 0, .08); },
     beat(k) { S.tone('sine', 74, 42, .13, .75 + .2 * k); S.tone('sine', 64, 38, .15, .55 + .2 * k, .11); S.tone('square', 1250 + 500 * k, 1250 + 500 * k, .025, .05 + .05 * k); },
     settle() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { S.tone('triangle', f, f, .75 - .08 * i, .24, i * .055); S.tone('sine', f * 2, f * 2, .4, .07, i * .055); }); },
     crush() { // 做空成功：玻璃碎裂 + 警報
@@ -104,7 +103,6 @@
       S.tone('sine', 150, 22, 1.25, 1, .43); S.noise('lowpass', 5200, 60, .6, 1.15, .95, .43); S.noise('highpass', 3000, 900, .5, .4, .3, .45);
     },
     ladder() { for (let i = 0; i < 7; i++) { S.tone('square', 300 - i * 16, 160, .05, .2, i * .05); S.noise('bandpass', 2200, 1400, 5, .05, .5, i * .05); } },
-    ghost() { for (let i = 0; i < 9; i++) S.tone('sine', 660 + i * 70, 700 + i * 74, .13, .16, i * .08); },
     jam() { for (let i = 0; i < 6; i++) S.tone('sawtooth', i % 2 ? 190 : 270, i % 2 ? 120 : 380, .1, .36, i * .075, .004, 2200); },
     yank() { S.tone('sawtooth', 900, 45, .55, .32); S.noise('bandpass', 4200, 130, 2, .55, .5); },
 

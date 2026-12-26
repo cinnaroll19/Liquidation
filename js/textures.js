@@ -143,7 +143,7 @@
       x.globalAlpha = 1; for (let i = 0; i < 7; i++) { const t = i / 7 * TAU - Math.PI / 2; x.beginPath(); x.arc(Math.cos(t) * 82, Math.sin(t) * 82, 6, 0, TAU); x.fill(); }
       x.lineWidth = 3; x.beginPath(); x.moveTo(0, -22); x.lineTo(13, 0); x.lineTo(0, 22); x.lineTo(-13, 0); x.closePath(); x.stroke(); return c;
     },
-    /* 時間法陣：過去殘影與空間債 */
+    /* 時間法陣：重排命盤 */
     clock() {
       const c = canvas(256), x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 7; x.lineCap = 'round';
       for (const [r, w] of [[118, 3], [92, 2], [54, 3], [20, 2.4]]) { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); }

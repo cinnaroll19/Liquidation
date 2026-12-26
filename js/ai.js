@@ -3,8 +3,8 @@
    · 跟玩家一樣受戰爭迷霧限制：只知道看得到的、記得的、雷達掃到的
    · 只透過 sim.cmd() 下指令，和真人走同一個入口
    · 走路用尋路＋直線修順：會走斜坡、直接跳下高台、爬梯，也會避開對手的高地射界
-   決策順序：① 被清算→換命  ② 自救還債  ③ 做空或扛走真貨  ④ 阻斷空間債
-             ⑤ 主動預支施壓  ⑥ 搶真貨／先藏再借  ⑦ 對槍、埋伏、搜索
+   決策順序：① 被清算→換命  ② 自救還債  ③ 做空或扛走真貨
+             ④ 主動預支施壓  ⑤ 搶真貨／先藏再借  ⑥ 對槍、埋伏、搜索
    ════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
@@ -24,9 +24,9 @@
       const r = Math.random(), rand = CD.rand;
       this.pathKey = ''; this.map = null; this.risk = null; this.stuckT = 0; this.sideT = 0; this.at = null; this.fv = { x: 0, z: 0 }; this.thinkT = rand(.1, .4); this.actT = 0; this.mode = ''; this.goal = null;
       this.hist = []; this.fool = null; this.fk = false; this.vis = false; this.seeT = 0; this.last = null; this.scan = {};
-      this.owe = { space: 0, gun: 0, shield: 0 }; this.roll = {}; this.said = {};
+      this.owe = { gun: 0, shield: 0 }; this.roll = {}; this.said = {};
       this.chT = 0; this.jk = false; this.shotT = rand(.1, .4); this.holdT = 0; this.tacT = 0; this.spot = null; this.ambushT = 0;
-      this.borrowT = CD.OPEN + rand(.2, .9); // 真貨出現後，留一點反應時間 this.spaceT = rand(4, 9);
+      this.borrowT = CD.OPEN + rand(.2, .9); // 真貨出現後，留一點反應時間
       this.perch = Math.random() < .45 ? rand(5, 11) : 0;     // 開局想先佔高地，最多待到第幾秒
       // 開局打算：搶真槍 / 搶護盾 / 先偷藏真槍再借 / 直接借
       this.plan = r < .3 ? 'gun' : r < .5 ? 'shield' : r < .74 ? 'stash' : 'loan';
@@ -38,7 +38,7 @@
       const S = this.sim.S, me = S.p[this.i], op = this.mark(S, S.p[1 - this.i]);
       me.in.x = me.in.z = 0; me.in.f = me.in.h = false;
       if (!me.alive || !op.alive) return;
-      for (const k of ['thinkT', 'actT', 'shotT', 'holdT', 'tacT', 'borrowT', 'spaceT', 'ambushT']) this[k] -= dt;
+      for (const k of ['thinkT', 'actT', 'shotT', 'holdT', 'tacT', 'borrowT', 'ambushT']) this[k] -= dt;
       this.perceive(S, me, op, dt);
       if (me.stun > 0) return;
       if (this.thinkT <= 0) { this.thinkT = .1; this.map = null; this.danger(S, me); this.think(S, me, op); this.flee(S, me); this.map = null; this.useSkill(S, me, op); }
@@ -132,9 +132,6 @@
       if (me.debts.some(d => d.st === 'liq')) { this.mode = 'berserk'; return this.fight(S, me, op, true); }
 
       // ② 自救還債
-      const sp = CD.debtOf(me, 'space');
-      if (sp && sp.st === 'settling') { this.mode = 'hold'; return; }
-      if (sp) return this.paySpace(S, me, op, sp);
       let best = null;
       for (const k of CD.GOODS2) {
         const d = mine(k), m = know[k]; if (!d) continue;
@@ -187,19 +184,7 @@
         if (me.ammo ? me.carry === 'gun' : me.sh && me.carry === 'shield') this.act('grab'); else this.act('use'); return; // 扛在背上也能直接裝備
       }
 
-      // ④ 阻斷空間債
-      const od = CD.debtOf(op, 'space');
-      if (od && me.jams > 0 && this.owe.space > .3 && this.roll.space < .75) {
-        if (this.tryUse(S, 'jam')) return;
-        let t = null, tn = 1e9;
-        S.M.lads.forEach((L, l) => {
-          if (L.plat !== CD.platOf(S, od.to) || S.lad[l].jam > 0) return;
-          const f = L.foot, n = this.cost(S, me, f); if (n < tn) { tn = n; t = f; }
-        });
-        if (t && tn < od.t - 1) { this.mode = 'jam'; this.goal = t; this.say('space', 'jam'); return; }
-      }
-
-      // ⑤ 主動預支施壓（刻意留出被玩家反做空的空檔）
+      // ④ 主動預支施壓（刻意留出被玩家反做空的空檔）
       if (this.borrowT <= 0 && this.vis) {
         const g = know.gun, s = know.shield, at = m => m && m.st === 'at', dist = CD.cheb(me.cell, op.cell);
         if (!CD.borrowBlock(S, this.i, 'gun') && at(g) && !me.ammo && this.los(S, me, op) && dist > 1) {
@@ -214,17 +199,6 @@
           if (n < 3 && Math.random() < .5 && this.sim.borrow(this.i, 'shield')) { this.holdT = rand(.5, 1.6); return; }
         }
       }
-      if (this.spaceT <= 0 && !CD.borrowBlock(S, this.i, 'space')) {
-        this.spaceT = rand(7, 13);
-        if (this.last && Math.random() < (me.ammo ? .8 : .4)) {
-          const c = [], M = S.M, to = CD.cellPos(M, this.last);
-          for (let z = 0; z < M.D; z++) for (let x = 0; x < M.W; x++) if (CD.warpable(S, x, z) && !(op.cell.x === x && op.cell.z === z)) {
-            const d = Math.hypot(x - to.x, z - to.z); if (d < (me.ammo ? 14 : 8) && CD.clearShot(S, me, CD.cellPos(M, { x, z }), to, me.ammo > 0)) c.push([x, z]);
-          }
-          if (c.length && this.sim.borrow(this.i, 'space', c[(Math.random() * c.length) | 0])) { this.shotT = rand(.6, .9); return; }
-        }
-      }
-
       { const u = CD.useTarget(S, this.i); if (u && u.act === 'cut' && op.climb && op.climb.z === u.z) this.act('use'); else if (u && u.act === 'gate' && !S.gt && Math.random() < .06) this.act('use'); } // 對手正滑下來就剪繩子；路過會開門
       if (me.free && this.vis && !me.ammo && this.los(S, me, op) && !CD.borrowBlock(S, this.i, 'gun')) { this.sim.borrow(this.i, 'gun'); return; } // 抵押過的那筆不必還，看到人就用
       if (!(this.vis && me.hp < 3) && this.altar(S, me, op)) return;
@@ -241,7 +215,7 @@
         if (b && !(S.items.gun.re > 0 && CD.early(S) && bn + 1.5 > S.items.gun.re)) { this.mode = 'frag'; this.goal = b; return; }
       }
 
-      // ⑥ 搶真貨：裝備，或先扛去樹林藏好
+      // ⑤ 搶真貨：裝備，或先扛去樹林藏好
       const want = this.plan === 'shield' ? ['shield', 'gun'] : ['gun', 'shield'];
       if (!((this.plan === 'loan' && S.time < CD.OPEN + 2.5) || (this.perch > S.time && this.plan !== 'stash'))) for (const k of want) {
         const m = know[k], q = S.items[k], home = CD.homeOf(S, k);
@@ -258,7 +232,7 @@
         return;
       }
 
-      // ⑦ 看得到就打，看不到就埋伏或搜索
+      // ⑥ 看得到就打，看不到就埋伏或搜索
       if (me.bk === 'veil' && this.vis && CD.cheb(me.cell, op.cell) > 3 && !me.ammo) { this.mode = 'hunt'; this.goal = op.cell; return; } // 隱身時先貼近再開火
       if (this.vis) { this.mode = 'fight'; return this.fight(S, me, op); }
       if (this.perch > S.time && !me.carry) { // 佔狙擊高地：站在朝場中央的邊緣等人
@@ -277,20 +251,6 @@
         return;
       }
       this.mode = 'hunt'; this.search(S, me);
-    }
-
-    /* 還空間債：先踢梯；路被樹擋住就下去砍出一條路 */
-    paySpace(S, me, op, d) {
-      this.mode = 'repay'; const M = S.M;
-      if (!d.armed) {
-        let b = null, bn = 1e9;
-        M.lads.forEach((L, l) => { if (S.lad[l].jam > 0 || L.plat !== CD.platOf(S, d.to)) return; const n = this.cost(S, me, L.top); if (n < bn) { bn = n; b = L.top; } });
-        if (b && bn < 90) this.goal = b; else { this.mode = 'hold'; if (this.vis) this.fight(S, me, op); }
-        return;
-      }
-      if (CD.findPath3D(S, d.o, me.cell, { nt: 1 })) { this.mode = 'hold'; return; }
-      const p = CD.findPath3D(S, d.o, me.cell, { chop: 8, nt: 1 }), t = p && p.find(c => S.tree[c.z * M.W + c.x]);
-      if (t) this.goal = t; else { this.mode = 'hold'; if (this.vis) this.fight(S, me, op); }
     }
 
     bushes(S) {
@@ -374,7 +334,7 @@
       if (!g || me.climb) { this.stuckT = 0; return; }
       if (CD.same(g, me.cell)) { if (Math.hypot(g.x - me.pos.x, g.z - me.pos.z) > .25) go(g.x, g.z, .5); return; }
       const foe = this.vis && !CD.same(op.cell, g) && !CD.same(op.cell, me.cell) ? op.cell : null, id = c => c ? c.z * M.W + c.x : -1;
-      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.lad.map(l => l.down && l.jam <= 0 ? 1 : 0).join(''), S.scafs.map(q => q ? id(q.foot) : '').join('/'), S.tp.map(t => t > 0 ? 0 : 1).join('')].join();
+      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.scafs.map(q => q ? id(q.foot) : '').join('/'), S.tp.map(t => t > 0 ? 0 : 1).join('')].join();
       if (key !== this.pathKey) { // 狀況沒變就沿用上一條路
         const o = this.opt(me); this.pathKey = key;
         this.path = CD.findPath3D(S, me.cell, g, { ...o, avoid: foe }) || CD.findPath3D(S, me.cell, g, o);
@@ -426,15 +386,15 @@
       if (!this.vis || me.carry || d < 2.6 || d > 7.3 || !CD.hookFree(S, me.pos, op.pos)) return; // 高一階的狙擊手也鉤得下來
       const t = d / 21, e = this.lv.err * d * 1.2, r = () => (Math.random() - .5) * e; return [op.carry ? .4 : op.pos.y - me.pos.y > .8 ? .3 : .1, { x: op.pos.x + this.fv.x * t + r(), z: op.pos.z + this.fv.z * t + r() }];
     }
-    /* 反應失衡：趕路或對槍時開加速 */
+    /* 趨吉避凶：趕路或對槍時開加速 */
     surge(S, me, op, d) {
       if (Math.hypot(me.vx, me.vz) < 3) return; const far = this.goal && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 5; return far && (this.mode === 'repay' || this.mode === 'short' || me.carry) ? [.3] : this.vis && d < 11 ? [.1] : null;
     }
-    /* 時光倒流：2 秒內剛失血才補得回來 */
+    /* 重排命盤：2 秒內剛失血才補得回來 */
     rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 3 ? .35 : .08]; }
     /* 律師：債快到期或被做空就暫緩；自己欠債、或對手看起來要借時叫他閉嘴 */
     stay(S, me) { if (!me.debts.length) return me.hp < CD.MAXHP ? [me.hp <= 4 ? .5 : .2] : null; const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
-    mute(S, me, op, d) { if (!this.vis || this.fk || op.mute > 0 || d > CD.HUSHR) return; return me.debts.some(q => q.k !== 'space') ? [.35] : CD.GOODS2.some(k => S.items[k].on && Math.hypot(S.items[k].x - op.pos.x, S.items[k].z - op.pos.z) < 5) ? [.12] : [.04]; }
+    mute(S, me, op, d) { if (!this.vis || this.fk || op.mute > 0 || d > CD.HUSHR) return; return me.debts.length ? [.35] : CD.GOODS2.some(k => S.items[k].on && Math.hypot(S.items[k].x - op.pos.x, S.items[k].z - op.pos.z) < 5) ? [.12] : [.04]; }
     /* 建築工人：受傷、還在冷卻或趕著還債時立牆擋一下；要上高一階又繞遠路時搭鷹架 */
     wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 3 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 3 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
     scaf(S, me, op, d, M) {
@@ -452,7 +412,7 @@
     /* 消防員：被逼近就推開、把人推離真貨、沖掉煙幕；貼身就破拆 */
     surf(S, me, op, d) {
       const j = 1 - this.i, sm = S.smokes[j]; if (sm && sm.d <= 0 && Math.hypot(sm.x - me.pos.x, sm.z - me.pos.z) < 5 && this.last && Math.abs(Math.atan2(Math.sin(Math.atan2(sm.z - me.pos.z, sm.x - me.pos.x) - me.ang), Math.cos(Math.atan2(sm.z - me.pos.z, sm.x - me.pos.x) - me.ang))) < .6) return [.3];
-      if (!this.vis || d > 4.7 || !CD.hookFree(S, me.pos, op.pos)) return; if (op.cast > 0 || me.debts.some(q => q.k !== 'space') || op.debts.some(q => q.k !== 'space')) return [.4]; return [me.cd > .2 ? .16 : .06];
+      if (!this.vis || d > 4.7 || !CD.hookFree(S, me.pos, op.pos)) return; if (op.cast > 0 || me.debts.length || op.debts.length) return [.4]; return [me.cd > .2 ? .16 : .06];
     }
     breach(S, me, op, d) {
       const front = q => Math.cos(Math.atan2(q.z - me.pos.z, q.x - me.pos.x) - me.ang) > .5; if (this.vis && d < 2.1 && front(op.pos)) return [.8]; const w = S.walls[1 - this.i]; if (w && w.c.some(k => { const q = { x: k % S.M.W, z: (k / S.M.W) | 0 }; return Math.hypot(q.x - me.pos.x, q.z - me.pos.z) < 1.7 && front(q); })) return [.3];
