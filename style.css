@@ -379,3 +379,31 @@ input.code::placeholder { color: #5a4a2c; }
 @media (max-width: 480px), (max-height: 500px) { .lock { --lz: 42px; gap: 10px; } .lock i { height: 24px; } .lock h1 { font-size: 22px; } .lock .sub { margin-top: 4px; font-size: 10px; } }
 @media (max-width: 370px) { .ttl { flex-wrap: wrap; } .ttl #idRow { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; white-space: nowrap; } .ttl #inName { flex: 1; min-width: 0; height: 34px; margin: 0; } .ttl { row-gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .lock img { animation: none; } }
+
+/* ════════ 大廳配色：深霧黑＋象牙白＋清算紅（只作用在選單；對戰介面與編輯器維持暗金） ════════
+   象牙白＝主要動作與標題，紅色只用來標「目前選取」和警告 */
+#menu {
+  --gd: rgba(234, 227, 210, .2); --gdl: #EAE3D2; --ink: #DAD5C8; --dim: #949DA8; --line: rgba(234, 227, 210, .12); --deep: #090B0E; --hot: #D42A20; --frame: none; --gold: none;
+  background: rgba(9, 11, 14, .56);
+}
+#menu .card { background: linear-gradient(rgba(19, 23, 29, .95), rgba(12, 15, 19, .96)); border: 1px solid rgba(234, 227, 210, .16); border-radius: 6px; box-shadow: 0 30px 90px rgba(0, 0, 0, .7); }
+#menu .card::before, #menu .card::after { display: none; }
+#menu .card h2 { letter-spacing: .06em; }
+#menu .btn, #menu .tb { background: rgba(234, 227, 210, .045); border-color: rgba(234, 227, 210, .2); border-radius: 4px; color: #EAE3D2; text-shadow: none; transition: background .16s, border-color .16s; }
+#menu .btn { font-weight: 600; letter-spacing: .06em; }
+#menu .btn:hover, #menu .tb:hover { background: rgba(234, 227, 210, .1); border-color: rgba(234, 227, 210, .42); }
+#menu .btn.pri { background: #EAE3D2; border-color: #EAE3D2; color: #0E1115; font-weight: 700; } #menu .btn.pri:hover { background: #F7F2E6; border-color: #F7F2E6; }
+#menu .btn.warn { border-color: rgba(212, 42, 32, .7); }
+#menu .btn:focus-visible, #menu .tb:focus-visible, #menu input:focus-visible { outline: 2px solid #EAE3D2; outline-offset: 2px; }
+#menu .tb:active { background: rgba(234, 227, 210, .16); }
+#menu .seg .tb { color: #A9AFB7; } #menu .seg:not(.hc) .tb { border-radius: 0; } #menu .seg:not(.hc) .tb:first-child { border-radius: 4px 0 0 4px; } #menu .seg:not(.hc) .tb:last-child { border-radius: 0 4px 4px 0; }
+#menu .seg .tb.sel { background: rgba(234, 227, 210, .13); color: #F4EFE3; box-shadow: inset 0 -3px 0 var(--hot); } #menu .seg.hc .tb.sel { border-color: rgba(234, 227, 210, .55); }
+#menu #mapPick, #menu .stg { border-color: rgba(234, 227, 210, .14); border-radius: 4px; background-color: rgba(9, 11, 14, .5); } #menu #mapPick canvas { outline-color: rgba(234, 227, 210, .25); filter: saturate(.78); }
+#menu #mapPick .tb { background: none; border-color: transparent; } #menu #mapPick .tb:hover { background: rgba(234, 227, 210, .1); }
+#menu #inName, #menu .code { border-color: rgba(234, 227, 210, .2); border-radius: 4px; } #menu #inName::placeholder { color: #7C8590; } #menu input.code::placeholder { color: #333A43; }
+#menu .pd .ic { color: #949DA8; } #menu .pd q { border-left: 1px solid rgba(234, 227, 210, .3); color: #B9B6AC; }
+#menu .st { background: rgba(234, 227, 210, .05); border-color: rgba(234, 227, 210, .2); border-radius: 4px; } #menu .st.bad { background: rgba(212, 42, 32, .14); border-color: rgba(212, 42, 32, .6); } #menu .st.ok { border-color: rgba(234, 227, 210, .5); }
+#menu .how li:nth-child(2) b { color: #F08A7E; } #menu .led td:nth-child(2) { color: #F4EFE3; } #menu .led td:nth-child(3) { color: #949DA8; }
+@media (min-width: 1101px) { #menu { background: linear-gradient(90deg, rgba(9, 11, 14, .86) 34%, rgba(9, 11, 14, .1) 74%); } }
+@media (min-width: 1101px) { #menu .card .stg { background: linear-gradient(90deg, rgba(9, 11, 14, 0), rgba(9, 11, 14, .82) 34%, rgba(9, 11, 14, .92)); } }
+@media (prefers-reduced-motion: reduce) { #menu .btn, #menu .tb { transition: none; } }
