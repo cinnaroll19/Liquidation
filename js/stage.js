@@ -57,7 +57,7 @@ CD.Stage = (() => {
   }
   /* at：放在哪個元素裡；i：英雄編號；w：是不是勝利畫面 */
   function show(at, i, w) {
-    if (!at || !window.THREE || !CD.View || !CD.View.r) return; const k = at.id + i + !!w; if (k === want && host) return;
+    if (!at || !window.THREE || !CD.View || !CD.View.r) return; const k = at.id + i + !!w; if (!at.offsetWidth) return free(); if (k === want && host) return;
     try { if (!r) boot(); } catch (e) { r = cv = null; return; }
     if (host && host !== at) host.classList.remove('on'); want = k; win = !!w; if (host !== at) { host = at; W = H = 0; at.appendChild(cv); } yaw = .42; spin = 0;
     const ok = () => want === k && r;

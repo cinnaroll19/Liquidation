@@ -3113,7 +3113,7 @@
   };
 
   /* 量出介面佔用的邊緣，讓棋盤剛好放進剩下的空間 */
-  function layout() {
+  function layout() { if (!$('menu').hidden && !$('vMain').hidden) stage('vMain');
     const w = View.w, h = View.h, touch = document.body.classList.contains('touch'), port = h > w, R = id => $(id).getBoundingClientRect();
     if (mode === 'menu') { View.box = w > 1100 ? [Math.min(610, w * .46), 20, 30, 30] : [10, 10, h * .04, h * .04]; View.yaw0 = .36; return; }
     if (port !== In.port) { In.port = port; View.turned = false; if (mode === 'edit') aimCamera(); } // 手機轉向：重新挑最合適的視角
