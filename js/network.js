@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   const CD = root.CD = root.CD || {};
-  const PROTO = 17, PREFIX = 'causality-jungle-pvp-v17-';
+  const PROTO = 18, PREFIX = 'causality-jungle-pvp-v18-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
@@ -175,7 +175,7 @@
       p.hp, p.sh, p.ammo, r3(p.cd), r3(p.stun), p.jams, r3(p.axe), r3(p.rev), KI.indexOf(p.carry),
       (p.alive ? 1 : 0) | (p.shLoan ? 2 : 0) | (p.gunLoan ? 4 : 0) | (p.climb ? 8 : 0) | (p.air ? 16 : 0) | (p.tc ? 32 : 0),
       p.debts.map(d => [KI.indexOf(d.k), r3(d.t), d.max, ST.indexOf(d.st), d.o.x, d.o.z, d.to.x, d.to.z, d.armed ? 1 : 0, d.gh ? [r3(d.gh.pos.x), r3(d.gh.pos.y), r3(d.gh.pos.z)] : 0]),
-      p.ack || 0, p.bk ? CD.RUNES.indexOf(p.bk) : -1, r3(p.bt), r3(p.vt || 0), p.hero, r3(p.cds[0]), r3(p.cds[1]), r3(p.slow), r3(p.dash), r3(p.dx), r3(p.dz), r3(p.root), r3(p.puff), r3(p.boost), r3(p.surge), p.back ? [r3(p.back.x), r3(p.back.y), r3(p.back.z)] : 0, r3(p.mute), r3(p.hide), CD.TIMERS.some(k => p[k] > 0) ? CD.TIMERS.map(k => r3(p[k])) : 0, p.jam ? 1 : 0
+      p.ack || 0, p.bk ? CD.RUNES.indexOf(p.bk) : -1, r3(p.bt), r3(p.vt || 0), p.hero, r3(p.cds[0]), r3(p.cds[1]), r3(p.slow), r3(p.dash), r3(p.dx), r3(p.dz), r3(p.root), r3(p.puff), r3(p.boost), r3(p.surge), p.back ? [r3(p.back.x), r3(p.back.y), r3(p.back.z)] : 0, r3(p.mute), r3(p.hide), CD.TIMERS.some(k => p[k] > 0) ? CD.TIMERS.map(k => r3(p[k])) : 0, p.jam ? 1 : 0, p.fr
     ]),
     [S.rune.at, S.rune.k, r3(S.rune.t), S.rune.on ? 1 : 0],
     S.traps.map(t => t ? [t.x, t.y, t.z, r3(t.t), r3(t.arm)] : 0),
@@ -183,7 +183,8 @@
     S.tally.map(t => [t.borrow, t.settle, t.short, t.shot, t.hit, t.best, t.snipe]),
     S.walls.map(w => w ? [r3(w.t), w.c.slice(), w.h.slice()] : 0), S.scafs.map(q => q ? [q.foot.x, q.foot.z, q.top.x, q.top.z, r3(q.t)] : 0),
     S.fakes.map(f => f ? [r3(f.pos.x), r3(f.pos.y), r3(f.pos.z), r3(f.vx), r3(f.vz), r3(f.ang), r3(f.t), f.air ? 1 : 0] : 0),
-    S.frz.map(f => f ? [KI.indexOf(f.k), r3(f.t)] : 0), S.pkgs.map(q => q ? [r3(q.x), r3(q.z), q.a, q.b, q.y, r3(Math.max(0, q.f)), r3(q.t), q.k] : 0), S.fuses.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0), S.oils.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0)
+    S.frz.map(f => f ? [KI.indexOf(f.k), r3(f.t)] : 0), S.pkgs.map(q => q ? [r3(q.x), r3(q.z), q.a, q.b, q.y, r3(Math.max(0, q.f)), r3(q.t), q.k] : 0), S.fuses.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0), S.oils.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0),
+    S.alt === undefined ? -1 : S.alt, S.frag.map(f => f.on ? 0 : r3(Math.max(.001, f.t)))
   ];
 
   /* 就地寫回 Client 的狀態物件（保留地圖與物品記憶） */
@@ -199,12 +200,13 @@
     S.p = a[11].map((q, i) => ({
       i, pos: { x: q[0], y: q[1], z: q[2] }, cell: CD.cellAt(M, q[0], q[2]), vx: q[3], vz: q[4], vy: q[5], kx: q[6], kz: q[7], ang: q[8], pit: q[9], face: q[10], faceT: 0,
       hp: q[11], sh: q[12], ammo: q[13], cd: q[14], stun: q[15], jams: q[16], axe: q[17], rev: q[18], carry: KI[q[19]] || null,
-      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: q[26], cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), hist: [],
+      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: q[26], cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], fr: q[42], ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), hist: [],
       debts: q[21].map(d => ({
         k: KI[d[0]], t: d[1], max: d[2], st: ST[d[3]], o: C(d[4], d[5]), to: C(d[6], d[7]),
         armed: !!d[8], gh: d[9] ? { pos: { x: d[9][0], y: d[9][1], z: d[9][2] } } : null
       }))
     }));
+    if (M.alts && M.alts[a[24]]) { S.alt = a[24]; M.items = M.alts[a[24]]; } S.frag = a[25].map(t => ({ on: !t, t }));
     S.rune = { at: a[12][0], k: a[12][1], t: a[12][2], on: !!a[12][3] };
     S.traps = a[13].map(t => t ? { x: t[0], y: t[1], z: t[2], t: t[3], arm: t[4] } : null); const F = f => f ? { x: f[0], z: f[1], t: f[2], d: f[3] } : null; S.smokes = a[14].map(F); S.hooks = a[15].map(h => h ? { x: h[0], y: h[1], z: h[2], dx: h[3], dz: h[4], l: h[5], hit: h[6] } : null);
     S.tally = a[16].map(t => { const n = t.map(v => +v || 0); return { borrow: n[0], settle: n[1], short: n[2], shot: n[3], hit: n[4], best: n[5], snipe: n[6] }; });

@@ -104,7 +104,7 @@
       if (k[0] === 'L') { Maps.put(m.t, x, z, k[1]); if ((g === 'R' && k === 'L2') || (g === 'H' && k === 'L0')) G('.'); return; }
       if (k === 'erase') { if (g === '.' && mark) return '出生點和真貨只能移動，不能刪除'; G('.'); return; }
       if (Maps.MARKS.includes(k)) {
-        if (mark && mark !== k && (k[0] === 'p') === (mark[0] === 'p')) return k[0] === 'p' ? '兩個出生點不能重疊' : '這格已經有另一件真貨'; if ('#cTxR'.includes(g)) G('.'); m[k] = [x, z]; return;
+        if (mark && mark !== k && (k[0] === 'p') === (mark[0] === 'p')) return k[0] === 'p' ? '兩個出生點不能重疊' : '這格已經有另一件真貨'; if ('#cTxR'.includes(g)) G('.'); m[k] = [x, z]; if (k[0] !== 'p' && m.alts) { delete m.alts; Ed.say('真貨改成固定位置，不再每回合換位'); } return;
       }
       const c = BRUSH.find(b => b[0] === k)[3]; if (mark && '#cTxR'.includes(c)) return '這格有出生點或真貨，請先把它移開';
       if (c === 'R' && L === 2) return '斜坡要畫在低的那一格，旁邊接高一階的地形';

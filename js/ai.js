@@ -30,6 +30,7 @@
       this.perch = Math.random() < .45 ? rand(5, 11) : 0;     // 開局想先佔高地，最多待到第幾秒
       // 開局打算：搶真槍 / 搶護盾 / 先偷藏真槍再借 / 直接借
       this.plan = r < .3 ? 'gun' : r < .5 ? 'shield' : r < .74 ? 'stash' : 'loan';
+      this.frW = Math.random() < .6 ? rand(2.4, 3.6) : rand(.8, 1.6); // 願意走幾秒去撿碎片
       this.stashed = false; this.hide = null; this.nest = null; this.greed = Math.random() < .65 ? rand(1.5, 5) : 0; // 願意花幾秒去搶符文
     }
 
@@ -196,6 +197,13 @@
       const rn = S.rune, rc = S.M.rs && S.M.rs[rn.at];
       const bold = S.time > 30; // 拖太久就不搶符文、不埋伏，直接找對方打，避免兩邊隔著牆僵持
       if (rc && !bold && !me.carry && !me.bk && (rn.on || rn.t < 1.8)) { const n = this.cost(S, me, rc); if (n < (this.vis ? 1.8 : this.greed) && n > rn.t - .8) { this.mode = 'rune'; this.goal = rc; return; } }
+
+      // 碎片：沒看到人時順路去撿；手上已有 1 片，或欠著債想拖時間，就肯多走一點
+      if (S.frag.length && !me.carry && !bold && !this.vis && !(this.last && S.time - this.last.t < 3 && CD.cheb(this.last, me.cell) < 24)) { // 附近剛看過人就不去撿，免得在轉角來回猶豫
+        const far = this.frW + (me.fr ? 1.6 : 0) + (me.debts.some(d => d.st === 'open') ? .8 : 0); let b = null, bn = far;
+        S.frag.forEach((f, i) => { const c = S.M.shards[i]; if (!f.on && f.t > 1.5) return; const n = this.cost(S, me, c); if (n < bn) { bn = n; b = c; } });
+        if (b && !(S.items.gun.re > 0 && CD.early(S) && bn + 1.5 > S.items.gun.re)) { this.mode = 'frag'; this.goal = b; return; }
+      }
 
       // ⑥ 搶真貨：裝備，或先扛去樹林藏好
       const want = this.plan === 'shield' ? ['shield', 'gun'] : ['gun', 'shield'];

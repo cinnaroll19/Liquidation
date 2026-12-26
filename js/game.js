@@ -28,6 +28,7 @@
 
   /* 因果符文：輪流出現在兩人等距的爭奪點，踩上去就拿到 */
   const RUNES = ['haste', 'ext', 'veil', 'sight'], RDUR = { haste: 6, ext: 20, veil: 6, sight: 6 }, RNAME = { haste: '疾走符文', ext: '展期符文', veil: '暗影符文', sight: '洞察符文' };
+  const FRT = 12, FRX = 3, FRN = 2;      // 碎片：撿走後幾秒再生、債多幾秒、幾片換一份
   const RFIRST = 9, RNEXT = 14, EXT = 5, HASTE = 1.35;
 
   /* 技能：n 名稱、m 手機按鈕用的短名、cd 冷卻秒數、r 射程（要瞄準的才有）、d 說明。英雄：每人兩個技能，對應 p.cds 的兩格冷卻 */
@@ -513,7 +514,7 @@
   /* 找兩個爭奪點：兩人走過去一樣遠、離真貨遠、彼此也遠。自製地圖不用另外設定；算一次就記在地圖上 */
   function runeSpots(S) {
     const M = S.M; if (M.rs) return M.rs; const out = M.rs = []; if (!M.spawn[0] || !M.spawn[1]) return out;
-    const f = M.spawn.map(s => flood3D(S, s, null, { chop: 3 }).dist), it = GOODS2.map(k => M.items[k]).filter(Boolean), gap = Math.max(4, M.W * .2); let mid = 1e9;
+    const f = M.spawn.map(s => flood3D(S, s, null, { chop: 3 }).dist), it = (M.alts || [M.items]).flatMap(q => GOODS2.map(k => q[k])).concat(M.shards).filter(Boolean), gap = Math.max(4, M.W * .2); let mid = 1e9;
     for (let k = 0; k < M.N; k++) if (f[0][k] < 1e8 && f[1][k] < 1e8) mid = Math.min(mid, Math.max(f[0][k], f[1][k]));
     const C = [];
     for (let k = 0; k < M.N; k++) {
@@ -537,12 +538,13 @@
     S.lad = M.lads.map(() => ({ down: false, jam: 0 }));
     for (const k of GOODS2) { const q = M.items[k] || { x: 0, y: 0, z: 0 }; S.items[k] = { on: false, x: q.x, y: q.y, z: q.z, by: -1, re: M.items[k] ? OPEN : 0 }; S.echo[k] = null; }
     for (const w of S.know) for (const k of GOODS2) w[k] = { st: 'gone' };
+    S.frag = M.shards.map(() => ({ on: true, t: 0 }));
     S.p = [0, 1].map(i => {
       const was = old[i] || {}, s = M.spawn[i] || { x: i ? M.W - 2 : 1, y: 1, z: M.D >> 1 }, ang = s.x > M.W / 2 ? Math.PI : 0;
       return {
         i, alive: true, hp: MAXHP, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, jams: 1, axe: 0, rev: 0, carry: null,
         cell: { x: s.x, y: s.y, z: s.z }, pos: cellPos(M, s), vx: 0, vz: 0, vy: 0, kx: 0, kz: 0, air: false, climb: null,
-        ang, pit: 0, face: ang, faceT: 0, debts: [], in: { x: 0, z: 0, f: false }, bk: null, bt: 0, vt: 0, hero: was.nhero === undefined ? was.hero || 0 : was.nhero, nhero: was.nhero, cds: [0, 0], hist: [], slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, hide: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, back: null, tc: !!was.tc, dash: 0, dx: 0, dz: 0, // bk／bt：身上的符文與剩餘秒數
+        ang, pit: 0, face: ang, faceT: 0, debts: [], in: { x: 0, z: 0, f: false }, bk: null, bt: 0, vt: 0, hero: was.nhero === undefined ? was.hero || 0 : was.nhero, nhero: was.nhero, cds: [0, 0], hist: [], slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, hide: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, back: null, fr: 0, tc: !!was.tc, dash: 0, dx: 0, dz: 0, // bk／bt：身上的符文與剩餘秒數
         ut: 0, gt: 0, ct: 0, ft: 0, fa: 0, fp: 0, warnT: 0,
         net: !!was.net, q: [], ack: was.ack || 0, bank: 0, idle: 0, lag: 0 // 線上玩家：q = 待重播的輸入，ack = 已處理到第幾筆
       };
@@ -682,7 +684,7 @@
       else if (e === 'imp') { if (o.h) { t.hit++; t.best = Math.max(t.best, ++t.run); if (o.s) t.snipe++; } else t.run = 0; }
     }
     startRound() {
-      const S = this.S; S.round++; resetRound(S); this.first = true; this.radarT = RADAR; this.echoT = { gun: ECHO, shield: ECHO }; this.bul = []; this.trail = [[], []];
+      const S = this.S, A = S.M.alts; if (A) { S.alt = S.alt === undefined ? (Math.random() * A.length) | 0 : (S.alt + 1) % A.length; S.M.items = A[S.alt]; } S.round++; resetRound(S); this.first = true; this.radarT = RADAR; this.echoT = { gun: ECHO, shield: ECHO }; this.bul = []; this.trail = [[], []];
       this.bots.forEach(b => b && b.reset());
       this.emit('round', { n: S.round });
     }
@@ -808,7 +810,7 @@
       for (const i of ord) this.player(S.p[i], dt);
       for (const p of S.p) if (p.carry) { const q = S.items[p.carry]; q.x = p.cell.x; q.y = p.cell.y; q.z = p.cell.z; }
       for (const p of S.p) { const h = this.trail[p.i]; h.push({ t: this.clock, x: p.pos.x, y: p.pos.y, z: p.pos.z }); while (h.length > 2 && h[1].t < this.clock - .32) h.shift(); }
-      this.runes(dt, ord); this.gear(dt); this.forge(dt); this.echo(dt);
+      this.runes(dt, ord); this.frags(dt, ord); this.gear(dt); this.forge(dt); this.echo(dt);
       this.bullets(dt);
       S.lad.forEach((L, l) => { if (L.jam > 0) { L.jam -= dt; if (L.jam <= 0) { L.jam = 0; this.emit('jamEnd', { l }); } } });
       for (const i of ord) this.debts(S.p[i], dt);
@@ -828,6 +830,20 @@
         this.emit('got', { p: i, k: r.k, at: r.at, used });
         r.on = false; r.t = RNEXT; r.at = (r.at + 1) % L.length; r.k = (r.k + 1 + ((Math.random() * 3) | 0)) % 4; return;
       }
+    }
+    /* 碎片：撿 1 片，欠的債多 3 秒；湊滿 2 片，換成最後撿到的那種（1 發長弓或 1 層盾） */
+    frags(dt, ord) {
+      const S = this.S;
+      S.frag.forEach((f, n) => {
+        if (!f.on) { f.t -= dt; if (f.t <= 0) { f.t = 0; f.on = true; } return; }
+        const c = S.M.shards[n];
+        for (const i of ord) {
+          const p = S.p[i]; if (!p.alive || p.climb || !near(S, p, c, .75)) continue;
+          let due = 0; for (const d of p.debts) if (d.st === 'open') { d.t += FRX; d.max = Math.max(d.max, d.t); due = 1; }
+          const full = ++p.fr >= FRN; if (full) { p.fr = 0; if (c.k === 'gun') p.ammo = Math.min(3, p.ammo + 1); else p.sh = Math.min(2, p.sh + 1); }
+          f.on = false; f.t = FRT; this.emit('frag', { p: i, n, k: c.k, full, due }); return;
+        }
+      });
     }
     /* 真貨登場：長弓和神盾同時出現在神壇上，雙方都知道 */
     open() {
@@ -1099,7 +1115,7 @@
 
   /* 給 ai.js、editor.js、network.js 使用 */
   Object.assign(CD, { MAXHP, LATE, WIN,
-    OPEN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, jammed, inSmoke, hookFree, GCD, SK, HEROES, SMOKE_R, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
+    FRT, FRX, FRN, OPEN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, jammed, inSmoke, hookFree, GCD, SK, HEROES, SMOKE_R, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
     inFront, setTerrain, walkable, isBush, warpable, canWarp, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
     debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim
   });
@@ -1377,7 +1393,7 @@
         .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb=waves(fogOfWar(gl_FragColor.rgb,vW),vW);');
     },
     bakeGround(geo) {
-      const r = this.r, k = this.gu.uGrid.value > 0 || this.q > 2 ? 32 : W > 30 && this.q ? 48 : 64; // 每格幾個像素；編輯器每一筆都要重烘，用小張的
+      const r = this.r, k = this.gu.uGrid.value > 0 || this.q > 2 ? 32 : W > 50 ? 40 : W > 30 && this.q ? 48 : 64; // 每格幾個像素；編輯器每一筆都要重烘，用小張的
       if (!this.gb) { const m = new THREE.ShaderMaterial({ uniforms: this.gu, side: THREE.DoubleSide, depthTest: false, depthWrite: false, vertexShader: 'attribute vec2 aR;varying vec2 vR;varying vec3 vW;uniform vec2 uMS;void main(){vR=aR;vW=position;gl_Position=vec4((position.xz+.5)/uMS*2.-1.,0.,1.);}', fragmentShader: 'varying vec3 vW;uniform vec2 uMS;' + GROUND_FN + 'void main(){gl_FragColor=vec4(groundColor(vW),1.);}' }); const o = new THREE.Mesh(geo, m); o.frustumCulled = false; const s = new THREE.Scene(); s.add(o); this.gb = { o, s, rt: null, c: new THREE.Camera() }; }
       const b = this.gb, X = W * k, Y = D * k, mip = r.capabilities.isWebGL2; b.o.geometry = geo; b.k = k;
       if (!b.rt || b.rt.width !== X || b.rt.height !== Y) { if (b.rt) b.rt.dispose(); b.rt = new THREE.WebGLRenderTarget(X, Y, { minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: mip, depthBuffer: false, stencilBuffer: false, anisotropy: Math.min(4, r.capabilities.getMaxAnisotropy()) }); }
@@ -1552,14 +1568,16 @@
       const w = this.world = new THREE.Group(), M = GM = S.M; this.sc.add(w);
       if (M.W !== W || M.D !== D || !this.sized) { this.sized = true; W = M.W; D = M.D; N = W * D; CX = (W - 1) / 2; CZ = (D - 1) / 2; this.sizeFog(); }
       this.gu.uMid.value = CX; this.gu.uGrid.value = S.phase === 'edit' ? .55 : 0; this.voidM.position.set(CX, -.07, CZ); this.ff.position.set(CX, 0, CZ); this.ff.scale.set(W / 25, 1, D / 19); this.splat(M);
-      const g = new Builder(24000), gd = new Builder(16000), k9 = new Builder(9000), tp = [], tr = [], wp = [], wu = [], trees = [[], []], bushes = [[], []], BASE = -.1, fires = this.fires = [];
+      const big = W > 50, nx9 = big ? Math.ceil(W / 16) : 1, nz9 = big ? Math.ceil(D / 15) : 1, tiles = Array.from({ length: nx9 * nz9 }, () => big ? [new Builder(6000), new Builder(4000), new Builder(3000)] : [new Builder(24000), new Builder(16000), new Builder(9000)]); let g, gd, k9; // 大地圖切成一塊一塊，鏡頭外的整塊略過
+      const tile = (x, z) => { [g, gd, k9] = tiles[big ? Math.min(nz9 - 1, Math.max(0, z) / 15 | 0) * nx9 + Math.min(nx9 - 1, Math.max(0, x) / 16 | 0) : 0]; }; tile(0, 0);
+      const tp = [], tr = [], wp = [], wu = [], trees = [[], []], bushes = [[], []], BASE = -.1, fires = this.fires = [];
       const H = (x, z, a, b) => inB(M, x, z) ? floorIn(M, z * W + x, x, z, x + a, z + b) : BASE; // 格子 (x,z) 在角落 (a,b) 的高度
       const half = (x, z) => x < CX - .6 ? 0 : x > CX + .6 ? 1 : hs(x, z, 3) > .5 ? 1 : 0;
       // 岩壁頂點往外突出一點，做出嶙峋的岩面；同一個位置算出來的偏移一定相同，轉角才不會裂開
       const bump = (x, y, z, k) => { const i = Math.round(x * 20), j = Math.round(z * 20), l = Math.round(y * 20); return [x + (hs(i, j, l) - .5) * .17 * k, y + (hs(j, l, i) - .5) * .1 * k, z + (hs(l, i, j) - .5) * .17 * k]; };
       const WALL = [[[0x8a8a80, 0x77727c], [0x9a8f7c, 0x6e6268], [0xb2a78f, 0x8a7a88]]][0];
       for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
-        const k = z * W + x, c = M.g[k], lv = M.lv[k], y = M.fy[k], ramp = M.rd[k] >= 0, sd = half(x, z), ST = sd ? 'obsid' : 'stone', SC = sd ? 0x8d7f8c : 0xa39a86, h1 = hs(x, z);
+        tile(x, z); const k = z * W + x, c = M.g[k], lv = M.lv[k], y = M.fy[k], ramp = M.rd[k] >= 0, sd = half(x, z), ST = sd ? 'obsid' : 'stone', SC = sd ? 0x8d7f8c : 0xa39a86, h1 = hs(x, z);
         // 頂面
         const q = [[-.5, -.5], [-.5, .5], [.5, .5], [.5, -.5]], rv = ([a, b]) => { if (!ramp) return [-1, 0]; const [dx, dz] = DIRS[M.rd[k]]; return [a * dx + b * dz + .5, a * dz - b * dx]; };
         for (const i of [0, 1, 2, 0, 2, 3]) { const [a, b] = q[i]; tp.push(x + a, H(x, z, a, b), z + b); tr.push(...rv(q[i])); if (!lv) { wp.push(x + a, .1, z + b); wu.push((x + a) * .2, (z + b) * .2); } }
@@ -1591,13 +1609,17 @@
       function tuft(x, y, z, sd, r) { for (let i = 0; i < 4; i++) { const a = r * 9 + i * 1.6, h = .13 + hs(x, z, i) * .13; gd.add(cone(3), { x: x + Math.cos(a) * .05, y: y + h * .45, z: z + Math.sin(a) * .05, sx: .026, sy: h, sz: .026, rx: Math.sin(a) * .4, rz: -Math.cos(a) * .4, w: .25, k: .3 }, sd ? 0x9a7a60 : r > .6 ? 0xb4c060 : 0x8aa850, .42, 'plain'); } if (r > .86) gd.add(octa(), { x, y: y + .2, z, s: .035, w: .3 }, sd ? 0xd2502a : 0xf0e2a0, .45); }
       // 高地突角的火盆：每塊高地最多兩個
       const cnt = {}, cand = []; for (let k = 0; k < N; k++) if (M.lv[k] === 2 && !'#cTR'.includes(M.g[k])) { const x = k % W, z = (k / W) | 0, low = (a, b) => inB(M, x + a, z + b) && M.lv[k + a + b * W] < 2; for (const a of [-1, 1]) for (const b of [-1, 1]) if (low(a, 0) && low(0, b)) cand.push([x + a * .36, z + b * .36, M.plat[k], a * (x < CX ? 1 : -1) + b * .5]); }
-      cand.sort((p, q) => q[3] - p[3]).forEach(([x, z, p]) => { cnt[p] = (cnt[p] || 0) + 1; if (cnt[p] > 2) return; const y = 2 * LH, sd = x > CX ? 1 : 0; g.add(cyl(.7, 1, 6), { x, y: y + .2, z, sx: .1, sy: .4, sz: .1 }, sd ? 0x6d606c : 0x9a917e, 0, sd ? 'obsid' : 'stone').add(cyl(1, .55, 8), { x, y: y + .46, z, sx: .16, sy: .13, sz: .16 }, 0x6a5a48, 0, 'iron').add(cyl(1, 1, 8), { x, y: y + .525, z, sx: .13, sy: .01, sz: .13 }, 0xff8a30, 1.4); fires.push({ x, y: y + .52, z, k: sd, s: 1 }); });
+      cand.sort((p, q) => q[3] - p[3]).forEach(([x, z, p]) => { cnt[p] = (cnt[p] || 0) + 1; if (cnt[p] > (big ? 1 : 2)) return; tile(x, z); const y = 2 * LH, sd = x > CX ? 1 : 0; g.add(cyl(.7, 1, 6), { x, y: y + .2, z, sx: .1, sy: .4, sz: .1 }, sd ? 0x6d606c : 0x9a917e, 0, sd ? 'obsid' : 'stone').add(cyl(1, .55, 8), { x, y: y + .46, z, sx: .16, sy: .13, sz: .16 }, 0x6a5a48, 0, 'iron').add(cyl(1, 1, 8), { x, y: y + .525, z, sx: .13, sy: .01, sz: .13 }, 0xff8a30, 1.4); fires.push({ x, y: y + .52, z, k: sd, s: 1 }); });
       // 兩件聖物的原位：石砌神壇地板；中央那座點幽藍燭火
-      for (const [j, k] of [[0, 'gun'], [1, 'shield']]) { const p = M.items[k]; if (!p) continue; const y = M.fy[idx(M, p)]; g.add(cyl(.97, 1, 8), { x: p.x, y: y + .015, z: p.z, sx: .66, sy: .05, sz: .66, ry: .39 }, 0xa59b88, 0, 'stone'); for (const a of [-1, 1]) for (const b of [-1, 1]) { const X = p.x + a * .47, Z = p.z + b * .47; g.add(cyl(.75, 1, 6), { x: X, y: y + .12, z: Z, sx: .07, sy: .26, sz: .07 }, 0xb0a692, 0, 'stone'); fires.push({ x: X, y: y + .25, z: Z, k: 2 + j, s: .42 }); } }
+      // 會換位的地圖：每個可能的位置都有石座，燭火只點在這回合的那兩座（見 moveAltar）
+      const seat = new Set(), af = this.altF = { gun: [], shield: [] }; this.altM = M.items;
+      for (const q of M.alts || [M.items]) for (const k of GOODS2) { const p = q[k]; if (!p || seat.has(idx(M, p))) continue; seat.add(idx(M, p)); tile(p.x, p.z); const y = M.fy[idx(M, p)]; g.add(cyl(.97, 1, 8), { x: p.x, y: y + .015, z: p.z, sx: .66, sy: .05, sz: .66, ry: .39 }, 0xa59b88, 0, 'stone'); for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(cyl(.75, 1, 6), { x: p.x + a * .47, y: y + .12, z: p.z + b * .47, sx: .07, sy: .26, sz: .07 }, 0xb0a692, 0, 'stone'); }
+      for (const [j, k] of [[0, 'gun'], [1, 'shield']]) { const p = M.items[k]; if (!p) continue; const y = M.fy[idx(M, p)]; for (const a of [-1, 1]) for (const b of [-1, 1]) { const f = { x: p.x + a * .47, y: y + .25, z: p.z + b * .47, k: 2 + j, s: .42, a, b }; af[k].push(f); fires.unshift(f); } }
+      for (const p of M.shards) { tile(p.x, p.z); g.add(cyl(.9, 1, 6), { x: p.x, y: M.fy[idx(M, p)] + .02, z: p.z, sx: .42, sy: .06, sz: .42 }, 0x8f8a80, 0, 'stone'); }
       const near = (x, k) => fires.filter(f => f.k === k).sort((a, b) => Math.abs(a.x - x) + Math.abs(a.z - CZ) - Math.abs(b.x - x) - Math.abs(b.z - CZ))[0], sh = M.items.shield;
       [near(CX, 0), near(CX, 1), sh && { x: sh.x, y: M.fy[idx(M, sh)] + .2, z: sh.z }].forEach((f, i) => { const l = this.bl2[i]; l.on = f ? 1 : 0; if (f) l.position.set(f.x, f.y + .45, f.z); });
       const put = (geo, m, cast, ord) => { const o = this.mesh(geo, m, w); o.userData.own = true; o.castShadow = cast; o.receiveShadow = true; if (ord) o.renderOrder = ord; return o; }, buf = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
-      put(g.done(), this.wm, true); put(gd.done(), this.wm, false); put(k9.done(), this.cm, true);
+      for (const [a, b, c] of tiles) { if (a.n) put(a.done(), this.wm, true); if (b.n) put(b.done(), this.wm, false); if (c.n) put(c.done(), this.cm, true); }
       const fg = new THREE.BufferGeometry(); fg.setAttribute('position', buf(tp, 3)); fg.setAttribute('aR', buf(tr, 2)); fg.computeVertexNormals(); put(fg, this.fm, false, .5); this.bakeGround(fg);
       if (wp.length) { const q = new THREE.BufferGeometry(); q.setAttribute('position', buf(wp, 3)); q.setAttribute('uv', buf(wu, 2)); q.computeVertexNormals(); put(q, this.wa, false, -2); }
       const inst = (geo, list, s0, s1, tint, cast = true) => {
@@ -1619,7 +1641,11 @@
       });
       // 場外的樹海：只當背景
       const far = [[], []]; for (let z = -9; z < D + 9; z += 1.45) for (let x = -9; x < W + 9; x += 1.45) { const X = x + hs(x, z, 11) * 1.1, Z = z + hs(x, z, 12) * 1.1, o = Math.max(-.5 - X, X - W + .5, -.5 - Z, Z - D + .5); if (o < 2 || hs(x, z, 13) < .34 + o * .02) continue; const i = clamp(Math.round(X), 0, W - 1), j = clamp(Math.round(Z), 0, D - 1); if (!M.lv[j * W + i] && o > 0 && (i !== 0 && i !== W - 1 || j !== 0 && j !== D - 1)) continue; far[X > CX ? 1 : 0].push([X, Z, -.12]); }
-      this.far = far.map((l, i) => inst(this.farGeo(i), l, 1.1, 1.75, .46, false)); this.far.forEach(o => { o.visible = this.q < 3; });
+      if (!big) this.far = far.map((l, i) => inst(this.farGeo(i), l, 1.1, 1.75, .46, false)); else { // 大地圖的樹海也分塊
+        this.far = []; this.fshell = this.fshell || [[], []]; far.forEach((l, i) => { const B = {}, src = this.farGeo(i); l.forEach(p => { const k = Math.floor(p[0] / 14) + '|' + Math.floor(p[1] / 14); (B[k] = B[k] || []).push(p); }); Object.values(B).forEach((q, n) => {
+          let s = this.fshell[i][n]; if (!s) { s = this.fshell[i][n] = new THREE.BufferGeometry(); s.setIndex(src.index); for (const k in src.attributes) s.setAttribute(k, src.attributes[k]); } const b = new THREE.Box3(); for (const [x, z] of q) b.expandByPoint(this.v.set(x - 1.6, -.2, z - 1.6)).expandByPoint(this.v.set(x + 1.6, 5, z + 1.6)); s.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
+          const o = inst(s, q, 1.1, 1.75, .46, false); o.frustumCulled = true; this.far.push(o); }); }); }
+      this.far.forEach(o => { o.visible = this.q < 3; });
       this.crates = S.crates.map((c, i) => { const o = this.mesh(this.crateGeo(i & 1), this.wm, w, c.x, gy(c.x, c.z), c.z); o.castShadow = o.receiveShadow = true; o.rotation.y = i & 1 ? 0 : i * 1.3; o.userData.at = { x: c.x, z: c.z }; return o; }); this.crKey = '';
       this.pick = []; for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (warpable(S, x, z)) { const m = this.flat('rune', COL.rd, .4, .96); m.position.set(x, 2 * LH + .05, z); w.add(m); m.visible = false; m.userData = { x, z }; this.pick.push(m); }
       this.buildLadders(M, w); this.buildSite(w);
@@ -2250,8 +2276,24 @@
       o.stun.visible = p.stun > 0 && show; if (o.stun.visible) { o.stun.position.set(o.pos.x, o.pos.y + 1.75, o.pos.z); o.stun.rotation.y = t * 6; }
     },
     /* 真貨畫在「我以為它在的地方」，不是它實際在的地方 */
+    /* 真貨換位：把燭火和藍光搬到這回合的神壇 */
+    moveAltar(M) {
+      if (this.altM === M.items) return; this.altM = M.items;
+      for (const k of GOODS2) { const p = M.items[k]; if (p) for (const f of this.altF[k]) { f.x = p.x + f.a * .47; f.z = p.z + f.b * .47; f.y = M.fy[idx(M, p)] + .25; } }
+      const s = M.items.shield; if (s) this.bl2[2].position.set(s.x, M.fy[idx(M, s)] + .65, s.z);
+    },
+    /* 碎片：小晶石浮在石座上，藍＝弓片、金＝盾片。看不到的地方照記憶顯示暗一點 */
+    syncFrag(S, dt, all) {
+      const L = S.M.shards; if (!this.frO) this.frO = []; while (this.frO.length < L.length) {
+        const g = new THREE.Group(), m = this.mesh(this.geo('fragG', p => { p.add(octa(), { sx: .15, sy: .24, sz: .11, rz: .3 }, 0xffffff, .7, 'gem').add(octa(), { x: .17, y: -.1, sx: .06, sy: .12, sz: .05, rz: -.5 }, 0xffffff, .8, 'gem').add(octa(), { x: -.15, y: .1, sx: .05, sy: .1, sz: .05, rz: .7 }, 0xffffff, .8, 'gem'); }), this.heroMat({ transparent: true }), g), r = this.flat('rune', 0xffffff, .7, 1), p = this.pillar(0xffffff, .2, 2); r.position.y = .07; g.add(r, p); this.sc.add(g); this.frO.push({ g, m, r, p, a: 0 });
+      }
+      this.frO.forEach((o, i) => {
+        const c = L[i], f = c && S.frag[i], on = !!f && f.on && S.phase !== 'match'; o.a += ((on ? 1 : 0) - o.a) * (1 - Math.exp(-dt * 9)); o.g.visible = !!c && o.a > .03; if (!o.g.visible) return;
+        const u = cellPos(S.M, c), t = this.t + i, see = all || this.fogV[idx(S.M, c)] ? 1 : .4; o.g.position.set(u.x, u.y, u.z); this.cl.setHex(COL[c.k]); for (const q of [o.m, o.r, o.p]) q.material.color.copy(this.cl); o.m.position.y = .62 + Math.sin(t * 2.4) * .06; o.m.rotation.y = t * 1.5; o.m.scale.setScalar(o.a); o.m.material.opacity = o.a * see; o.r.material.opacity = o.a * .6 * see; o.r.rotation.y = -t * .6; o.p.material.opacity = o.a * .28 * see;
+      });
+    },
     syncItems(S, me, dt, all) {
-      const t = this.t;
+      const t = this.t; this.moveAltar(S.M); this.syncFrag(S, dt, all);
       for (const k of GOODS2) {
         { const o = this.it[k], a = S.items[k], h = S.M.items[k], on = !a.on && !!h && a.re > 0 && a.re <= CD.omen(S); o.fg.visible = on; if (on) { const u = 1 - a.re / CD.omen(S), pu = .75 + .25 * Math.sin(t * (6 + u * 10)); o.fg.position.set(h.x, gy(h.x, h.z), h.z); o.fr.rotation.y = t * (1 + u * 3); o.fr.scale.set(2.6 - u * 1.2, 1, 2.6 - u * 1.2); o.fr.material.opacity = (.55 + .45 * u) * pu; o.fp.material.opacity = (.4 + .5 * u) * pu; o.fp.scale.set(.28 + .3 * u, 5, .28 + .3 * u); } }
         const q = this.it[k], it = S.items[k], m = all ? (it.on && it.by < 0 ? { st: 'at', x: it.x, y: it.y, z: it.z } : null) : S.know[me][k], on = !!m && m.st === 'at' && it.on, deb = S.p.some(p => p.alive && p.debts.some(d => d.k === k && d.st === 'open'));
@@ -2465,7 +2507,7 @@
       e.querySelector('.bar i').style.transform = 'scaleX(' + clamp(d.t / d.max, 0, 1).toFixed(3) + ')'; cls(e, 'low', d.t < 4 && d.st !== 'settling'); cls(e, 'ok', d.st === 'settling');
     });
   }
-  const gunName = p => p.stun > 0 ? '暈眩 ' + p.stun.toFixed(1) : p.carry && (p.i === me || View.pl[p.i].seen) ? '扛著' + SHORT[p.carry] : p.ammo ? (p.gunLoan ? '借弓 ' : '長弓 ') + p.ammo + ' 發' : '奧術飛彈';
+  const gunName = p => p.stun > 0 ? '暈眩 ' + p.stun.toFixed(1) : p.carry && (p.i === me || View.pl[p.i].seen) ? '扛著' + SHORT[p.carry] : p.ammo ? (p.gunLoan ? '借弓 ' : '長弓 ') + p.ammo + ' 發' : p.fr && p.i === me ? '碎片 ' + p.fr + '/' + CD.FRN : '奧術飛彈';
   function pips(id, n) { const c = $(id).children; for (let i = 0; i < c.length; i++) cls(c[i], 'on', i < n); }
 
   /* 智慧互動鍵與三顆動作鍵的文字、顏色、冷卻圈 */
@@ -2565,7 +2607,7 @@
       const p = S.p[me], o = S.p[1 - me], small = document.body.classList.contains('touch'), r = S.rune, rc = S.M.rs && S.M.rs[r.at];
       if (rc && S.phase === 'play' && (r.on || r.t < 4)) { if (r.on) pointer('r', rc.x, rc.z, RIC[r.k], RCS[r.k], false); tag('rune', rc.x, gy(rc.x, rc.z) + 1.75, rc.z, r.on ? CD.RNAME[CD.RUNES[r.k]] : '符文 ' + Math.ceil(r.t), RCS[r.k]); }
       for (const k of GOODS2) {
-        const m = S.know[me][k], re = S.items[k], h = S.M.items[k]; const er = CD.early(S), om = re.re <= CD.omen(S); if (!re.on && h && re.re > 0 && (er || om)) { tag('f' + k, h.x, gy(h.x, h.z) + 1.7, h.z, SHORT[k] + (er ? ' ' : '重鑄 ') + Math.ceil(re.re), TINT[k]); if (om) pointer('i' + k, h.x, h.z, k === 'gun' ? 'bow' : 'shield', TINT[k], false); }
+        const m = S.know[me][k], re = S.items[k], h = S.M.items[k]; const er = CD.early(S), om = re.re <= CD.omen(S); if (!re.on && h && re.re > 0 && (er || om)) { if (!S.M.alts || Math.hypot(h.x - p.pos.x, h.z - p.pos.z) < 11) tag('f' + k, h.x, gy(h.x, h.z) + 1.7, h.z, SHORT[k] + (er ? ' ' : '重鑄 ') + Math.ceil(re.re), TINT[k]); if (om || S.M.alts) pointer('i' + k, h.x, h.z, k === 'gun' ? 'bow' : 'shield', TINT[k], false); }
         if (!m || m.st !== 'at' || !S.items[k].on) continue;
         const my = openDebt(p, k), his = openDebt(o, k); if (p.alive && (my || his || !small)) pointer('i' + k, m.x, m.z, k === 'gun' ? 'bow' : 'shield', TINT[k], !!(my || his)); if (small && !my && !his) continue;
         { const z = S.frz.find(z => z && z.k === k); if (z) { tag('i' + k, m.x, gy(m.x, m.z) + 1.8, m.z, (S.frz[me] === z ? '已凍結 ' : '凍結中，還不了 ') + z.t.toFixed(1), '#bfeaff', 'hot'); continue; } }
@@ -2576,6 +2618,7 @@
         if (L.jam > 0) tag('l' + l, a.x, a.top.y * LH + .7, a.z, '干擾 ' + L.jam.toFixed(1), '#dca0ff');
         else if (d && !d.armed && platOf(S, d.to) === a.plat) tag('l' + l, a.x, a.top.y * LH + .7, a.z, '踢梯點 H', '', 'hot');
       });
+      S.M.shards.forEach((c, i) => { if (S.frag[i].on && S.phase === 'play' && Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < 7) tag('q' + i, c.x, gy(c.x, c.z) + 1.25, c.z, (c.k === 'gun' ? '弓' : '盾') + '碎片 ' + p.fr + '/' + CD.FRN, TINT[c.k]); });
       if (View.fb) tag('fb', View.fb.x, View.fb.y + 1.7, View.fb.z, '倒流落點', '#ffb08a');
       if (In.cut) In.cut.forEach((c, n) => { if (S.tree[c.z * W + c.x]) tag('t' + n, c.x, gy(c.x, c.z) + 2.1, c.z, '砍這棵', '', 'hot'); });
       if (S.tg) S.tg.forEach((t, i) => { if (!t.t) tag('g' + i, t.x, t.y + 1.75, t.z, Math.round(Math.hypot(t.x - p.pos.x, t.z - p.pos.z)) + ' 格', '#f0e2b4'); });
@@ -2610,9 +2653,9 @@
     switch (e.e) {
       case 'round':
         In.sel = false; In.cut = null; In.ot = false; In.ping = null; In.echo = {}; In.rear = null; View.cut = true; View.bu.forEach(o => { o.g.visible = false; }); View.pl.forEach(o => { o.imp = false; });
-        if (mode === 'client') for (const k of GOODS2) { const q = S.M.items[k]; S.know[me][k] = q ? { st: 'at', x: q.x, y: q.y, z: q.z } : { st: 'gone' }; }
+        if (mode === 'client') for (const k of GOODS2) S.know[me][k] = { st: 'gone' };
         if (!quiet) Ban.clear(); break;
-      case 'go': X.go(); B('開戰！', drill ? '' : CD.OPEN + ' 秒後真貨才出現，先對槍', Y, { d: 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
+      case 'go': X.go(); B('開戰！', drill ? '' : S.M.alts ? CD.OPEN + ' 秒後真貨出現，位置看小地圖' : CD.OPEN + ' 秒後真貨才出現，先對槍', Y, { d: S.M.alts ? 2 : 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
       case 'shot': {
         const col = COL.p[e.p], sn = e.w === 1, rr = !mine && !quiet && S.p[me].alive && !CD.inFront(S.p[me], e.a) && (In.rear = { x: e.a.x, z: e.a.z, t: .9 }), done = mode === 'client' && mine && performance.now() - (In.shotAt || -1e9) < 450; if (done) In.shotAt = 0; else if (sn) X.sniper(); else X.pistol(); if (!fx) break;
         if (!done) { View.pl[e.p].kick = 1; muzzle(e.a, e.g, sn, col); if (!sn) View.shoot(e.id, e.p, e.a, e.g, e.v, col, P.y); if (mine && !quiet) View.bump(sn ? .42 : .16); }
@@ -2755,6 +2798,10 @@
       case 'got': {
         X.take(); const q = S.M.rs[e.at], hx = parseInt(RCS[e.k].slice(1), 16); if (fx) { RU('rune', q, hx, .4, 2.4, .8, 2); View.column(q.x, gy(q.x, q.z), q.z, hx, .55, .9); View.shard(q.x, gy(q.x, q.z) + .9, q.z, hx, 22, 3, .5); View.wave(q.x, q.z, 0x3a3a30, 9); }
         if (mine) { buzz(30); B('拿到' + CD.RNAME[CD.RUNES[e.k]], e.k === 1 && !e.used ? '下一筆預支多 5 秒' : RTX[e.k], RCS[e.k], { d: 1.7 }); } else B(ai() + '拿到' + CD.RNAME[CD.RUNES[e.k]], ['他跑得比你快，別追直線', e.used ? '他的債多了 5 秒' : '他下一筆債多 5 秒', '他隱身了，貼身才看得到', '你的位置被看穿 6 秒'][e.k], R, { pri: 1, d: 2 }); break;
+      }
+      case 'frag': {
+        const q = S.M.shards[e.n], hx = TINT_N[e.k], y = gy(q.x, q.z), sees = quiet || mine || View.fogV[q.z * W + q.x]; if (fx && sees) { RU('rune', q, hx, .3, e.full ? 2.4 : 1.4, .7, 2); View.spark(q.x, y + .6, q.z, hx, e.full ? 34 : 16, 2.4); if (e.full) View.column(q.x, y, q.z, hx, .4, .8); }
+        if (mine) { if (e.full) { X.take(); buzz(30); B(e.k === 'gun' ? '碎片換到 1 發長弓' : '碎片換到 1 層護盾', e.due ? '欠的債也多了 ' + CD.FRX + ' 秒' : '不算預支，不用還', TINT[e.k], { d: 1.6 }); } else { X.lift(); toast('碎片 1/' + CD.FRN + (e.due ? '：債多 ' + CD.FRX + ' 秒，' : '：') + '再撿 1 片換長弓或護盾', 1.8); } } else if (e.full && sees && !quiet) toast(ai() + (e.k === 'gun' ? '用碎片換到 1 發長弓' : '用碎片換到 1 層護盾'), 1.8); break;
       }
       case 'msg': toast(e.m); break;
     }
@@ -3017,6 +3064,9 @@
         const L = M.lads[i]; if (l.jam > 0) { x.fillStyle = '#c060ff'; x.fillRect(L.x - .8 * Z, L.z - .8 * Z, 1.6 * Z, 1.6 * Z); x.lineWidth = .24 * Z; x.strokeStyle = '#1c0830'; x.beginPath(); x.moveTo(L.x - .4 * Z, L.z - .4 * Z); x.lineTo(L.x + .4 * Z, L.z + .4 * Z); x.moveTo(L.x + .4 * Z, L.z - .4 * Z); x.lineTo(L.x - .4 * Z, L.z + .4 * Z); x.stroke(); return; }
         if (!l.down) return; const f = L.foot, a = f.x - L.x, b = f.z - L.z; x.lineWidth = .2 * Z; x.strokeStyle = '#ffe9b0'; x.beginPath(); for (const s of [-.3, .3]) { x.moveTo(L.x - b * s, L.z + a * s); x.lineTo(f.x - b * s + a * .3, f.z + a * s + b * .3); } for (const u of [.25, .6, .95]) { x.moveTo(L.x + a * u - b * .3, L.z + b * u + a * .3); x.lineTo(L.x + a * u + b * .3, L.z + b * u - a * .3); } x.stroke();
       });
+      // 碎片點；對槍期先標出這回合真貨會出現在哪
+      M.shards.forEach((c, i) => { const f = S.frag[i]; if (f.on) { x.save(); x.translate(c.x, c.z); x.scale(Z, Z); x.beginPath(); x.moveTo(0, -.85); x.lineTo(.8, .6); x.lineTo(-.8, .6); x.closePath(); x.fillStyle = TINT[c.k]; x.fill(); x.lineWidth = .2; x.strokeStyle = '#02060a'; x.stroke(); x.restore(); } else dot(c, .3 * Z, '#7d8488'); });
+      if (CD.early(S)) for (const k of GOODS2) { const h = M.items[k]; if (h) { x.globalAlpha = .6 + .4 * Math.sin(now / 160); x.save(); x.translate(h.x, h.z); x.scale(Z, Z); x.rotate(Math.PI / 4); x.lineWidth = .34; x.strokeStyle = TINT[k]; x.strokeRect(-.7, -.7, 1.4, 1.4); x.restore(); x.globalAlpha = 1; } }
       // 重鑄預告、共鳴波紋
       for (const k of GOODS2) {
         const q = S.items[k], h = M.items[k]; if (!q.on && h && q.re > 0 && q.re <= CD.omen(S)) { const u = 1 - q.re / CD.omen(S); ring(h, (2.6 - 1.7 * u) * Z, TINT[k], .34 * Z, .5 + .5 * u); }
@@ -3047,7 +3097,7 @@
   }
   /* 小地圖尺寸跟著鏡頭方向換邊 */
   function layMap() {
-    const S = G(); if (!S || mode === 'menu' || mode === 'edit') return; const M = S.M, port = View.h > View.w, touch = document.body.classList.contains('touch'), big = M.W > 30 ? 1.12 : 1, long = (!touch ? 188 : port ? (View.w < 350 ? 92 : 112) : View.h < 350 ? 96 : 122) * big, sw = View.yawI & 1, I = In.ins || { t: 0, b: 0 }, room = touch && !port && View.h <= 430 && !document.body.classList.contains('cus') ? Math.max(56, View.h - I.t - Math.max(8, I.b - 8) - 242) : 999, u = Math.min(long / Math.max(M.W, M.D), room / (sw ? M.W : M.D)), /* 橫屏很矮時縮小，不壓到借債鍵 */ w = Math.round((sw ? M.D : M.W) * u), h = Math.round((sw ? M.W : M.D) * u), cv = $('mm');
+    const S = G(); if (!S || mode === 'menu' || mode === 'edit') return; const M = S.M, port = View.h > View.w, touch = document.body.classList.contains('touch'), big = M.W > 50 ? 1.28 : M.W > 30 ? 1.12 : 1, long = (!touch ? 188 : port ? (View.w < 350 ? 92 : 112) : View.h < 350 ? 96 : 122) * big, sw = View.yawI & 1, I = In.ins || { t: 0, b: 0 }, room = touch && !port && View.h <= 430 && !document.body.classList.contains('cus') ? Math.max(56, View.h - I.t - Math.max(8, I.b - 8) - 242) : 999, u = Math.min(long / Math.max(M.W, M.D), room / (sw ? M.W : M.D)), /* 橫屏很矮時縮小，不壓到借債鍵 */ w = Math.round((sw ? M.D : M.W) * u), h = Math.round((sw ? M.W : M.D) * u), cv = $('mm');
     cv.style.width = w + 'px'; cv.style.height = h + 'px'; const r = Math.min(2, devicePixelRatio || 1); cv.width = w * r; cv.height = h * r; $('hud').style.setProperty('--mw', w + 'px'); $('hud').style.setProperty('--mh', h + 'px'); MM.t = 9; Lay.place('mm');
   }
   let rl = 0;
