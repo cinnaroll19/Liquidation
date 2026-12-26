@@ -68,7 +68,7 @@
   const HEROES = [{ k: ['dash', 'smoke'] }, { k: ['trap', 'hook'] }, { k: ['surge', 'rewind'] }, { k: ['stay', 'mute'] }, { k: ['wall', 'scaf'] }, { k: ['decoy', 'swap'] }, { k: ['surf', 'breach'] }, { k: ['suture', 'numb'] }, { k: ['audit', 'freeze'] }, { k: ['ontime', 'parcel'] }, { k: ['blur', 'zoom'] }, { k: ['trip', 'fuse'] }, { k: ['parry', 'oil'] }];
   for (const k in SK) Object.assign(SK[k], TX.sk[k]); HEROES.forEach((h, i) => Object.assign(h, TX.hero[i])); // 名稱、說明、台詞都在 text.js
   const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, SCAFT = 8, FAKET = 4;
-  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 1.9, SEW = 1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = .85, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
+  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 1.9, SEW = 1, SEWH = 1, SUREV = 1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = .85, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
   const TIMERS = ['drow', 'cast', 'dose', 'audit', 'sure', 'blur', 'zoom', 'par', 'shv']; // 後七位英雄的計時：昏沉、縫合中、麻醉彈上膛、盤點、如期、失焦、景深、奉還、被推開
   const SMOKE_R = 2.4, SMOKE_T = 6, HOOKV = 21, HOOK_R = .55, BACK = 3;
   const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .6, TRAPR = .9, SURGE = 5, SURGEV = 1.1;
@@ -322,7 +322,7 @@
     if (p.climb) return;
     let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; } if (p.stun > 0 || p.cast > 0) ix = iz = m = 0;
     const dash = p.dash > 0 && p.stun <= 0; if (dash) { ix = p.dx; iz = p.dz; m = 1; p.dash = Math.max(0, p.dash - dt); }
-    const sp = SPEED * (p.carry && !(p.sure > 0) ? CARRY : 1) * (p.bk === 'haste' ? HASTE : 1) * (p.boost > 0 ? BOOSTV : 1) * (p.surge > 0 ? SURGEV : 1) * (p.sure > 0 ? 1 : p.slow > 0 ? .5 : p.drow > 0 ? DROWV : 1) * (dash ? DASHV : 1) * (S.M.water && !p.air && !dash && !(p.sure > 0) && wading(S, p) ? WADE : 1), n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, a = p.pos, slip = !dash && !(p.sure > 0) && !p.air && p.i !== undefined && S.oils && oiled(S, p) ? .09 : 1, wk = S.M.water && !p.air ? clamp(Math.round(a.z), 0, S.M.D - 1) * S.M.W + clamp(Math.round(a.x), 0, S.M.W - 1) : -1, wet = wk >= 0 && S.M.wet[wk] === 1 && !S.M.lv[wk], fd = wet && S.M.fl[wk] >= 0 ? DIRS[S.M.fl[wk]] : null, fx = fd ? fd[0] * FLOWV : 0, fz = fd ? fd[1] * FLOWV : 0; // 踩在油上：加速、煞車、轉彎都只剩一成
+    const sp = SPEED * (p.carry && !(p.sure > 0) ? CARRY : 1) * (p.bk === 'haste' ? HASTE : 1) * (p.boost > 0 ? BOOSTV : 1) * (p.surge > 0 ? SURGEV : 1) * (p.sure > 0 ? SUREV : p.slow > 0 ? .5 : p.drow > 0 ? DROWV : 1) * (dash ? DASHV : 1) * (S.M.water && !p.air && !dash && !(p.sure > 0) && wading(S, p) ? WADE : 1), n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, a = p.pos, slip = !dash && !(p.sure > 0) && !p.air && p.i !== undefined && S.oils && oiled(S, p) ? .09 : 1, wk = S.M.water && !p.air ? clamp(Math.round(a.z), 0, S.M.D - 1) * S.M.W + clamp(Math.round(a.x), 0, S.M.W - 1) : -1, wet = wk >= 0 && S.M.wet[wk] === 1 && !S.M.lv[wk], fd = wet && S.M.fl[wk] >= 0 ? DIRS[S.M.fl[wk]] : null, fx = fd ? fd[0] * FLOWV : 0, fz = fd ? fd[1] * FLOWV : 0; // 踩在油上：加速、煞車、轉彎都只剩一成
     for (let s = 0; s < n; s++) {
       const k = 1 - Math.exp(-h * (m ? ACC : DEC) * slip); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k;
       if (!m && Math.hypot(p.vx, p.vz) < .06) p.vx = p.vz = 0;
@@ -1183,7 +1183,7 @@
       if (hit && o.alive && o.hp <= 0) this.kill(o, hv ? 'heavy' : dmg > 1 ? 'sniper' : 'pistol', false);
     }
     /* 縫合：站定 1 秒補 1 點；中途被打就斷掉 */
-    sewing(p, dt) { if (!(p.cast > 0)) return; if (p.stun > 0) return this.rip(p); p.cast = Math.max(0, p.cast - dt); if (!p.cast) { p.hp = Math.min(MAXHP, p.hp + 1); this.emit('sewn', { p: p.i }); } }
+    sewing(p, dt) { if (!(p.cast > 0)) return; if (p.stun > 0) return this.rip(p); p.cast = Math.max(0, p.cast - dt); if (!p.cast) { p.hp = Math.min(MAXHP, p.hp + SEWH); this.emit('sewn', { p: p.i }); } }
     rip(o) { if (o.cast > 0) { o.cast = 0; o.cds[0] *= .5; /* 被打斷：冷卻退一半 */ this.emit('ripped', { p: o.i }); } }
     /* 奉還：只擋正面（左右各 80 度） */
     parried(o, g) { return o.par > 0 && o.alive && -Math.cos(g - o.ang) > .17; }
@@ -1575,19 +1575,21 @@
     /* —— 戰爭迷霧貼圖：R = 1 樓亮度，G = 2 樓亮度 —— */
     initFog() { this.env = { uGr: { value: 0 }, uSl: { value: new THREE.Vector4(-99, -99, 999, 999) }, uDk: { value: 0 } }; this.uT = { value: 0 }; this.uFog = { value: null }; this.uMS = { value: new THREE.Vector2(W, D) }; this.sizeFog(); },
     sizeFog() {
-      this.fogD = new Uint8Array(N * 4).fill(255); this.fogC = new Float32Array(N).fill(1); this.fogT = new Float32Array(N).fill(1); this.fogV = new Uint8Array(N).fill(1); this.fogK = this.eyeK = ''; if (this.uFog.value) this.uFog.value.dispose();
+      this.fogD = new Uint8Array(N * 4).fill(255); this.fogC = new Float32Array(N).fill(1); this.fogT = new Float32Array(N).fill(1); this.fogV = new Uint8Array(N).fill(1); this.fogK = this.eyeK = ''; this.fgK = 1; this.fgT = this.fgA = 0; if (this.uFog.value) this.uFog.value.dispose();
       const t = new THREE.DataTexture(this.fogD, W, D, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.uFog.value = t; this.uMS.value.set(W, D);
     },
-    fog(S, me, dt, all) {
+    fog(S, me, dt, all, steady) {
       const key = all ? 'all' : [me, idx(S.M, S.p[me].cell), S.ver, S.p[me].alive, S.p[me].tc, S.p[me].blur > 0 ? 1 : 0].join();
       if (key !== this.fogK) { this.fogK = key; if (all || !S.p[me].alive) this.fogV.fill(1); else visionMap(S, me, this.fogV); }
-      // 背後暗下來：和迷霧寫在同一張貼圖，著色器不用多算。每一格各自漸變，轉得再快也是掃過去，不會閃
-      const p = S.p[me], on = !all && p.alive && !CD.sighted(p), ek = on ? [key, p.pos.x.toFixed(1), p.pos.z.toFixed(1), p.ang.toFixed(2)].join() : key;
+      // 背後暗下來：和迷霧寫在同一張貼圖，著色器不用多算。方向慢半拍跟上；蓄力或拖曳瞄準時整個淡掉（rk → 0），甩手指畫面才不會忽明忽暗，放開後再慢慢暗回來
+      const p = S.p[me]; this.fgT = steady ? .5 : Math.max(0, this.fgT - dt); { const g = steady || this.fgT > 0 ? 0 : 1; if (steady || !this.fgT) this.fgK += (g - this.fgK) * (1 - Math.exp(-dt * (g ? 2.6 : 8))); if (Math.abs(g - this.fgK) < .02 && (steady || !this.fgT)) this.fgK = g; }
+      if (this.fgK > 0) { let d = p.ang - this.fgA; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; this.fgA += Math.abs(d) < .01 ? d : d * (1 - Math.exp(-dt * 7)); } else this.fgA = p.ang;
+      const on = !all && p.alive && !CD.sighted(p) && this.fgK > 0, ek = on ? [key, p.pos.x.toFixed(1), p.pos.z.toFixed(1), this.fgA.toFixed(2), this.fgK.toFixed(2)].join() : key + '-';
       if (ek !== this.eyeK) {
-        this.eyeK = ek; const ca = Math.cos(p.ang), sa = Math.sin(p.ang);
+        this.eyeK = ek; const ca = Math.cos(this.fgA), sa = Math.sin(this.fgA), RK = REAR * this.fgK;
         for (let i = 0; i < N; i++) {
           let v = this.fogV[i];
-          if (v && on) { const x = i % W - p.pos.x, z = ((i / W) | 0) - p.pos.z, l = Math.hypot(x, z), u = clamp(((x * ca + z * sa) / (l || 1) + .4) / .5, 0, 1), w = clamp((l - (p.tc ? 2.9 : 1.9)) / 1.6, 0, 1); v = 1 - REAR * (1 - u * u * (3 - 2 * u)) * w; }
+          if (v && on) { const x = i % W - p.pos.x, z = ((i / W) | 0) - p.pos.z, l = Math.hypot(x, z), u = clamp(((x * ca + z * sa) / (l || 1) + .4) / .5, 0, 1), w = clamp((l - (p.tc ? 2.9 : 1.9)) / 1.6, 0, 1); v = 1 - RK * (1 - u * u * (3 - 2 * u)) * w; }
           this.fogT[i] = v;
         }
       }
@@ -2353,7 +2355,7 @@
       this.t += dt; this.uT.value = this.t; const wt = Tex('water'); wt.offset.set(this.t * .016 % 1, this.t * .035 % 1); // 河水緩慢流動
       this.shake = Math.max(0, this.shake - rdt * 1.7); this.flash = Math.max(0, this.flash - rdt * 2.6); this.fl.intensity = Math.max(0, this.fl.intensity - rdt * 26);
       all = all || S.phase === 'over' || S.phase === 'match';
-      this.fog(S, me, dt, all); this.terrain(S, dt, all); this.burn(dt);
+      this.fog(S, me, dt, all, ui && ui.steady); this.terrain(S, dt, all); this.burn(dt);
       for (let i = 0; i < 2; i++) { this.syncPlayer(S, i, rdt, me, ui, all); this.syncFake(S, i, rdt, me, ui, all); } this.syncSite(S, me, dt, all);
       const q = this.pl[me].pos; if (ui) this.lk = Object.assign(this.lk || {}, { x: q.x + ui.look.x, y: q.y + .3, z: q.z + ui.look.z }); this.camera(rdt, ui && this.lk, ui && ui.sel);
       this.syncTgt(S, dt); this.syncItems(S, me, dt, all); this.syncRune(S, dt); this.syncGear(S, me, dt, all, ui); this.syncLadders(S, dt); this.syncTerra(S, me, dt, all); this.fx(dt); this.aimUI(S, me, ui); this.syncGlow(S, me, all); if (!this.isB) this.r.shadowMap.needsUpdate = true; this.draw(); this.dbgTick(rdt);
@@ -2739,7 +2741,7 @@
   }
   const calm = () => !In.mouse && !In.drag; // 手機而且沒在拖曳瞄準：貼身感知放寬
   /* 蓄力：手機＝拖曳瞄準中，電腦＝按住左鍵超過 0.1 秒（快點不算，走路才不會頓一下） */
-  const LOCK = CD.LOCK = 7, aiming = () => !In.sel && (In.drag || (In.f && performance.now() - In.f0 > 100));
+  const LOCK = CD.LOCK = 7, HOLD = 140, aiming = () => !In.sel && (In.shot ? In.shot.far || performance.now() - In.shot.t > HOLD : In.f && performance.now() - In.f0 > 100); // 手機：按住就開始蓄力，不必先拖
   const holding = () => { const S = G(), p = S && S.p[me]; return !!p && aiming() && !p.ammo && !p.carry; }, pace = () => holding() ? CD.CHGV : 1;
   const inCmd = () => { const k = pace(); return { a: 'in', x: In.x * k, z: In.z * k, g: r3(In.ang), p: r3(In.pit), h: aiming(), t: calm() }; };
 
@@ -2895,7 +2897,7 @@
     const cd = (p.axe / AXE * 100).toFixed(0) + '%'; if (memo.get('axe') !== cd) { memo.set('axe', cd); $('bChop').style.setProperty('--cd', cd); }
     skillBtn(S, p, live);
     btn('bGrab', 'carry', !g ? HT.grab.idle : g.act === 'drop' ? (isBush(S, p.cell) ? HT.grab.hide : HT.grab.drop) : g.act === 'lift' ? HT.grab.lift : HT.grab.push, g && (g.act !== 'push' || g.ok) ? 'glow' : '', '#ffc860');
-    cls($('bFire'), 'off', !live || !!p.carry || p.stun > 0); cls($('bFire'), 'sn', p.ammo > 0); put('bFireT', p.carry ? HT.fire.carry : In.drag ? (p.ammo ? HT.fire.release : In.chg >= CD.CHG ? HT.fire.heavy : HT.fire.charge) : In.shot && In.shot.far ? HT.fire.cancel : p.ammo ? HT.fire.bow(p.ammo) : In.far > LOCK ? HT.fire.drag : HT.fire.idle); cls($('bFire'), 'full', In.drag && In.chg >= CD.CHG);
+    cls($('bFire'), 'off', !live || !!p.carry || p.stun > 0); cls($('bFire'), 'sn', p.ammo > 0); put('bFireT', p.carry ? HT.fire.carry : In.shot && In.shot.far && !In.drag ? HT.fire.cancel : In.drag || In.shot && In.hold ? (p.ammo ? HT.fire.release : In.chg >= CD.CHG ? HT.fire.heavy : HT.fire.charge) : p.ammo ? HT.fire.bow(p.ammo) : In.far > LOCK ? HT.fire.drag : HT.fire.idle); cls($('bFire'), 'full', !!In.shot && In.chg >= CD.CHG);
     const fc = p.cd > 0 ? (p.cd / (p.ammo ? 1 : p.cd > .55 ? .8 : .55) * 100).toFixed(0) + '%' : '0%'; if (memo.get('fcd') !== fc) { memo.set('fcd', fc); $('bFire').style.setProperty('--cd', fc); }
     KINDS.forEach((k, i) => {
       const id = 'b' + (i + 1), b = $(id), no = borrowBlock(S, me, k), own = debtOf(p, k);
@@ -3265,11 +3267,13 @@
     const k = View.fk[1 - me]; if (In.mouse || !S.fakes[1 - me] || !k.on || !k.seen) return false; if (!see) return true;
     const rate = t => { let a = Math.atan2(t.z - p.pos.z, t.x - p.pos.x) - p.face; a = Math.abs(a - Math.round(a / (Math.PI * 2)) * Math.PI * 2); return a * 5 + Math.hypot(t.x - p.pos.x, t.z - p.pos.z) * .35; }; return rate(k.pos) < rate(q) + (In.tf ? 1.5 : -1.5);
   }
-  /* 拖曳輔助：瞄準線離預測點 1.7 格內就輕輕吸過去，越近吸越多，但不會全部補滿 */
-  function assist(o, h, sn) { o -= Math.round(o / (Math.PI * 2)) * Math.PI * 2; const m = Math.abs(o) * h / 1.7; return m < 1 && Math.abs(o) < .5 ? o * (sn ? .35 : .6) * (1 - m * m) : 0; }
+  /* 拖曳輔助：瞄準線離預測點 1.7 格內就輕輕吸過去，越近吸越多，但不會全部補滿。fl = 甩出去放開的：手指誤差大，範圍放寬到 2.4 格 */
+  function assist(o, h, sn, fl) { o -= Math.round(o / (Math.PI * 2)) * Math.PI * 2; const m = Math.abs(o) * h / (fl ? 2.4 : 1.7); return m < 1 && Math.abs(o) < (fl ? .6 : .5) ? o * (fl ? (sn ? .5 : .7) : sn ? .35 : .6) * (1 - m * m) : 0; }
   CD.assist = assist;
   /* 輕點：7 格內自動鎖定；更遠只是大概朝那邊打，要準就得拖曳 */
   function tapFire() { In.lock = false; updAim(1); In.lock = false; const w = In.far > LOCK ? Math.min(.18, .04 + (In.far - LOCK) * .035) : 0; fire(In.ang + (Math.random() * 2 - 1) * w); }
+  /* 按滿後原地放開：重擊朝對手「現在」的位置打，不帶提前量；想打中會動的人就要甩 */
+  function holdFire() { updAim(0); const p = G().p[me], q = In.at, w = In.far > LOCK ? Math.min(.18, .04 + (In.far - LOCK) * .035) : 0; fire((q ? Math.atan2(q.z - p.pos.z, q.x - p.pos.x) : In.ang) + (Math.random() * 2 - 1) * w, In.pit, true); }
   function updAim(dt) {
     const S = G(); if (!S) return; const p = S.p[me]; let o = S.p[1 - me], see = o.alive && View.pl[1 - me].seen, q = View.pl[1 - me].pos; const sn = p.ammo > 0;
     if (S.tg && !In.mouse) { const t = lockTgt(S, p, see ? q : null); if (t) { see = true; q = t; o = { vx: 0, vz: t.vz }; } }
@@ -3277,12 +3281,13 @@
     // 蓄力進度：線上的客戶端自己算（不等 Host），其他模式直接讀規則；剛滿時提示一下
     const was = In.chg; In.hold = holding(); In.chg = mode === 'client' ? (In.hold && !(p.stun > 0) && !p.climb && !(p.cast > 0) && p.alive ? Math.min(CD.CHG, was + dt) : 0) : dt ? p.chg || 0 : was;
     if (In.chg >= CD.CHG && was < CD.CHG) { Snd.charged(); buzz(16); }
-    const hx = q.x - p.pos.x, hz = q.z - p.pos.z, hd = Math.hypot(hx, hz), lt = sn ? 0 : hd / (In.chg >= CD.CHG ? CD.HSPD : BSPD), ld = { x: q.x + (o.vx || 0) * lt, y: q.y, z: q.z + (o.vz || 0) * lt }; In.far = see ? hd : 0; In.lead = see && !sn && hd < 14 ? ld : null;
+    const hx = q.x - p.pos.x, hz = q.z - p.pos.z, hd = Math.hypot(hx, hz), lt = sn ? 0 : hd / (In.chg >= CD.CHG ? CD.HSPD : BSPD), ld = { x: q.x + (o.vx || 0) * lt, y: q.y, z: q.z + (o.vz || 0) * lt }; In.far = see ? hd : 0; In.at = see ? { x: q.x, z: q.z } : null; In.lead = see && !sn && hd < 14 ? ld : null;
     if (!In.mouse) {
       In.aim = In.arc = null; const dx = hx, dz = hz, h = hd;
       if (In.drag) {
-        const s = In.shot; let a = stickDir(s.dx, s.dy); if (see) a += assist(Math.atan2(ld.z - p.pos.z, ld.x - p.pos.x) - a, h, sn); In.ang = a; let off = Math.atan2(dz, dx) - a; off -= Math.round(off / (Math.PI * 2)) * Math.PI * 2;
-        In.pit = see && Math.abs(off) * h < 1.3 && Math.abs(off) < .6 ? Math.atan2(q.y - p.pos.y, h + .01) : slope(S, p, a); const k = sn ? 3.8 : 2.2; lx = Math.cos(a) * k; lz = Math.sin(a) * k;
+        const s = In.shot; let a = stickDir(s.dx, s.dy); if (see) a += assist(Math.atan2(ld.z - p.pos.z, ld.x - p.pos.x) - a, h, sn, In.flick); In.ang = a; let off = Math.atan2(dz, dx) - a; off -= Math.round(off / (Math.PI * 2)) * Math.PI * 2;
+        In.pit = see && Math.abs(off) * h < 1.3 && Math.abs(off) < .6 ? Math.atan2(q.y - p.pos.y, h + .01) : slope(S, p, a); const k = sn ? 3.4 : 1.5; lx = Math.cos(a) * k; lz = Math.sin(a) * k;
+      } else if (In.shot && In.shot.far) { /* 手指甩過中心：方向先不動，畫面才不會跳 */
       } else if (see) {
         const k = In.lock ? 1 - Math.exp(-dt * 13) : 1, t = sn ? 0 : h / BSPD * .5; In.lock = true; // 帶一點提前量、稍微延遲的跟槍：突然變向仍躲得掉
         In.tx += (q.x + (o.vx || 0) * t - In.tx) * k; In.ty += (q.y - In.ty) * k; In.tz += (q.z + (o.vz || 0) * t - In.tz) * k;
@@ -3291,7 +3296,8 @@
     } else if (In.has) {
       aimAt(In.px, In.py, S); const a = In.aim, k = sn ? .4 : .24, m = sn ? 4.2 : 2.4, x = (a.x - p.pos.x) * k, z = (a.z - p.pos.z) * k, l = Math.hypot(x, z), c = l > m ? m / l : 1; lx = x * c; lz = z * c;
     }
-    const e = 1 - Math.exp(-dt * 7); In.look.x += (lx - In.look.x) * e; In.look.z += (lz - In.look.z) * e; // 鏡頭往瞄準方向前移
+    In.steady = In.hold || !!In.shot && aiming(); In.ez = !In.mouse && In.steady ? 1 : Math.max(0, (In.ez || 0) - dt * 1.4); // 手機瞄準時鏡頭慢慢跟，甩手指畫面才不會跟著甩
+    const e = 1 - Math.exp(-dt * (7 - 4.8 * In.ez)); In.look.x += (lx - In.look.x) * e; In.look.z += (lz - In.look.z) * e; // 鏡頭往瞄準方向前移
   }
   function aimAt(x, y, S) {
     In.arc = In.sel ? View.pickDeck(x, y) : null;
@@ -3328,15 +3334,17 @@
   function shotStart(e) {
     if (!playing() || In.shot) return; const p = G().p[me]; In.sel = false; if (p.carry) { toast(TX.no.carry.fire); Snd.no(); return; }
     if (e.pointerId === undefined || e.type === 'click') { tapFire(); return; }
-    In.shot = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, far: false }; buzz(8); try { $('bFire').setPointerCapture(e.pointerId); } catch (x) { /* 部分瀏覽器會拒絕 */ }
+    In.shot = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, far: false, t: performance.now(), tr: [] }; buzz(8); try { $('bFire').setPointerCapture(e.pointerId); } catch (x) { /* 部分瀏覽器會拒絕 */ }
   }
   function shotMove(e) {
-    const s = In.shot; if (!s || e.pointerId !== s.id) return; s.dx = e.clientX - s.x; s.dy = e.clientY - s.y; const L = Math.hypot(s.dx, s.dy), on = L > (In.drag ? 15 : 20), n = Math.min(1, 40 / (L || 1));
+    const s = In.shot; if (!s || e.pointerId !== s.id) return; s.dx = e.clientX - s.x; s.dy = e.clientY - s.y; s.tr.push([performance.now(), s.dx, s.dy]); if (s.tr.length > 60) s.tr.shift(); const L = Math.hypot(s.dx, s.dy), on = L > (In.drag ? 15 : 20), n = Math.min(1, 40 / (L || 1));
     if (on !== In.drag) { In.drag = on; buzz(6); cls($('bFire'), 'aim', on); } if (on) s.far = true;
     $('bFireK').style.transform = `translate(${s.dx * n}px,${s.dy * n}px)`;
   }
+  /* 甩：放開前 0.12 秒內手指移動超過 26px */
+  const flicked = s => { const n = performance.now(), a = s.tr.find(q => n - q[0] < 120), b = s.tr[s.tr.length - 1]; return !!a && Math.hypot(b[1] - (a === s.tr[0] ? 0 : a[1]), b[2] - (a === s.tr[0] ? 0 : a[2])) > 26; };
   function shotEnd(e) {
-    const s = In.shot; if (!s || e.pointerId !== s.id) return; if (e.type === 'pointerup' && playing()) { if (In.drag) { shotMove(e); if (In.drag) { updAim(0); fire(In.ang, In.pit, In.chg >= CD.CHG); } } else if (!s.far) tapFire(); }
+    const s = In.shot; if (!s || e.pointerId !== s.id) return; if (e.type === 'pointerup' && playing()) { if (In.drag) { shotMove(e); if (In.drag) { In.flick = flicked(s); updAim(0); In.flick = false; fire(In.ang, In.pit, In.chg >= CD.CHG); } } else if (!s.far) { if (In.chg >= CD.CHG && !G().p[me].ammo) holdFire(); else tapFire(); } }
     In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';
   }
   function bindInput() {

@@ -464,7 +464,7 @@
       if (o) return o.t < 3.2 ? [1] : n < 3 || op.carry === k ? [.4] : null; return m && this.vis && n < 4 ? [.4] : null;
     }
     /* 快遞員：扛貨、被減速或趕路時開如期；中距離丟箱子 */
-    ontime(S, me, op, d) { const far = this.goal && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 3; return me.slow > .4 || me.drow > .4 || CD.oiled(S, me) || (me.carry && far) ? [.6] : null; }
+    ontime(S, me, op, d) { const far = this.goal && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 3; return me.slow > .4 || me.drow > .4 || CD.oiled(S, me) || (me.carry && far) ? [.6] : far && (this.mode === 'repay' || this.mode === 'short') || this.vis && d < 11 && Math.hypot(me.vx, me.vz) > 3 ? [.12] : null; }
     parcel(S, me, op, d) {
       if (!this.vis || me.carry || d > 4.7) return; const t = CD.BOXF, e = this.lv.err * 1.6, r = () => (Math.random() - .5) * e; return [.3, { x: op.pos.x + this.fv.x * t + r(), z: op.pos.z + this.fv.z * t + r() }];
     }
@@ -477,7 +477,7 @@
     /* 廚師：飛彈快到、或對手剛瞄準好時舉鍋；把油潑在對手腳前 */
     parry(S, me, op, d) {
       const b = this.sim.bul.some(b => b.p !== this.i && (() => { const x = me.pos.x - b.a.x, z = me.pos.z - b.a.z, l = Math.hypot(x, z); return l < CD.BSPD * .24 && l > 1 && (x * b.d.x + z * b.d.z) / l > .96; })());
-      return b && this.vis ? [this.lv.fool < .5 ? .55 : this.lv.fool < .8 ? .4 : .5] : null;
+      return b && this.vis ? [this.lv.fool < .5 ? .22 : this.lv.fool < .8 ? .4 : .5] : null;
     }
     oil(S, me, op, d) { if (!this.vis || d > 6.2) return; const v = Math.hypot(this.fv.x, this.fv.z) || 1, x = op.pos.x + this.fv.x / v * .8, z = op.pos.z + this.fv.z / v * .8; return [.14, { x, z }]; }
     /* 沒在瞄準時看哪：看得到人就盯著，剛跟丟就看最後位置，站著不動時左右張望 */
