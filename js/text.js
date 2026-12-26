@@ -16,16 +16,16 @@
 
   /* 文字顏色：全遊戲同一套，CSS 用 var(--t-名稱) */
   CD.TONE = {
-    adv: '#ffd45a',    // 預支：金
-    debt: '#f5a234',   // 負債：琥珀
-    warn: '#ff7033',   // 違約警告：橙紅
+    adv: '#EAE3D2',    // 預支：象牙白
+    debt: '#EAE3D2',   // 負債倒數：象牙白，快到期才轉紅
+    warn: '#ff5a4a',   // 違約警告：清算紅的亮階（小字才讀得清楚）
     liq: '#ff4338',    // 強制清算：鮮紅
     dead: '#d8303a',   // 爆倉：深紅
     ok: '#4fe0b8',     // 成功結清：青綠
-    short: '#d0a449',  // 做空成功：暗金
+    short: '#C8A86B',  // 做空成功：暗金
     win: '#fff3cf',    // 最終勝利：金白
     lose: '#c4414a',   // 宣告破產：暗紅
-    good: '#b8f08a', bad: '#ff8f74', info: '#ffd98a', jam: '#dca0ff', sea: '#7ad0ff'  // 一般戰報：有利、不利、通知、干擾、潮水
+    good: '#b8f08a', bad: '#ff8f74', info: '#EAE3D2', jam: '#dca0ff', sea: '#7ad0ff'  // 一般戰報：有利、不利、通知、干擾、潮水
   };
 
   const zh = {
@@ -113,12 +113,11 @@
     /* ── 戰鬥 HUD ── */
     hud: {
       liqTag: '・強制清算',
-      lend: { gun: '已預支・奧術長弓 2 發', shield: '已預支・神盾 2 格' },
-      nilMe: '無負債', nilOp: '對手無負債', debts: n => n + '／2 筆',
-      /* 我方負債：現在該做什麼 */
-      my: { liq: '爆倉前擊倒對手，仍可翻盤', gone: o => o + '位置未知，循共鳴追查', me: o => o + '就在身上，按互動結清', foe: o => o + '在對手身上，貼身互動可結清', at: o => '觸碰' + o + '，即可結清' },
-      /* 對手負債：怎麼利用 */
-      his: { liq: '對手即將爆倉', gone: o => o + '位置未知，循共鳴追查', me: o => '攜' + o + '遠離，或放置後摧毀', foe: '對手正在結清，立即阻止！', at: g => '做空機會・' + g },
+      /* 負債卡：對戰中只給四個字以內的動詞（myS 我方、hisS 對手）；引導與訓練場用下面的完整句子（my、his） */
+      myS: { liq: '擊倒對手', iced: '已被凍結', gone: '循聲追查', me: '按鍵結清', foe: '貼身結清', at: '觸碰原契' },
+      hisS: { liq: '即將爆倉', iced: '已被凍結', gone: '循聲追查', me: '帶離藏匿', foe: '立即阻止', at: '可做空！' },
+      my: { liq: () => '爆倉前擊倒對手，仍可翻盤', iced: o => o + '遭凍結，暫時無法結清', gone: o => o + '位置未知，循共鳴追查', me: o => o + '就在身上，按互動結清', foe: o => o + '在對手身上，貼身互動可結清', at: o => '觸碰' + o + '，即可結清' },
+      his: { liq: () => '對手即將爆倉', iced: o => o + '已凍結，對手無法結清', gone: o => o + '位置未知，循共鳴追查', me: o => '攜' + o + '遠離，或放置後摧毀', foe: () => '對手正在結清，立即阻止！', at: o => '做空機會・' + o },
       gun: { stun: s => '暈眩 ' + s, carry: o => '攜帶' + o, loan: n => '借弓 ' + n + ' 發', bow: n => '長弓 ' + n + ' 發', frag: (n, m) => '碎片 ' + n + '/' + m, bolt: '奧術飛彈' },
       use: { settle: '結清', short: '做空', climb: '爬梯', gun: '裝備', shield: '裝備', none: '先放置', cold: '冷卻中', zip: '滑下', cut: '剪斷', gate: '閘門', pawn: '抵押 1 血', idle: '互動' },
       grab: { idle: '攜帶／放置', hide: '藏入樹林', veil: '藏入光幕', drop: '放置', lift: '攜帶', push: '推開' }, chop: '砍樹',
@@ -221,7 +220,7 @@
     /* ── 選單、結算、連線 ── */
     menu: {
       lv: ['簡單', '普通', '困難'], next: '更換後，下一回合生效', ori: v => '手機方向：' + v, land: '橫向', port: '直向', on: '開', off: '關', auto: '自動', touch: v => '觸控按鈕：' + v, gfx: v => '畫質：' + v, gfxs: { auto: '自動', hi: '高', mid: '均衡', lo: '省電' }, mute: v => '音效：' + v, sndOn: '開啟音效', sndOff: '關閉音效',
-      tpl: '內建地圖', draft: '編輯中的草稿', mine: '我的地圖', bad: e => '無法開戰：' + e, count: (t, w, h, i, n) => t + '・' + w + '×' + h + '（' + i + '／' + n + '）',
+      tpl: '內建地圖', draft: '編輯中的草稿', mine: '我的地圖', bad: e => '無法開戰：' + e, count: (t, w, h, i, n) => t + '・' + w + '×' + h + '（' + i + '/' + n + '）',
       turn: '將手機轉為橫向，視野更寬', touchTip: '左半邊按住移動・右下輕點＝快打・按住半秒後甩出放開＝重擊', hostMap: n => '使用地圖：' + n + '（開局時自動同步給對手）',
       goOn: '繼續對戰', goTrain: '繼續練習', pause: '暫停', online: '連線對戰進行中', noPause: '對局不會暫停，請儘速返回。', askHost: '請 Host 重新開局', reset: '重置場地', again: '重新開局',
       win: '最終勝利', lose: '宣告破產', tally: ['預支次數', '結清次數', '做空致死', '命中（命中率）', '最高連續命中', '長弓命中'], pct: (h, s, p) => h + '／' + s + '（' + p + '%）', rematch: '對手要求再戰',
@@ -255,12 +254,12 @@
     ui: {
       title: '清算', r1: '第 1 回合', zoomIn: '鏡頭拉近', zoomOut: '鏡頭拉遠', rotL: '鏡頭左轉 90 度', rotR: '鏡頭右轉 90 度', mute: '關閉音效', menu: '選單',
       trSet: '訓練設定<kbd>G</kbd>', trCd: '無冷卻', trGod: '無敵', me: '我方', op: '對手', act: '動作', spot: '位置', trHeroMe: '我的英雄，立即更換', trHeroOp: '對手英雄', trAct: '對手動作：站立、走動，或由 AI 還擊', trActNote: '簡單、普通、困難：AI 會還擊', trSpot: '對手站的位置', trFgod: '對手無敵', trReset: '重置場地', trLoan: '令對手預支', trGuide: '重看練習',
-      gdA: '兩項契約練習', gdT: '契約練習', skip: '跳過', gdLoan: '令木人預支', ledger: '負債契約', expose: '對手負債',
+      gdA: '兩項契約練習', gdT: '契約練習', skip: '跳過', gdLoan: '令木人預支', ledger: '負債契約', expose: '對手負債', opts: '設定', idSet: '設定 ID', spin: '↻ 拖曳旋轉',
       legend: '<kbd>WASD</kbd>移動　<kbd>左鍵</kbd>射擊（按住蓄力）　<kbd>滾輪</kbd>縮放', b2: '預支武器債：奧術長弓', b3: '預支護盾債：不朽神盾', fire: '射擊：輕點快打，按住半秒後甩出放開為重擊',
       keys: '自訂按鍵', smaller: '縮小', bigger: '放大', size: '大小', reset: '重設', cancel: '取消', done: '完成',
       back: '返回主選單', mapName: '地圖名稱', undo: '復原', redo: '重做', file: '存檔／載入', brush: '筆刷', mapSize: '地圖尺寸', mirror: '對稱', tide: '漲退潮', dark: '跳電', dry: '乾地', restore: '還原預設', fit: '重設縮放', viewL: '視角左轉 90 度', viewR: '視角右轉 90 度', edTest: '直接對戰 AI 試玩', edHost: '用這張圖開連線房',
       sheet: '存檔與地圖碼', close: '關閉', save: '存到這台裝置', blank: '空白新地圖', loadT: '載入地圖（內建地圖＝預設的樣子）', json: 'JSON 地圖碼', copy: '複製', paste: '貼上', apply: '套用地圖碼',
-      id: '玩家 ID', id8: '最多 8 字', prevMap: '上一張地圖', nextMap: '下一張地圖', hero: '英雄', pickHero: '選擇英雄', lv: 'AI 難度', solo: '單人對戰 AI', host: '建立連線房', join: '加入房間', train: '訓練場', edit: '地圖編輯器', how: '契約法則', full: '全螢幕',
+      id: '玩家 ID', id8: '最多 8 字', prevMap: '上一張地圖', nextMap: '下一張地圖', hero: '英雄', pickHero: '選擇英雄', lv: 'AI 難度', solo: '單人對戰 AI', host: '建立連線房', join: '加入房間', train: '訓練場', edit: '編輯器', how: '契約法則', full: '全螢幕',
       mapI: '地圖機制', mcHap: '會發生什麼', mcDo: '你該怎麼做', mcPrev: '上一個', mcNext: '下一個', mcFight: '開始實戰', mcSkip: '略過，直接實戰', tut: '新手引導', askT: '首次立約', askP: '新手引導約三分鐘，一次只教一件事。之後仍可從主選單重看。', askGo: '開始引導', askNo: '略過，直接對戰', tutT: '引導完成', tutP: '你已知曉代價。帳本，從此刻起算。', tutN: '還沒教的有：各英雄技能，可到訓練場練習。地圖機制隨時能在選地圖旁的「地圖機制」重看。', tutSolo: '挑戰簡單 AI',
       copyCode: '複製房號', link: '傳邀請連結', newCode: '換一個房號', ret: '返回', joinNote: '輸入 Host 給你的 5 位數房號，地圖會自動同步。', code: '房號', waitCode: '等待輸入房號。', connect: '連線',
       turnT: '將手機轉為橫向', turnP: '轉向後自動開戰。若沒有反應，請先關閉手機的「直向鎖定」。', portrait: '維持直向', pause: '暫停', goOn: '繼續對戰', again: '重新開局', toEd: '回到地圖編輯器', toMenu: '返回主選單',

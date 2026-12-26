@@ -21,7 +21,7 @@
   const quota = () => { try { const n = +sessionStorage.getItem(KEY) || 0; sessionStorage.setItem(KEY, n + 1); return n < 3; } catch (e) { return false; } }; // 保險：同一次開啟最多自動重載 3 次
   let next = 0, at = 0, busy = false;
   const files = () => [page, ...[...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(e => e.src || e.href).filter(u => u.startsWith(location.origin + '/')), new URL('js/models/magician.js', page).href];
-  const idle = () => { const m = $('menu'), v = $('vMain'), a = document.activeElement; return m && v && !m.hidden && !v.hidden && !(a && /INPUT|TEXTAREA/.test(a.tagName)); };
+  const idle = () => { const m = $('menu'), v = $('vMain'), a = document.activeElement; return m && v && !m.hidden && !v.hidden && !document.querySelector('.ov:not([hidden])') && !(a && /INPUT|TEXTAREA/.test(a.tagName)); };
   const say = t => { if (window.CD && CD.Game && CD.Game.toast) CD.Game.toast(t, 3); };
   async function reload(t) {
     if (busy || get(KEY) === t || !quota() || !set(KEY, t)) return; busy = true; say(UX.going); // 同一版只試一次，不會無限重載

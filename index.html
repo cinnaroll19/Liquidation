@@ -74,8 +74,8 @@
     <button id="gdB" class="tb wide" hidden></button>
   </section>
   <div id="books">
-  <aside id="ledger" class="panel me none"><h2><b data-t="ledger"></b><em>DEBT</em><span id="ldN"></span></h2><div id="ldB"></div></aside>
-  <aside id="expose" class="panel op none"><h2><b data-t="expose"></b><em>DEBT</em><span id="exN"></span></h2><div id="exB"></div></aside>
+  <aside id="ledger" class="panel me none"><h2><b data-t="ledger"></b></h2><div id="ldB"></div></aside>
+  <aside id="expose" class="panel op none"><h2><b data-t="expose"></b></h2><div id="exB"></div></aside>
   </div>
   <div id="banner" role="status"><div><div id="bT"></div><div id="bS"></div><div id="bX" hidden><b id="bE"></b><span id="bL"></span></div></div></div>
   <div id="count" hidden></div>
@@ -146,7 +146,7 @@
       <div id="shList"></div>
       <h3 data-t="json"></h3>
       <textarea id="shJson" rows="4" spellcheck="false" autocomplete="off" data-tl="json"></textarea>
-      <div class="tri"><button id="shCopy" class="btn sm" data-t="copy"></button><button id="shPaste" class="btn sm" data-t="paste"></button><button id="shApply" class="btn sm alt" data-t="apply"></button></div>
+      <div class="tri"><button id="shCopy" class="btn sm" data-t="copy"></button><button id="shPaste" class="btn sm" data-t="paste"></button><button id="shApply" class="btn sm" data-t="apply"></button></div>
     </div>
   </div>
 </div>
@@ -154,7 +154,7 @@
 <!-- ════════ 選單 ════════ -->
 <div id="menu" class="scr">
   <div class="card" id="vMain" hidden>
-    <div class="ttl"><div class="lock"><img src="icons/logo.jpg" width="224" height="224" alt=""><i></i><div><h1 data-t="title"></h1><p class="sub">LIQUIDATION</p></div></div><label id="idRow"><span data-t="id"></span><input id="inName" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" data-tp="id8"></label></div>
+    <div class="ttl"><div class="lock"><img src="icons/logo.jpg" width="224" height="224" alt=""><i></i><div><h1 data-t="title"></h1><p class="sub">LIQUIDATION</p></div></div><button id="bOpts" data-i="gear" data-tl="opts"><span id="idTag"></span></button></div>
     <div class="st bad" id="netNote" hidden></div>
     <div id="mapPick">
       <button id="mapP" class="tb" data-i="prev" data-tl="prevMap"></button>
@@ -163,18 +163,13 @@
       <button id="mapX" class="tb" data-i="next" data-tl="nextMap"></button>
     </div>
     <div class="stg" id="stMain"></div>
-    <div id="picks"><div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><p class="note pd" data-desc="hero"></p></div>
+    <div id="picks"><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div><div class="note pd" data-desc="hero"></div></div>
     <div class="pk" id="lvRow"><span>AI</span><div class="seg" data-pick="lv" role="group" data-tl="lv"></div></div>
     <div class="btns">
       <button class="btn pri" id="bSolo" data-t="solo"></button>
-      <div class="duo"><button class="btn" id="bHost" data-t="host"></button><button class="btn alt" id="bJoin" data-t="join"></button></div>
-      <div class="trio"><button class="btn grn" id="bTut" data-t="tut"></button><button class="btn grn" id="bTrain" data-t="train"></button><button class="btn grn" id="bEdit" data-t="edit"></button></div>
+      <div class="duo"><button class="btn" id="bHost" data-t="host"></button><button class="btn" id="bJoin" data-t="join"></button></div>
+      <div class="ghost"><button id="bTut" data-t="tut"></button><button id="bTrain" data-t="train"></button><button id="bEdit" data-t="edit"></button><button id="bHow" data-t="how"></button></div>
     </div>
-    <details class="how">
-      <summary data-t="how"></summary>
-      <ul id="howL"></ul>
-    </details>
-    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys" data-t="keys"></button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="gfx"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full" data-t="full"></button><button class="lk" id="bVer" hidden></button></div>
   </div>
 
   <div class="card" id="vAsk" hidden>
@@ -187,7 +182,7 @@
     <h2 data-t="tutT"></h2>
     <p data-t="tutP"></p>
     <p class="note" data-t="tutN"></p>
-    <div class="btns"><button class="btn pri" id="tSolo" data-t="tutSolo"></button><div class="duo"><button class="btn" id="tTrain" data-t="train"></button><button class="btn alt" data-back data-t="toMenu"></button></div></div>
+    <div class="btns"><button class="btn pri" id="tSolo" data-t="tutSolo"></button><div class="duo"><button class="btn" id="tTrain" data-t="train"></button><button class="btn" data-back data-t="toMenu"></button></div></div>
   </div>
 
   <div class="card" id="vMech" hidden>
@@ -210,7 +205,7 @@
     <h2 data-t="join"></h2>
     <p class="note" data-t="joinNote"></p>
     <input id="inCode" class="code" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="48291" data-tl="code">
-    <div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><p class="note pd" data-desc="hero"></p>
+    <div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><div class="note pd" data-desc="hero"></div>
     <div class="st" id="stJoin" role="status" data-t="waitCode"></div>
     <div class="btns duo"><button class="btn pri" id="bGo" data-t="connect"></button><button class="btn" data-back data-t="ret"></button></div>
   </div>
@@ -225,14 +220,14 @@
   <div class="card" id="vPause" hidden>
     <h2 id="pT"></h2>
     <p class="note" id="pN"></p>
-    <div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><p class="note pd" data-desc="hero" data-next></p>
+    <div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><div class="note pd" data-desc="hero" data-next></div>
     <div class="btns">
       <button class="btn pri" id="pGo" data-t="goOn"></button>
       <button class="btn" id="pRe" data-t="again"></button>
-      <button class="btn grn" id="pEd" hidden data-t="toEd"></button>
+      <button class="btn" id="pOpts" data-t="opts"></button>
+      <button class="btn" id="pEd" hidden data-t="toEd"></button>
       <button class="btn" data-back data-t="toMenu"></button>
     </div>
-    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys" data-t="keys"></button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="gfx"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full" data-t="full"></button></div>
   </div>
 
   <div class="card" id="vEnd" hidden>
@@ -244,7 +239,7 @@
     <blockquote id="endQ" hidden></blockquote>
     <table class="led"><caption data-t="tally"></caption><thead><tr><th></th><th scope="col" id="endMe"></th><th scope="col" id="endWho"></th></tr></thead><tbody id="endL"></tbody></table>
     <div class="st" id="stEnd" role="status" hidden></div>
-    <div class="btns"><button class="btn pri" id="bAgain" data-t="rematch"></button><button class="btn grn" id="eEd" hidden data-t="toEd"></button><button class="btn" data-back data-t="toMenu"></button></div>
+    <div class="btns"><button class="btn pri" id="bAgain" data-t="rematch"></button><button class="btn" id="eEd" hidden data-t="toEd"></button><button class="btn" data-back data-t="toMenu"></button></div>
   </div>
 
   <div class="card" id="vFull" hidden>
@@ -258,6 +253,21 @@
     <h2 data-t="no3d"></h2>
     <p id="fatalP"></p>
     <div class="btns"><button class="btn pri" onclick="location.reload()" data-t="reload"></button></div>
+  </div>
+
+  <!-- 蓋在上面的彈窗：設定（大廳齒輪、暫停頁共用）、契約法則 -->
+  <div class="scr ov" id="vOpts" role="dialog" aria-modal="true" data-tl="opts" hidden>
+    <div class="card">
+      <div class="hd"><h2 data-t="opts"></h2><button id="oX" class="tb" data-i="close" data-tl="close"></button></div>
+      <label id="idRow"><span data-t="id"></span><input id="inName" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" data-tp="id8"></label>
+      <div class="opts"><button data-opt="ori"></button><button data-opt="touch"></button><button data-opt="gfx"></button><button data-opt="mute"></button><button data-opt="keys" data-t="keys"></button><button data-opt="full" data-t="full"></button><button id="bVer" hidden></button></div>
+    </div>
+  </div>
+  <div class="scr ov side" id="vHow" role="dialog" aria-modal="true" data-tl="how" hidden>
+    <div class="card how">
+      <div class="hd"><h2 data-t="how"></h2><button id="hX" class="tb" data-i="close" data-tl="close"></button></div>
+      <ul id="howL"></ul>
+    </div>
   </div>
 </div>
 

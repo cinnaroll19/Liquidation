@@ -1482,6 +1482,7 @@
 
   const RC = [0xb4f04a, 0xffbe48, 0xb478ff, 0x5ab8ff]; // 符文色：疾走、展期、暗影、洞察
   const show0 = o => o.vis && o.fade > .3;
+  const DUE_N = 96; CD.DUE_HOT = 3.5; // 倒數環切成幾段；剩幾秒開始轉紅（負債卡用同一個數字）
   const View = CD.View = {
     ok: false, w: 1, h: 1, yaw: 0, yawI: 0, yaw0: .36, q: 0, t: 0, shake: 0, hitstop: 0, slow: 0, flash: 0, fc3: [0, 0, 0],
     orbit: false, follow: false, zf: 1, span: [14, 11.4], cut: true, C: null, box: [0, 0, 0, 0], zoom: 1, panX: 0, panY: 0, touch: false, spin: 0,
@@ -1840,7 +1841,7 @@
     },
     /* 替身：把替身的位置套到本人的外觀資料上，其他全部照本人畫 */
     syncFake(S, i, dt, me, ui, all) {
-      const f = S.fakes[i], o = this.fk[i], r = this.pl[i], q = S.p[i]; if (!f || !q.alive) { if (o.on !== false || o.A.g.visible || o.arc.visible) { o.on = false; o.seen = false; o.fade = 0; for (const m of [o.A.g, o.G.g, o.base, o.buf, o.tm, o.sh, o.beacon, o.arc, o.sight, o.stun, ...o.pact]) m.visible = false; } return; }
+      const f = S.fakes[i], o = this.fk[i], r = this.pl[i], q = S.p[i]; if (!f || !q.alive) { if (o.on !== false || o.A.g.visible || o.arc.visible) { o.on = false; o.seen = false; o.fade = 0; for (const m of [o.A.g, o.G.g, o.base, o.buf, o.tm, o.sh, o.beacon, o.arc, o.sight, o.stun, o.due.bg, o.due.arc, ...o.pact]) m.visible = false; } return; }
       if (!o.on) { Object.assign(o, { on: true, ang: r.ang, ph: r.ph, hop: r.hop, dead: 0, vis: true, imp: false, fade: r.fade, tx: r.tx, tz: r.tz, sw: 0, air: false, land: 0 }); o.pos.copy(r.pos); }
       const p = Object.create(q); Object.assign(p, { pos: f.pos, cell: f.cell, vx: f.vx, vz: f.vz, ang: f.ang, pit: 0, air: f.air, climb: null, stun: 0, alive: true, bk: null, hide: 0, surge: 0, ex: 0, ez: 0, net: true });
       this.syncPlayer(S, i, dt, me, ui, all, p, o);
@@ -2129,11 +2130,15 @@
       const H = this.heroGeo(hero), set = (m, q) => { m.geometry = q; m.children.forEach(c => { if (c.isMesh) c.geometry = q; }); };
       for (const A of [o.A, o.G]) { set(A.parts.body, H.body); set(A.parts.arm, H.arm); set(A.parts.wand, H.wand); set(A.parts.L, H.leg); set(A.parts.R, H.leg); set(A.parts.cape, mine ? H.cape : H.capeB); }
     },
+    /* 負債倒數環：暗色底環＋一段越來越短的弧。只改要畫幾段，不換材質、不用 shader，手機也一樣便宜 */
+    dueRing() {
+      const ring = (a, b, c, op, ro) => { const g = new THREE.RingGeometry(a, b, DUE_N, 1).rotateX(-Math.PI / 2), o = this.mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, fog: false }), this.sc); o.renderOrder = ro; o.visible = false; return o; };
+      return { bg: ring(.655, .765, 0x05070a, .5, 2), arc: ring(.675, .745, 0xffffff, 1, 3) };
+    },
     makePlayer(i) {
       const c = COL.p[i], s = this.sc, A = this.makeActor(i), G = this.makeActor(i, true); G.g.visible = false; const add = o => { s.add(o); return o; };
       const base = add(this.flat('base0', 0xffffff, .95, 1.02, { blending: THREE.NormalBlending })); // 英雄底座圓環
-      // 血色契約法陣：背任何債都會出現；外圈正轉、內圈反轉
-      const pact = [add(this.flat('pact', COL.rd, 1, 2.1)), add(this.flat('rune', COL.rd, .8, 1.25))], tm = add(this.flat('clock', COL.gho, .9, 1.5)); pact.concat(tm).forEach(o => { o.visible = false; });
+      const due = this.dueRing(), pact = [add(this.flat('pact', COL.rd, 1, 2.1))], tm = add(this.flat('clock', COL.gho, .9, 1.5)); pact.concat(tm).forEach(o => { o.visible = false; });
       const sh = this.mesh(new THREE.IcosahedronGeometry(.66, 3), new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(c) }, t: { value: 0 }, k: { value: 1 } },
         vertexShader: 'varying vec3 n,e,q;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-p.xyz);q=position;gl_Position=projectionMatrix*p;}',
@@ -2145,7 +2150,7 @@
       const sight = this.mesh(new THREE.BoxGeometry(1, .012, .012), this.glow(c, .3), s);
       const stun = new THREE.Group(); s.add(stun); for (let k = 0; k < 4; k++) this.mesh(octa(), new THREE.MeshBasicMaterial({ color: 0xffe28a, fog: false }), stun, Math.cos(k * 1.571) * .28, 0, Math.sin(k * 1.571) * .28).scale.setScalar(.065);
       const buf = this.flat('rune', 0xffffff, .8, 1.7); s.add(buf); buf.visible = false;
-      return { A, G, base, buf, pact, tm, sh, beacon, br, arc, sight, stun, jp: null, pos: new THREE.Vector3(), ang: i ? Math.PI : 0, ph: 0, hop: 0, dead: 0, kick: 0, swing: 0, hurt: 0, fade: 1, vis: true, seen: true, imp: false, air: false, land: 0, flash: 0, tx: 0, tz: 0 };
+      return { A, G, base, buf, due, pact, tm, sh, beacon, br, arc, sight, stun, jp: null, pos: new THREE.Vector3(), ang: i ? Math.PI : 0, ph: 0, hop: 0, dead: 0, kick: 0, swing: 0, hurt: 0, fade: 1, vis: true, seen: true, imp: false, air: false, land: 0, flash: 0, tx: 0, tz: 0 };
     },
 
     initPools() {
@@ -2406,10 +2411,16 @@
       const wt = o.flash > 0; if (o.wt !== wt) { o.wt = wt; A.m.emissive.set(wt ? 0xffffff : 0); A.m.emissiveIntensity = wt ? .95 : 1; } // 中彈閃白 0.12 秒
       // 護盾
       o.sh.visible = show && p.sh > 0; if (o.sh.visible) { const u = o.sh.material.uniforms; o.sh.position.set(o.pos.x, o.pos.y + .62, o.pos.z); u.c.value.set(p.shLoan ? COL.rd : COL.shield); u.t.value = t; u.k.value = (p.sh > 1 ? 1 : .55) * op; }
-      // 血契：背任何一筆債，腳下就浮現緩慢旋轉的契約法陣，周身飄起餘燼
-      const liq = p.debts.some(d => d.st === 'liq'), pk = show && p.alive && p.debts.length > 0; let low = 9; if (pk) for (const d of p.debts) low = Math.min(low, d.t);
-      o.pact.forEach((m, k) => { m.visible = pk; if (!pk) return; const f = liq ? 13 : low < 4 ? 7 : 2.4, z = (k ? 1.25 : 2.1) * (1 + Math.sin(t * f + k) * (liq ? .1 : .03)); m.scale.set(z, 1, z); m.material.opacity = op * (.78 + .22 * Math.sin(t * f)); this.lie(m, o.pos.x, o.pos.z, o.pos.y, t * (k ? -.9 : .55) * (liq ? 4 : 1), .06 + k * .012); });
-      if (pk && dt && Math.random() < (liq ? .95 : .5)) { const a = Math.random() * 6.283, r = rand(.35, .95); this.spark(o.pos.x + Math.cos(a) * r, o.pos.y + .06, o.pos.z + Math.sin(a) * r, Math.random() < .3 ? 0xff9a3a : COL.rd, 1, .2, -1.3, 1, 1); }
+      // 負債：腳下一圈細弧，長度＝剩餘時間，從畫面上方開始順時針減少。多筆債只畫最急的那筆
+      let dq = null; if (show && p.alive) for (const d of p.debts) if (!dq || d.t < dq.t) dq = d; const liq = !!dq && dq.st === 'liq', D = o.due; D.bg.visible = D.arc.visible = !!dq;
+      if (dq) {
+        const hot = liq || dq.t <= CD.DUE_HOT, z = hot ? 1 + .045 * Math.sin(t * (liq ? 15 : 9)) : 1, c = View.axes().f, r = Math.atan2(-c[1], c[0]);
+        D.arc.geometry.setDrawRange(0, 6 * Math.max(1, Math.round(DUE_N * clamp(dq.t / dq.max, 0, 1)))); D.arc.material.color.setHex(hot ? 0xd42a20 : dq.k === 'gun' ? 0x7cc8ff : 0xc8a86b); D.arc.material.opacity = op * (hot ? .82 + .18 * Math.sin(t * (liq ? 15 : 9)) : .95); D.bg.material.opacity = op * .5;
+        this.lie(D.bg, o.pos.x, o.pos.z, o.pos.y, r, .065); this.lie(D.arc, o.pos.x, o.pos.z, o.pos.y, r, .075); D.bg.scale.set(z, 1, z); D.arc.scale.set(z, 1, z);
+      }
+      // 強制清算：再加一圈旋轉的契約法陣和餘燼
+      { const m = o.pact[0]; m.visible = liq; if (liq) { const z = 2.1 * (1 + Math.sin(t * 13) * .1); m.scale.set(z, 1, z); m.material.opacity = op * (.78 + .22 * Math.sin(t * 13)); this.lie(m, o.pos.x, o.pos.z, o.pos.y, t * 2.2); } }
+      if (liq && dt && Math.random() < .95) { const a = Math.random() * 6.283, r = rand(.35, .95); this.spark(o.pos.x + Math.cos(a) * r, o.pos.y + .06, o.pos.z + Math.sin(a) * r, Math.random() < .3 ? 0xff9a3a : COL.rd, 1, .2, -1.3, 1, 1); }
       // 重排命盤：原地留下藍色殘影，沿著鎖鏈跑回 3 秒前的位置，跑過的鎖鏈跟著燒掉
       const J = fp ? null : o.jp, H = o.G; if (J && (J.t += dt) >= J.T) o.jp = null; const go = !!J && J.t < J.T; o.beacon.visible = o.arc.visible = H.g.visible = o.tm.visible = go;
       if (go) {
@@ -2518,13 +2529,13 @@
 
   /* —— 畫質：電腦與手機各有一套做法，不是同一套開關關掉幾個 —— */
   const PROF = CD.PROF = {
-    desktop: { pr: 2, shadow: 'live', smap: 2048, bloom: true, post: 'shader', water: 'full', mat: 'standard', parts: 200, flies: 110, far: true },
-    mobile: { pr: 1.75, shadow: 'bake', smap: 0, bloom: false, post: 'css', water: 'lite', mat: 'lambert', parts: 60, flies: 48, far: true }
+    desktop: { pr: 2, shadow: 'live', smap: 2048, bloom: true, glass: true, post: 'shader', water: 'full', mat: 'standard', parts: 200, flies: 110, far: true },
+    mobile: { pr: 1.75, shadow: 'bake', smap: 0, bloom: false, glass: false, post: 'css', water: 'lite', mat: 'lambert', parts: 60, flies: 48, far: true }
   };
   /* 觸控為主、螢幕不大或核心數少 → 手機；觸控筆電、大平板核心夠多就用電腦那套 */
   CD.device = () => { const co = mq('(pointer:coarse)'), s = Math.min(screen.width || innerWidth, screen.height || innerHeight), n = navigator.hardwareConcurrency || 4; return co ? (s < 1100 || n <= 6 ? 'mobile' : 'desktop') : n <= 2 && s < 800 ? 'mobile' : 'desktop'; };
-  /* 降級階梯：先降解析度（每次 .25，最低 1）→ 關粒子 → 換簡化材質。陰影、假 AO、CSS 後製不在階梯上，永遠不關 */
-  const rungs = (P, dpr) => { const L = []; let p = Math.max(1, Math.min(P.pr, dpr)); for (; p > 1.001; p = Math.max(1, p - .25)) L.push({ pr: p, parts: true, simple: false }); L.push({ pr: 1, parts: true, simple: false }, { pr: 1, parts: false, simple: false }, { pr: 1, parts: false, simple: true }); return L; };
+  /* 降級階梯：先關面板的霧面模糊（只有電腦有，畫面本身不變）→ 降解析度（每次 .25，最低 1）→ 關粒子 → 換簡化材質。陰影、假 AO、CSS 後製不在階梯上，永遠不關 */
+  const rungs = (P, dpr) => { const L = []; let p = Math.max(1, Math.min(P.pr, dpr)); if (P.glass) L.push({ pr: p, parts: true, simple: false, glass: true }); for (; p > 1.001; p = Math.max(1, p - .25)) L.push({ pr: p, parts: true, simple: false }); L.push({ pr: 1, parts: true, simple: false }, { pr: 1, parts: false, simple: false }, { pr: 1, parts: false, simple: true }); return L; };
 
   Object.assign(View, {
     prof: 'desktop', lvl: 0, gfx: 'auto', dbg: false, noP: false,
@@ -2536,7 +2547,7 @@
     apply() {
       const P = this.P, s = this.set, bake = P.shadow === 'bake', was = this.isB; this.noP = !s.parts; this.isB = bake; this.gu.uLk.value = bake ? 1 : 0; this.env.uGr.value = P.bloom ? 0 : 1;
       this.sp.cap = Math.min(this.sp.a.length, P.parts); this.sh.cap = Math.min(this.sh.a.length, Math.round(P.parts * .7)); this.ff.geometry.setDrawRange(0, s.parts ? P.flies : 0);
-      this.sun.castShadow = !bake; this.setMat(P.mat === 'lambert' ? s.simple ? 2 : 1 : s.simple ? 1 : 0); document.body.classList.toggle('csspost', P.post === 'css');
+      this.sun.castShadow = !bake; this.setMat(P.mat === 'lambert' ? s.simple ? 2 : 1 : s.simple ? 1 : 0); document.body.classList.toggle('csspost', P.post === 'css'); document.body.classList.toggle('glass', !!s.glass);
       if (this.world && was !== bake) { this.lm(this.lmS); this.bakeGround(this.gb.o.geometry); } this.resize();
     },
     /* 0 Standard、1 Lambert、2 Lambert＋地面和水改成不算光的 Basic（地面的光影已經烘好了） */
@@ -2828,10 +2839,12 @@
 
   /* 戰報橫幅：重要的先播，被插隊的排隊 */
   const Ban = {
-    cur: null, q: [], t: 0,
+    cur: null, q: [], t: 0, seen: null,
+    /* 同一種戰報：這台裝置第一次看到給完整說明，之後只報標題、1.1 秒就收。開局、爆倉、引導與訓練場不縮 */
+    known(k) { const s = this.seen = this.seen || Maps.read('cdj-ban', null) || {}; if (s[k]) return true; s[k] = 1; Maps.write('cdj-ban', s); return false; },
     /* t = [標題, 副標]；en 英文小字、lore 氛圍短句（同一行，不多佔高度） */
-    show(t, c, o = {}) { const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, d: o.d || 2, en: o.en || '', lore: o.lore || '' }; if (this.cur && this.cur.pri > b.pri && this.t < 1.4) { this.q = this.q.slice(-1); this.q.push(b); return; } this.play(b); },
-    play(b) { this.cur = b; this.t = 0; const e = $('banner'); e.classList.remove('on', 'alarm'); void e.offsetWidth; $('bT').textContent = b.T; $('bS').textContent = b.S || ''; $('bE').textContent = b.en; $('bL').textContent = b.lore; $('bX').hidden = !b.en && !b.lore; e.style.setProperty('--bc', b.c); if (b.alarm) e.classList.add('alarm'); e.style.marginTop = ''; e.classList.add('on'); this.f = true; },
+    show(t, c, o = {}) { const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, d: o.d || 2, en: o.en || '', lore: o.lore || '' }; if (o.key && !drill && !b.alarm && b.pri < 4 && this.known(o.key)) Object.assign(b, { S: '', en: '', lore: '', d: Math.min(b.d, 1.1), brief: true }); if (this.cur && this.cur.pri > b.pri && this.t < 1.4) { this.q = this.q.slice(-1); this.q.push(b); return; } this.play(b); },
+    play(b) { this.cur = b; this.t = 0; const e = $('banner'); e.classList.remove('on', 'alarm'); void e.offsetWidth; $('bT').textContent = b.T; $('bS').textContent = b.S || ''; $('bE').textContent = b.en; $('bL').textContent = b.lore; $('bX').hidden = !b.en && !b.lore; e.style.setProperty('--bc', b.c); if (b.alarm) e.classList.add('alarm'); cls(e, 'brief', !!b.brief); e.style.marginTop = ''; e.classList.add('on'); this.f = true; },
     /* 手機：橫幅不蓋住負債卡、引導卡。直向往下挪到卡片下方，橫向空間不夠就讓被蓋到的那邊先淡出 */
     fit(e) {
       const L = $('ledger'), X = $('expose'), D = $('gd'); L.classList.remove('dim'); X.classList.remove('dim'); if (!document.body.classList.contains('touch')) return;
@@ -2866,38 +2879,28 @@
   }
   function sweepTags() { for (const k in tags) { const t = tags[k]; if (!t.live) { t.e.remove(); delete tags[k]; } else t.live = false; } }
 
-  const LEND = TX.hud.lend, HT = TX.hud, ET = TX.ev, TN = CD.TONE;
+  const HT = TX.hud, ET = TX.ev, TN = CD.TONE;
   const SHORT = TX.orig, TINT = { gun: '#8ad6ff', shield: '#ffd76a' };
   const RCS = ['#c4f560', '#ffcc62', '#c79aff', '#7cc8ff'], RIC = ['haste', 'hour', 'veil', 'eye'], RTX = TX.ev.runeD;
-  /* 我方每筆債：現在該做什麼 */
-  function repay(S, d) {
-    if (d.st === 'liq') return HT.my.liq;
-    const m = S.know[me][d.k], n = SHORT[d.k];
-    if (!m || m.st === 'gone') return HT.my.gone(n);
-    return HT.my[m.st === 'me' ? 'me' : m.st === 'foe' ? 'foe' : 'at'](n);
-  }
-  /* 對手每筆債：怎麼利用。第二個值 = 要不要閃紅 */
-  function tip(S, d) {
-    if (d.st === 'liq') return [HT.his.liq, false];
-    const m = S.know[me][d.k], n = SHORT[d.k];
-    if (!m || m.st === 'gone') return [HT.his.gone(n), false];
-    return m.st === 'me' ? [HT.his.me(n), true] : m.st === 'foe' ? [HT.his.foe, true] : [HT.his.at(GOODS[d.k]), true];
+  /* 每筆債現在的狀況，對應 text.js 的 my／his（引導與訓練場的完整句子）和 myS／hisS（對戰中的四字動詞） */
+  function owed(S, d, mine) {
+    if (d.st === 'liq') return 'liq'; const z = S.frz[mine ? 1 - me : me]; if (z && z.k === d.k) return 'iced';
+    const m = S.know[me][d.k]; return !m || m.st === 'gone' ? 'gone' : m.st;
   }
   function debtList(box, S, i, mine) {
-    const p = S.p[i], key = p.debts.map(d => d.k + d.st + (mine ? repay(S, d) : tip(S, d)[0])).join('~') + '#';
+    const p = S.p[i], key = p.debts.map(d => d.k + owed(S, d, mine)).join('~') + '#';
     if (memo.get(box) !== key) {
       memo.set(box, key); const el = $(box); el.textContent = ''; cls(el.parentNode, 'none', !p.debts.length); if (!mine) cls($('hud'), 'foe-debt', p.debts.length > 0);
-      if (!p.debts.length) { const n = document.createElement('p'); n.className = 'nil'; n.textContent = mine ? HT.nilMe : HT.nilOp; el.appendChild(n); }
       for (const d of p.debts) {
-        const e = document.createElement('div'), g = mine ? [repay(S, d), d.st === 'liq'] : tip(S, d); e.className = 'debt';
-        e.innerHTML = '<div class="r"><b></b><span class="t"></span></div><p class="lend"></p><p class="do"></p><div class="bar"><i></i></div>';
+        const e = document.createElement('div'), w = owed(S, d, mine), n = SHORT[d.k]; e.className = 'debt ' + d.k;
+        e.innerHTML = '<div class="r"><b></b><span class="t"></span></div><div class="bar"><i></i></div><p class="do"></p>';
         e.querySelector('b').textContent = NAME[d.k] + (d.st === 'liq' ? HT.liqTag : '');
-        e.querySelector('.lend').textContent = LEND[d.k]; const a = e.querySelector('.do'); a.textContent = g[0]; if (g[1]) a.classList.add('hot'); el.appendChild(e);
+        const a = e.querySelector('.do'); a.textContent = drill ? HT[mine ? 'my' : 'his'][w](n) : HT[mine ? 'myS' : 'hisS'][w]; if (mine ? w === 'liq' : w === 'at' || w === 'foe' || w === 'me') a.classList.add('hot'); el.appendChild(e);
       }
     }
     p.debts.forEach((d, n) => {
-      const e = $(box).children[n], t = e && e.querySelector('.t'); if (!t) return; const s = Math.max(0, d.t).toFixed(1); if (t.textContent !== s) t.textContent = s;
-      e.querySelector('.bar i').style.transform = 'scaleX(' + clamp(d.t / d.max, 0, 1).toFixed(3) + ')'; cls(e, 'low', d.t < 4); cls(e, 'liq', d.st === 'liq');
+      const e = $(box).children[n], t = e && e.querySelector('.t'); if (!t) return; const s = Math.max(0, d.t).toFixed(1) + 's'; if (t.textContent !== s) t.textContent = s;
+      e.querySelector('.bar i').style.transform = 'scaleX(' + clamp(d.t / d.max, 0, 1).toFixed(3) + ')'; cls(e, 'low', d.t <= CD.DUE_HOT); cls(e, 'liq', d.st === 'liq');
     });
   }
   const gunName = p => p.stun > 0 ? HT.gun.stun(p.stun.toFixed(1)) : p.carry && (p.i === me || View.pl[p.i].seen) ? HT.gun.carry(SHORT[p.carry]) : p.ammo ? (p.gunLoan ? HT.gun.loan : HT.gun.bow)(p.ammo) : p.fr && p.i === me ? HT.gun.frag(p.fr, CD.FRN) : HT.gun.bolt;
@@ -2951,7 +2954,7 @@
     { const a = Id.me || TX.you, b = foe(); put('nmMe', a); put('nmOp', b); cls($('nmMe'), 'ln', Id.long(a)); cls($('nmOp'), 'ln', Id.long(b)); } { const w = q => { const h = CD.HEROES[q.hero].s; return innerWidth > 360 ? h + '・' + gunName(q) : q.ammo > 0 ? gunName(q) : h; }; put('wpMe', w(p)); put('wpOp', w(o)); }
     pips('hpMe', p.hp); pips('hpOp', o.hp); pips('shMe', p.sh); pips('shOp', o.sh); cls($('shMe'), 'loan', p.shLoan); cls($('shOp'), 'loan', o.shLoan);
     pips('scMe', S.score[me]); pips('scOp', S.score[1 - me]); if (guide) { put('rndN', TX.gd.name); put('rndS', ''); } else if (S.st) { const t = S.st; put('rndN', t.shot ? Math.min(100, Math.round(t.hit / t.shot * 100)) + '%' : HT.train); put('rndS', t.shot ? HT.hits(t.hit, t.shot, t.run) : HT.noShot); } else { put('rndN', S.score[me] + ' : ' + S.score[1 - me]); put('rndS', HT.round(S.round)); }
-    debtList('ldB', S, me, true); debtList('exB', S, 1 - me, false); put('ldN', HT.debts(p.debts.length)); put('exN', HT.debts(o.debts.length));
+    debtList('ldB', S, me, true); debtList('exB', S, 1 - me, false);
     actions(S, p);
     const c = $('count');
     if (S.phase === 'ready') { c.hidden = false; const n = String(Math.min(3, Math.ceil(S.pt / .7) || 1)); if (memo.get('cnt') !== n + S.round) { memo.set('cnt', n + S.round); c.innerHTML = n + '<small>' + HT.round(S.round) + '</small>' + (S.round === 1 && !drill ? '<em>' + TX.lore.start + '</em>' : ''); Snd.tick(); } } else if (!c.hidden) c.hidden = true;
@@ -2962,7 +2965,7 @@
     // 自己的債剩 4 秒內：紅框＋心跳加速
     let low = 9, dl = null; for (const d of p.debts) if (d.t < low) { low = d.t; dl = d; } cls($('edge'), 'liq', !!dl && dl.st === 'liq');
     const hot = S.phase === 'play' && p.alive && low < 4; if (hot !== In.hot) { In.hot = hot; $('edge').style.display = hot ? 'block' : 'none'; } if (hot) $('edge').style.opacity = ((.25 + .5 * (1 - low / 4)) * (.7 + .3 * Math.sin(performance.now() / 90))).toFixed(2);
-    if (hot && dl.st === 'open' && low > 2 && In.due !== S.round && !drill) { In.due = S.round; Ban.show([TX.lore.due, ET.due[dl.k](Math.ceil(low), CD.LATE)], TN.warn, { d: 1.8 }); }
+    if (hot && dl.st === 'open' && low > 2 && In.due !== S.round && !drill) { In.due = S.round; Ban.show([TX.lore.due, ET.due[dl.k](Math.ceil(low), CD.LATE)], TN.warn, { d: 1.8, key: 'due' }); }
     In.bt = (In.bt || 0) - dt; if (hot && In.bt <= 0) { const k = 1 - low / 4; Snd.beat(k); In.bt = .78 - .52 * k; }
     const id = idx(S.M, p.cell); if (In.lastCell !== id) { if (S.phase === 'play' && p.alive) Snd.step(); In.lastCell = id; }
   }
@@ -3038,7 +3041,7 @@
   function dashFx(q) { Snd.dash(); buzz(12); View.jet(q.pos.x, q.pos.y - .3, q.pos.z, Math.atan2(-q.dz, -q.dx), 0xb8f0a0, 16, 5, 1.2, .3, .4); View.wave(q.pos.x, q.pos.z, 0x2a5a70, 9); }
   function onEvent(e) {
     const S = G(); if (!S) return;
-    const quiet = mode === 'menu', fx = !document.hidden, X = quiet ? MUTE : Snd, B = (...a) => { if (!quiet) Ban.show(...a); };
+    const quiet = mode === 'menu', fx = !document.hidden, X = quiet ? MUTE : Snd, B = (t, c, o) => { if (!quiet) Ban.show(t, c, Object.assign({ key: /^(go|omen|open|round)$/.test(e.e) ? '' : e.e + (e.k === undefined ? '' : e.k) + (e.p === me ? '+' : '') }, o)); };
     const mine = e.p === me, P = e.p !== undefined && S.p[e.p] ? S.p[e.p].pos : null, seen = quiet || mine || (P && (seesFoe(S, me) || !S.p[me].alive)), c = e.c;
     const A = TN.good, R = TN.bad, Y = TN.info, Q = TN.jam, E = TX.en, RU = (k, q, c, r0, r1, L, sp, op) => View.rune(k, q.x, gy(q.x, q.z), q.z, c, r0, r1, L, sp, op);
     if (drill) guide ? Tut.on(e) : Coach.on(e);
@@ -3372,6 +3375,7 @@
     const typing = e => e.target && /INPUT|TEXTAREA/.test(e.target.tagName);
     addEventListener('keydown', e => {
       if (typing(e)) { if (e.key === 'Enter' && e.target.id === 'inCode') $('bGo').click(); return; }
+      if (e.code === 'Escape' && !e.repeat && Ov.id) return Ov.close();
       if (e.code === 'Escape' && !e.repeat && mode !== 'menu' && mode !== 'edit') { if (Lay.on) return Lay.close(false); if (!$('vPause').hidden && !$('menu').hidden) view(null); else if (playing()) pause(); return; }
       if (!$('vMech').hidden && !$('menu').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); if (e.code === 'ArrowLeft' || Mech.i < Mech.L.length - 1) Mech.go(e.code === 'ArrowLeft' ? -1 : 1); return; }
       if (!playing() || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3642,7 +3646,13 @@
   const VIEWS = ['vMain', 'vHost', 'vJoin', 'vEnd', 'vPause', 'vFatal', 'vTurn', 'vFull', 'vAsk', 'vTut', 'vMech'];
   /* 展示台：主選單放自己選的英雄，結算放贏的那位；其他畫面與對戰中一律關掉 */
   function stage(id) { const Q = CD.Stage; if (!Q) return; if (id === 'vMain') Q.show($('stMain'), Opt.hero); else if (id === 'vEnd' && G()) Q.show($('stWin'), G().p[G().winner].hero, true); else Q.free(); }
-  function view(id) { for (const v of VIEWS) $(v).hidden = v !== id; $('menu').hidden = !id; if (id && Lay.on) Lay.close(true, true); if (id) { $('menu').scrollTop = 0; $(id).querySelectorAll('.seg.hc').forEach(s => { const b = s.children[Opt.hero]; if (b) slide(s, b); }); } In.f = false; if (id && In.shot) { In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = ''; } if (setMove(0, 0) && G()) order(inCmd()); stage(id); }
+  /* 蓋在選單上的彈窗：設定、契約法則。底下那張卡片留著，關掉就回到原處；切換畫面時自動收掉 */
+  const Ov = {
+    id: '', under: null,
+    open(id) { this.close(); this.id = id; this.under = VIEWS.map($).find(e => !e.hidden) || null; if (this.under) this.under.inert = true; const e = $(id); e.hidden = false; e.firstElementChild.scrollTop = e.scrollTop = 0; },
+    close() { if (!this.id) return; $(this.id).hidden = true; if (this.under) this.under.inert = false; this.id = ''; this.under = null; }
+  };
+  function view(id) { Ov.close(); for (const v of VIEWS) $(v).hidden = v !== id; $('menu').hidden = !id; if (id && Lay.on) Lay.close(true, true); if (id) { $('menu').scrollTop = 0; $(id).querySelectorAll('.seg.hc').forEach(s => { const b = s.children[Opt.hero]; if (b) slide(s, b); }); } In.f = false; if (id && In.shot) { In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = ''; } if (setMove(0, 0) && G()) order(inCmd()); stage(id); }
   function status(id, k, m) { const el = $(id); el.hidden = false; el.className = 'st ' + (k === 'bad' || k === 'warn' ? 'bad' : k === 'ok' ? 'ok' : ''); el.textContent = m; }
 
   const Opt = { touch: 'auto', seen: false, ori: 'land', gfx: 'auto' };
@@ -3678,18 +3688,20 @@
   function drawHeroes() { const A = View.portraits(CD.HEROES.length); document.querySelectorAll('.seg.hc').forEach(s => [...s.children].forEach((b, i) => b.querySelector('canvas').getContext('2d').drawImage(A[i], 0, 0))); }
   function syncPicks() {
     document.querySelectorAll('.seg[data-pick]').forEach(s => { const k = s.dataset.pick; [...s.children].forEach((b, i) => { const on = i === Opt[k]; cls(b, 'sel', on); b.setAttribute('aria-pressed', on); if (on && s.classList.contains('hc')) slide(s, b); }); });
-    document.querySelectorAll('[data-desc=hero]').forEach(e => { const H = CD.HEROES[Opt.hero]; e.innerHTML = '<strong>' + H.n + '</strong>' + H.k.map(k => { const s = CD.SK[k]; return '<span>' + CD.icon(k) + '<b>' + s.n + '</b>' + s.d + '<i>' + s.cd + TX.sec + '</i></span>'; }).join('') + (H.w ? '<q>' + H.w + '</q>' : '') + (e.dataset.next !== undefined ? '<em>' + TX.menu.next + '</em>' : ''); });
+    document.querySelectorAll('[data-desc=hero]').forEach(e => { const H = CD.HEROES[Opt.hero]; e.innerHTML = '<strong>' + H.n + '</strong><div class="sks">' + H.k.map(k => { const s = CD.SK[k]; return '<span><b>' + CD.icon(k) + s.n + '</b><i>' + s.cd + TX.sec + '</i><small>' + s.d + '</small></span>'; }).join('') + '</div>' + (H.w ? '<q>' + H.w + '</q>' : '') + (e.dataset.next !== undefined ? '<em>' + TX.menu.next + '</em>' : ''); });
     if (!$('vMain').hidden && !$('menu').hidden) stage('vMain');
   }
   function bindPicks() {
     document.querySelectorAll('.seg[data-pick]').forEach(s => { const k = s.dataset.pick; PICKS[k].forEach((n, i) => { const b = document.createElement('button'); b.className = 'tb'; if (k === 'hero' && !s.classList.contains('hc')) b.textContent = CD.HEROES[i].s; else b.innerHTML = n; b.addEventListener('click', () => { Opt[k] = i; Maps.write('cdj-' + k, i); syncPicks(); if (k === 'hero') sendHero(); }); s.appendChild(b); }); }); syncPicks();
   }
+  /* 設定的一列：「名稱：現在的值」拆成左右兩邊 */
+  const row = (b, s) => { const [a, v] = s.split('：'); b.innerHTML = '<span>' + a + '<i>：</i></span><b>' + v + '</b>'; };
   function syncOpts() {
-    document.querySelectorAll('[data-opt=ori]').forEach(b => { b.textContent = NT.ori(Opt.ori === 'land' ? NT.land : NT.port); b.hidden = !mq('(pointer:coarse)'); }); document.querySelectorAll('[data-opt=keys]').forEach(b => { b.hidden = !document.body.classList.contains('touch'); });
+    document.querySelectorAll('[data-opt=ori]').forEach(b => { row(b, NT.ori(Opt.ori === 'land' ? NT.land : NT.port)); b.hidden = !mq('(pointer:coarse)'); }); document.querySelectorAll('[data-opt=keys]').forEach(b => { b.hidden = !document.body.classList.contains('touch'); });
     const t = NT[Opt.touch];
-    document.querySelectorAll('[data-opt=touch]').forEach(b => { b.textContent = NT.touch(t); });
-    document.querySelectorAll('[data-opt=gfx]').forEach(b => { b.textContent = NT.gfx(GFX[Opt.gfx]); });
-    document.querySelectorAll('[data-opt=mute]').forEach(b => { b.textContent = NT.mute(Snd.mute ? NT.off : NT.on); }); $('sM').innerHTML = CD.icon(Snd.mute ? 'soff' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? NT.sndOn : NT.sndOff);
+    document.querySelectorAll('[data-opt=touch]').forEach(b => { row(b, NT.touch(t)); });
+    document.querySelectorAll('[data-opt=gfx]').forEach(b => { row(b, NT.gfx(GFX[Opt.gfx])); });
+    document.querySelectorAll('[data-opt=mute]').forEach(b => { row(b, NT.mute(Snd.mute ? NT.off : NT.on)); }); $('sM').innerHTML = CD.icon(Snd.mute ? 'soff' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? NT.sndOn : NT.sndOff);
   }
   function reset() {
     memo.clear(); Ban.clear(); for (const k in K) K[k] = false; Object.assign(In, { x: 0, z: 0, f: false, sel: false, arc: null, aim: null, path: null, cut: null, lock: false, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, adv: false, due: 0, dash: null, chg: 0, hold: false, lead: null, far: 0, skd: null, skA: null, hist: [], ht: 0, back: null, look: { x: 0, z: 0 } }); $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';
@@ -3872,6 +3884,8 @@
     tap('bHostRetry', () => Net.host()); tap('bCopy', () => copyText($('outCode').textContent).then(ok => flash('bCopy', ok, NT.copied, NT.copy)));
     const link = () => location.origin + location.pathname + '?room=' + $('outCode').textContent; $('bLink').hidden = !/^http/.test(location.protocol) || root.top !== root; // 本機檔案或嵌在別的頁面裡時，連結沒有意義
     tap('bLink', () => { const go = () => copyText(link()).then(ok => flash('bLink', ok, NT.copiedL, NT.link)); if (navigator.share && mq('(pointer:coarse)')) navigator.share({ title: NT.share, url: link() }).catch(e => { if (e.name !== 'AbortError') go(); }); else go(); });
+    tap('bOpts', () => Ov.open('vOpts')); tap('pOpts', () => Ov.open('vOpts')); tap('bHow', () => Ov.open('vHow')); for (const id of ['oX', 'hX']) tap(id, () => Ov.close()); for (const id of ['vOpts', 'vHow']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) Ov.close(); });
+    document.querySelectorAll('[data-desc=hero]').forEach(e => e.addEventListener('click', v => { if (v.target.closest('q')) cls(e, 'open', !e.classList.contains('open')); })); // 台詞平常一行，點一下看全文
     tap('bAgain', () => { if (mode !== 'solo') { $('bAgain').disabled = true; status('stEnd', '', NT.waitAgain); } if (mode === 'client') Net.send({ t: 'again' }); else wantAgain(0); });
     document.querySelectorAll('[data-back]').forEach(b => tap(b, () => toMenu())); for (const id of ['pEd', 'eEd']) tap(id, () => edit(map));
     tap('sX', pause); tap('pGo', () => view(null)); tap('pRe', () => { if (mode === 'client') { Net.send({ t: 'ask' }); view(null); toast(NT.asked); } else restart(); });
@@ -3885,7 +3899,7 @@
     if (ios && !Full.app() && !Maps.read('cdj-full', 0)) setTimeout(() => { if (mode === 'menu' && !$('vMain').hidden) view('vFull'); }, 0); // 第一次用 iPhone 開：先教怎麼去掉網址列
     document.querySelectorAll('[data-opt=full]').forEach(b => { b.hidden = Full.app() || !(Full.req || ios); tap(b, () => { if (!Full.req) { from = $('vMain').hidden ? 'vPause' : 'vMain'; view('vFull'); } else if (Full.on) Full.out(); else Full.go().catch(() => { b.textContent = NT.noFull; }); }); });
     document.querySelectorAll('[data-opt=keys]').forEach(b => tap(b, () => { if (mode === 'menu') { goLand(); train(); Lay.open(false); } else Lay.open(true); })); Lay.bind();
-    const nm = $('inName'), cut = () => { if (Array.from(nm.value).length > 8) nm.value = Id.clean(nm.value); Id.me = Id.clean(nm.value); Maps.write('cdj-name', Id.me); }; nm.value = Id.me = Id.clean(Maps.read('cdj-name', ''));
+    const nm = $('inName'), cut = () => { if (Array.from(nm.value).length > 8) nm.value = Id.clean(nm.value); Id.me = Id.clean(nm.value); Maps.write('cdj-name', Id.me); tagId(); }, tagId = () => { $('idTag').textContent = Id.me || TX.ui.idSet; }; nm.value = Id.me = Id.clean(Maps.read('cdj-name', '')); tagId();
     nm.addEventListener('input', e => { if (!e.isComposing) cut(); }); nm.addEventListener('compositionend', cut); nm.addEventListener('blur', () => { cut(); nm.value = Id.me; }); nm.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) nm.blur(); }); // 注音選字中不截斷，選完才算字數
     addEventListener('pagehide', () => Net.close()); document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && mode === 'solo' && playing()) pause(); });
   }
