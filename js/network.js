@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   const CD = root.CD = root.CD || {};
-  const PROTO = 16, PREFIX = 'causality-jungle-pvp-v16-';
+  const PROTO = 17, PREFIX = 'causality-jungle-pvp-v17-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',

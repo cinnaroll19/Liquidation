@@ -26,11 +26,10 @@
       this.hist = []; this.fool = null; this.fk = false; this.vis = false; this.seeT = 0; this.last = null; this.scan = {};
       this.owe = { space: 0, gun: 0, shield: 0 }; this.roll = {}; this.said = {};
       this.shotT = rand(.1, .4); this.holdT = 0; this.tacT = 0; this.spot = null; this.ambushT = 0;
-      this.borrowT = rand(1.2, 5); this.spaceT = rand(4, 9);
+      this.borrowT = CD.OPEN + rand(.2, .9); // 真貨出現後，留一點反應時間 this.spaceT = rand(4, 9);
       this.perch = Math.random() < .45 ? rand(5, 11) : 0;     // 開局想先佔高地，最多待到第幾秒
       // 開局打算：搶真槍 / 搶護盾 / 先偷藏真槍再借 / 直接借
       this.plan = r < .3 ? 'gun' : r < .5 ? 'shield' : r < .74 ? 'stash' : 'loan';
-      this.lift = Math.random() < .5;                         // 開局封印期先到神壇時：扛起來等解封，還是直接預支再摸真貨平帳
       this.stashed = false; this.hide = null; this.nest = null; this.greed = Math.random() < .65 ? rand(1.5, 5) : 0; // 願意花幾秒去搶符文
     }
 
@@ -152,7 +151,6 @@
           if (this.hide && !CD.same(this.hide, me.cell)) { this.goal = this.hide; return; }
           this.stashed = true; this.act('grab'); this.borrowT = 0; this.hide = null; return;
         }
-        if (CD.sealed(S)) { this.plan = 'gun'; if (this.vis && this.los(S, me, op)) { this.act('grab'); this.lift = false; return; } this.mode = 'hold'; return; } // 封印期：抱著等解封，被看到才放下
         if (me.ammo ? me.carry === 'gun' : me.sh && me.carry === 'shield') this.act('grab'); else this.act('use'); return; // 扛在背上也能直接裝備
       }
 
@@ -201,7 +199,7 @@
 
       // ⑥ 搶真貨：裝備，或先扛去樹林藏好
       const want = this.plan === 'shield' ? ['shield', 'gun'] : ['gun', 'shield'];
-      if (!((this.plan === 'loan' && S.time < 5) || (this.perch > S.time && this.plan !== 'stash'))) for (const k of want) {
+      if (!((this.plan === 'loan' && S.time < CD.OPEN + 2.5) || (this.perch > S.time && this.plan !== 'stash'))) for (const k of want) {
         const m = know[k], q = S.items[k], home = S.M.items[k];
         if (!q.on && home && q.re > 0 && q.re < 5 && !(k === 'gun' ? me.ammo : me.sh)) { // 快重鑄好了：先到神壇旁邊卡位
           const n = this.cost(S, me, home); if (n < q.re + 1.5 && n > q.re - 1.2 && !this.vis) { this.mode = 'grab'; this.goal = home; return; }
@@ -212,9 +210,7 @@
         const stash = k === 'gun' && this.plan === 'stash' && !this.vis;
         this.mode = 'grab'; this.goal = m;
         if (stash) this.tryGrab(S, 'lift', k);
-        else if (CD.sealed(S)) { // 還不能裝備：到了神壇邊就扛走，或預支後馬上摸真貨平帳
-          if (n < .4) { if (this.lift && !this.vis) this.tryGrab(S, 'lift', k); else if (!CD.borrowBlock(S, this.i, k)) this.sim.borrow(this.i, k); }
-        } else this.tryUse(S, 'take', k);
+        else this.tryUse(S, 'take', k);
         return;
       }
 
@@ -390,7 +386,7 @@
     /* 時光倒流：2 秒內剛失血才補得回來 */
     rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 2 ? .35 : .08]; }
     /* 律師：債快到期或被做空就暫緩；自己欠債、或對手看起來要借時叫他閉嘴 */
-    stay(S, me) { const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
+    stay(S, me) { if (!me.debts.length) return me.hp < CD.MAXHP ? [me.hp <= 3 ? .5 : .2] : null; const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
     mute(S, me, op, d) { if (!this.vis || this.fk || op.mute > 0 || d > CD.HUSHR) return; return me.debts.some(q => q.k !== 'space') ? [.35] : CD.GOODS2.some(k => S.items[k].on && Math.hypot(S.items[k].x - op.pos.x, S.items[k].z - op.pos.z) < 5) ? [.12] : [.04]; }
     /* 建築工人：受傷、還在冷卻或趕著還債時立牆擋一下；要上高一階又繞遠路時搭鷹架 */
     wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 2 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 2 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
