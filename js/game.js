@@ -40,38 +40,38 @@
   const SK = {
     dash: { cd: 7.5 },
     smoke: { cd: 14, r: 7 },
-    trap: { cd: 10 },
-    hook: { cd: 11, r: 8 },
+    trap: { cd: 9 },
+    hook: { cd: 9, r: 8 },
     surge: { cd: 11 },
     rewind: { cd: 25 },
     stay: { cd: 23 },
     mute: { cd: 22 },
     wall: { cd: 12 },
     scaf: { cd: 16 },
-    decoy: { cd: 14 },
+    decoy: { cd: 16 },
     swap: { cd: 15, r: 8 },
-    surf: { cd: 11 },
-    breach: { cd: 12 },
-    suture: { cd: 10.5 },
+    surf: { cd: 8 },
+    breach: { cd: 10 },
+    suture: { cd: 9 },
     numb: { cd: 7.5 },
-    audit: { cd: 11 },
+    audit: { cd: 13 },
     freeze: { cd: 20 },
-    ontime: { cd: 14 },
-    parcel: { cd: 6.8, r: 4 },
+    ontime: { cd: 12 },
+    parcel: { cd: 5.5, r: 4 },
     blur: { cd: 14 },
     zoom: { cd: 12 },
     trip: { cd: 13 },
     fuse: { cd: 16 },
-    parry: { cd: 9 },
+    parry: { cd: 10 },
     oil: { cd: 13, r: 5 }
   };
   const HEROES = [{ k: ['dash', 'smoke'] }, { k: ['trap', 'hook'] }, { k: ['surge', 'rewind'] }, { k: ['stay', 'mute'] }, { k: ['wall', 'scaf'] }, { k: ['decoy', 'swap'] }, { k: ['surf', 'breach'] }, { k: ['suture', 'numb'] }, { k: ['audit', 'freeze'] }, { k: ['ontime', 'parcel'] }, { k: ['blur', 'zoom'] }, { k: ['trip', 'fuse'] }, { k: ['parry', 'oil'] }];
   for (const k in SK) Object.assign(SK[k], TX.sk[k]); HEROES.forEach((h, i) => Object.assign(h, TX.hero[i])); // 名稱、說明、台詞都在 text.js
-  const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, SCAFT = 8, FAKET = 4;
-  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 1.9, SEW = 1, SEWH = 1, SUREV = 1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = .85, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
+  const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, SCAFT = 8, FAKET = 3;
+  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 2.2, SEW = .7, SUREV = 1.1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = 1, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
   const TIMERS = ['drow', 'cast', 'dose', 'audit', 'sure', 'blur', 'zoom', 'par', 'shv']; // 後七位英雄的計時：昏沉、縫合中、麻醉彈上膛、盤點、如期、失焦、景深、奉還、被推開
-  const SMOKE_R = 2.4, SMOKE_T = 6, HOOKV = 21, HOOK_R = .55, BACK = 3;
-  const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .6, TRAPR = .9, SURGE = 5, SURGEV = 1.1;
+  const SMOKE_R = 2.4, SMOKE_T = 6, HOOKV = 21, HOOK_R = .65, BACK = 3;
+  const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .4, TRAPR = 1.2, SURGE = 5, SURGEV = 1.1;
 
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -652,7 +652,7 @@
     suture(S, p) { if (p.hp >= MAXHP) { this.toast(p, TX.no.fullHp); return false; } if (p.air) return false; p.cast = SEW; p.vx = p.vz = p.dash = 0; this.emit('suture', { p: p.i }); },
     numb(S, p) { p.dose = DOSE; this.emit('numb', { p: p.i }); },
     /* 會計師 */
-    audit(S, p) { p.audit = AUDIT; this.emit('audit', { p: p.i }); },
+    audit(S, p) { p.audit = AUDIT; const n = p.hp < MAXHP ? 1 : 0; p.hp += n; /* 盤點時順手回復 1 血 */ this.emit('audit', { p: p.i, n }); },
     freeze(S, p) {
       const k = freezeTarget(S, p.i); if (!k) { this.toast(p, TX.no.noFreeze); return false; } S.frz[p.i] = { k, t: FRZ }; this.emit('freeze', { p: p.i, k });
     },
@@ -1183,7 +1183,7 @@
       if (hit && o.alive && o.hp <= 0) this.kill(o, hv ? 'heavy' : dmg > 1 ? 'sniper' : 'pistol', false);
     }
     /* 縫合：站定 1 秒補 1 點；中途被打就斷掉 */
-    sewing(p, dt) { if (!(p.cast > 0)) return; if (p.stun > 0) return this.rip(p); p.cast = Math.max(0, p.cast - dt); if (!p.cast) { p.hp = Math.min(MAXHP, p.hp + SEWH); this.emit('sewn', { p: p.i }); } }
+    sewing(p, dt) { if (!(p.cast > 0)) return; if (p.stun > 0) return this.rip(p); p.cast = Math.max(0, p.cast - dt); if (!p.cast) { p.hp = Math.min(MAXHP, p.hp + 1); this.emit('sewn', { p: p.i }); } }
     rip(o) { if (o.cast > 0) { o.cast = 0; o.cds[0] *= .5; /* 被打斷：冷卻退一半 */ this.emit('ripped', { p: o.i }); } }
     /* 奉還：只擋正面（左右各 80 度） */
     parried(o, g) { return o.par > 0 && o.alive && -Math.cos(g - o.ang) > .17; }
@@ -1889,7 +1889,7 @@
       // 技能道具：每人各一條絆索。事先建好，用的時候只改位置和顯示
       this.tr = [0, 1].map(() => {
         const t = new THREE.Group(), m = this.heroMat({ transparent: true }), b = this.mesh(this.geo('trapG', p => { for (let i = 0; i < 3; i++) { const a = i * 2.094, A = [Math.cos(a) * .44, .16, Math.sin(a) * .44], B = [Math.cos(a + 2.094) * .44, .16, Math.sin(a + 2.094) * .44]; p.link([A[0] * 1.06, -.02, A[2] * 1.06], [A[0], .24, A[2]], .035, 0x8a6a44, 0, 'bark'); p.link(A, B, .014, 0xe8d8a8, .5); } }), m, t);
-        const r = this.flat('rune', 0xffffff, .5, 1.25); t.add(r); this.sc.add(t); t.visible = false; return { t, m, b, r, a: 0 };
+        const r = this.flat('rune', 0xffffff, .42, 2.3); t.add(r); this.sc.add(t); t.visible = false; return { t, m, b, r, a: 0 };
       });
       // 煙幕：一團團不透光的煙；鎖鏈：一串鐵環
       const puff = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.55, 'rgba(255,255,255,.85)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return c; })());
@@ -2276,9 +2276,9 @@
       return this.plane(r, LH);
     },
     /* 螢幕座標 → 對手／地面 */
-    aim(px, py, S, me) {
+    aim(px, py, S, me, wide) {
       const r = this.setRay(px, py), e = S.p[1 - me], q = this.pl[1 - me].pos;
-      if (e.alive && this.pl[1 - me].seen) { this.v.set(q.x, q.y + .05, q.z); this.v2.set(q.x, q.y + 1.2, q.z); if (r.distanceSqToSegment(this.v, this.v2) < (this.touch ? .35 : .16)) return { x: q.x, y: q.y, z: q.z, lock: true }; }
+      if (e.alive && this.pl[1 - me].seen) { this.v.set(q.x, q.y + .05, q.z); this.v2.set(q.x, q.y + 1.2, q.z); if (r.distanceSqToSegment(this.v, this.v2) < (this.touch ? .35 : wide ? .32 : .16)) return { x: q.x, y: q.y, z: q.z, lock: true }; }
       { const f = this.fk[1 - me]; if (f.on && f.seen) { this.v.set(f.pos.x, f.pos.y + .05, f.pos.z); this.v2.set(f.pos.x, f.pos.y + 1.2, f.pos.z); if (r.distanceSqToSegment(this.v, this.v2) < (this.touch ? .35 : .16)) return { x: f.pos.x, y: f.pos.y, z: f.pos.z, lock: true, fk: true }; } }
       if (S.tg) for (const t of S.tg) if (!t.t) { this.v.set(t.x, t.y + .05, t.z); this.v2.set(t.x, t.y + 1.35, t.z); if (r.distanceSqToSegment(this.v, this.v2) < .22) return { x: t.x, y: t.y, z: t.z, lock: true }; } // 訓練場的靶子也能直接點
       return this.ground(r);
@@ -2733,7 +2733,7 @@
   const who = i => i === me ? TX.you : ai();
   const K = {};
   const In = { x: 0, z: 0, ang: 0, pit: 0, f: false, px: 0, py: 0, has: false, mouse: true, sel: false, aim: null, arc: null, tx: 0, tz: 0, ty: 0, lock: false, look: { x: 0, z: 0 },
-    path: null, pathC: 0xffffff, pt: 0, use: null, useC: 0, chop: null, grab: null, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, f0: 0, chg: 0, hold: false, lead: null, far: 0 };
+    path: null, pathC: 0xffffff, pt: 0, use: null, useC: 0, chop: null, grab: null, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, f0: 0, chg: 0, hold: false, lead: null, far: 0, mt: [], flick: false, steady: false, ez: 0 };
 
   function order(c) {
     if (mode !== 'client') { if (sim) sim.cmd(me, c); return; }
@@ -3166,7 +3166,7 @@
       case 'ripped': if (seen || mine) { X.rip(); if (fx) View.spark(P.x, P.y + .7, P.z, 0xff6a7a, 16, 3); } if (!quiet) toast(mine ? ET.rippedMe : ET.ripped, 1.4); break;
       case 'numb': if (mine || seen) X.needle(); if (mine && !quiet) toast(ET.numb, 1.3); break;
       case 'numbed': { const q = S.p[1 - e.p].pos; X.sleepy(); if (fx && (mine || e.p !== me)) { View.ring(q.x, q.y, q.z, 0xb0a0ff, 1.4, .5, .9); View.spark(q.x, q.y + .8, q.z, 0xc8b8ff, 22, 2.2); } if (mine) B(ET.numbMe, A, { d: 1.4 }); else { B(ET.numbed, R, { d: 1.4 }); buzz(50); } break; }
-      case 'audit': if (mine || seen) X.ledger(); if (mine) { if (fx) View.wave(P.x, P.z, 0x8a7a30, 14); if (!quiet) toast(ET.auditMe, 1.6); } else if (!quiet) B(ET.audit, R, { d: 1.4 }); break;
+      case 'audit': if (mine || seen) X.ledger(); if (e.n && fx && (mine || seen)) { View.ring(P.x, P.y - .1, P.z, 0x7ee05a, 1.5, .45, .9); View.spark(P.x, P.y + .5, P.z, 0x9aff7a, 18, 2.4); } if (mine) { if (fx) View.wave(P.x, P.z, 0x8a7a30, 14); if (!quiet) toast(ET.auditMe, 1.6); } else if (!quiet) B(ET.audit, R, { d: 1.4 }); break;
       case 'freeze': { const q = S.items[e.k], kn = S.know[me][e.k]; X.ice(); if (fx && (mine || (kn && kn.st === 'at'))) { View.shard(q.x, gy(q.x, q.z) + .7, q.z, 0xbfeaff, 26, 2.6, .6); View.ring(q.x, gy(q.x, q.z), q.z, 0x9adcff, 1.6, .5, .9); } if (mine) B(ET.freezeMe(SHORT[e.k]), A, { d: 1.5 }); else { B((openDebt(S.p[me], e.k) ? ET.freezeOwe : ET.freeze)(SHORT[e.k]), R, { pri: 1, d: 1.7 }); buzz(40); } break; }
       case 'thaw': { const q = S.items[e.k], kn = S.know[me][e.k]; if (fx && q.on && kn && kn.st === 'at') { X.guard(); View.shard(q.x, gy(q.x, q.z) + .6, q.z, 0xbfeaff, 16, 2.4, .4); } break; }
       case 'ontime': if (mine || seen) { X.surge(); if (fx) View.ring(P.x, P.y - .1, P.z, 0xffc040, 1.4, .4, .9); } break;
@@ -3274,8 +3274,12 @@
   function tapFire() { In.lock = false; updAim(1); In.lock = false; const w = In.far > LOCK ? Math.min(.18, .04 + (In.far - LOCK) * .035) : 0; fire(In.ang + (Math.random() * 2 - 1) * w); }
   /* 按滿後原地放開：重擊朝對手「現在」的位置打，不帶提前量；想打中會動的人就要甩 */
   function holdFire() { updAim(0); const p = G().p[me], q = In.at, w = In.far > LOCK ? Math.min(.18, .04 + (In.far - LOCK) * .035) : 0; fire((q ? Math.atan2(q.z - p.pos.z, q.x - p.pos.x) : In.ang) + (Math.random() * 2 - 1) * w, In.pit, true); }
+  /* 甩的瞬間：畫面還沒來得及更新「看不看得見」，先用新的方向照同一套規則判斷一次 */
+  function peek(S, p) {
+    const v = View.pl[1 - me], w = p.ang; if (v.seen || !S.p[1 - me].alive) return; if (In.mouse) aimAt(In.px, In.py, S); p.ang = In.mouse ? In.ang : stickDir(In.shot.dx, In.shot.dy); if (CD.seesFoe(S, me)) v.seen = true; p.ang = w;
+  }
   function updAim(dt) {
-    const S = G(); if (!S) return; const p = S.p[me]; let o = S.p[1 - me], see = o.alive && View.pl[1 - me].seen, q = View.pl[1 - me].pos; const sn = p.ammo > 0;
+    const S = G(); if (!S) return; const p = S.p[me]; if (In.flick) peek(S, p); let o = S.p[1 - me], see = o.alive && View.pl[1 - me].seen, q = View.pl[1 - me].pos; const sn = p.ammo > 0;
     if (S.tg && !In.mouse) { const t = lockTgt(S, p, see ? q : null); if (t) { see = true; q = t; o = { vx: 0, vz: t.vz }; } }
     In.tf = seeFake(S, p, see, q); if (In.tf) { const f = S.fakes[1 - me]; see = true; q = View.fk[1 - me].pos; o = f; } View.touch = !In.mouse; let lx = 0, lz = 0;
     // 蓄力進度：線上的客戶端自己算（不等 Host），其他模式直接讀規則；剛滿時提示一下
@@ -3295,13 +3299,14 @@
       } else { In.lock = false; In.ang = p.face; In.pit = slope(S, p, p.face); lx = (p.vx || 0) * .13; lz = (p.vz || 0) * .13; }
     } else if (In.has) {
       aimAt(In.px, In.py, S); const a = In.aim, k = sn ? .4 : .24, m = sn ? 4.2 : 2.4, x = (a.x - p.pos.x) * k, z = (a.z - p.pos.z) * k, l = Math.hypot(x, z), c = l > m ? m / l : 1; lx = x * c; lz = z * c;
+      if (In.flick && see) { const d = Math.atan2(ld.z - p.pos.z, ld.x - p.pos.x) - In.ang; In.ang += assist(d, hd, sn); if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < .4) In.pit = Math.atan2(q.y - p.pos.y, hd + .01); } // 電腦甩狙：放開時輕輕吸向預測點
     }
-    In.steady = In.hold || !!In.shot && aiming(); In.ez = !In.mouse && In.steady ? 1 : Math.max(0, (In.ez || 0) - dt * 1.4); // 手機瞄準時鏡頭慢慢跟，甩手指畫面才不會跟著甩
+    In.steady = In.hold || !!In.shot && aiming(); In.ez = In.steady ? 1 : Math.max(0, (In.ez || 0) - dt * 1.4); // 蓄力或瞄準時鏡頭慢慢跟，甩的時候畫面和對手才不會跟著跑
     const e = 1 - Math.exp(-dt * (7 - 4.8 * In.ez)); In.look.x += (lx - In.look.x) * e; In.look.z += (lz - In.look.z) * e; // 鏡頭往瞄準方向前移
   }
   function aimAt(x, y, S) {
     In.arc = In.sel ? View.pickDeck(x, y) : null;
-    const p = S.p[me], a = In.aim = View.aim(x, y, S, me), dx = a.x - p.pos.x, dz = a.z - p.pos.z, h = Math.hypot(dx, dz); if (h > .05) In.ang = Math.atan2(dz, dx);
+    const p = S.p[me], a = In.aim = View.aim(x, y, S, me, In.hold), dx = a.x - p.pos.x, dz = a.z - p.pos.z, h = Math.hypot(dx, dz); if (h > .05) In.ang = Math.atan2(dz, dx);
     In.pit = h > .4 ? Math.atan2(a.y - p.pos.y, h) : 0;
   }
   /* 點 3D 畫面：選瞬移格，或朝那裡開一槍 */
@@ -3341,6 +3346,8 @@
     if (on !== In.drag) { In.drag = on; buzz(6); cls($('bFire'), 'aim', on); } if (on) s.far = true;
     $('bFireK').style.transform = `translate(${s.dx * n}px,${s.dy * n}px)`;
   }
+  /* 電腦版的甩：放開前 0.12 秒內滑鼠移動超過 50px */
+  const swung = () => { const n = performance.now(), m = In.mt, a = m.find(q => n - q[0] < 120), b = m[m.length - 1]; return !!a && Math.hypot(b[1] - a[1], b[2] - a[2]) > 50; };
   /* 甩：放開前 0.12 秒內手指移動超過 26px */
   const flicked = s => { const n = performance.now(), a = s.tr.find(q => n - q[0] < 120), b = s.tr[s.tr.length - 1]; return !!a && Math.hypot(b[1] - (a === s.tr[0] ? 0 : a[1]), b[2] - (a === s.tr[0] ? 0 : a[2])) > 26; };
   function shotEnd(e) {
@@ -3367,13 +3374,13 @@
     addEventListener('blur', () => { for (const k in K) K[k] = false; In.f = false; if (playing()) { readKeys(); order(inCmd()); } });
 
     const cv = $('cv');
-    cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || mode === 'edit') return; In.px = e.clientX; In.py = e.clientY; In.has = In.mouse = true; });
+    cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || mode === 'edit') return; In.px = e.clientX; In.py = e.clientY; In.has = In.mouse = true; In.mt.push([performance.now(), e.clientX, e.clientY]); if (In.mt.length > 60) In.mt.shift(); });
     cv.addEventListener('pointerdown', e => {
       if (mode === 'edit' || !playing()) return; In.mouse = e.pointerType === 'mouse'; In.px = e.clientX; In.py = e.clientY;
       if (e.button === 2) { In.sel = false; return; }
       if (e.button === 0 && tapWorld(e.clientX, e.clientY) && In.mouse) { In.has = true; In.f = true; In.f0 = performance.now(); }
     });
-    addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && In.f) { if (playing()) { updAim(0); if (In.hold && In.chg >= CD.CHG) fire(In.ang, In.pit, true); } In.f = false; if (playing()) order(inCmd()); } });
+    addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && In.f) { if (playing()) { In.px = e.clientX; In.py = e.clientY; In.flick = swung(); updAim(0); In.flick = false; if (In.hold && In.chg >= CD.CHG) fire(In.ang, In.pit, true); } In.f = false; if (playing()) order(inCmd()); } });
     // 全域偵測：碰到觸控就顯示觸控按鈕（設成「關」則不顯示）
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !Opt.seen) { Opt.seen = true; applyTouch(); } }, true);
 

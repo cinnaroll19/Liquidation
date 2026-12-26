@@ -452,13 +452,13 @@
       if (!this.vis || d > 4.7 || !CD.hookFree(S, me.pos, op.pos)) return; if (op.cast > 0 || me.debts.some(q => q.k !== 'space') || op.debts.some(q => q.k !== 'space')) return [.4]; return [me.cd > .2 ? .16 : .06];
     }
     breach(S, me, op, d) {
-      const front = q => Math.cos(Math.atan2(q.z - me.pos.z, q.x - me.pos.x) - me.ang) > .5; if (this.vis && d < 1.8 && front(op.pos)) return [.8]; const w = S.walls[1 - this.i]; if (w && w.c.some(k => { const q = { x: k % S.M.W, z: (k / S.M.W) | 0 }; return Math.hypot(q.x - me.pos.x, q.z - me.pos.z) < 1.7 && front(q); })) return [.3];
+      const front = q => Math.cos(Math.atan2(q.z - me.pos.z, q.x - me.pos.x) - me.ang) > .5; if (this.vis && d < 2.1 && front(op.pos)) return [.8]; const w = S.walls[1 - this.i]; if (w && w.c.some(k => { const q = { x: k % S.M.W, z: (k / S.M.W) | 0 }; return Math.hypot(q.x - me.pos.x, q.z - me.pos.z) < 1.7 && front(q); })) return [.3];
     }
     /* 醫師：沒人看著時縫合；要開槍前先上麻醉 */
     suture(S, me, op, d) { if (me.hp >= CD.MAXHP || me.carry || me.debts.some(q => q.t < 4)) return; const seen = this.vis && (this.los(S, me, op) || d < 4); return seen ? null : [me.hp <= 3 ? .5 : .25]; }
     numb(S, me, op, d) { return this.vis && d < 11 && this.los(S, me, op) && me.cd < .3 ? [.3] : null; }
     /* 會計師：跟丟了就盤點；雙方有人欠債時凍結 */
-    audit(S, me, op) { return !this.vis && (me.debts.length || op.debts.length || !this.last || S.time - this.last.t > 1.5) ? [.25] : me.hp < CD.MAXHP && !this.vis ? [.2] : null; }
+    audit(S, me, op) { return me.hp < CD.MAXHP ? [!this.vis ? .25 : me.hp <= 4 ? .15 : 0] : !this.vis && (me.debts.length || op.debts.length || S.time > 14) ? [.12] : null; }
     freeze(S, me, op) {
       const k = CD.freezeTarget(S, this.i); if (!k) return; const q = S.items[k], o = CD.openDebt(op, k), m = CD.openDebt(me, k), n = Math.hypot(q.x - op.pos.x, q.z - op.pos.z);
       if (o) return o.t < 3.2 ? [1] : n < 3 || op.carry === k ? [.4] : null; return m && this.vis && n < 4 ? [.4] : null;
@@ -477,7 +477,7 @@
     /* 廚師：飛彈快到、或對手剛瞄準好時舉鍋；把油潑在對手腳前 */
     parry(S, me, op, d) {
       const b = this.sim.bul.some(b => b.p !== this.i && (() => { const x = me.pos.x - b.a.x, z = me.pos.z - b.a.z, l = Math.hypot(x, z); return l < CD.BSPD * .24 && l > 1 && (x * b.d.x + z * b.d.z) / l > .96; })());
-      return b && this.vis ? [this.lv.fool < .5 ? .22 : this.lv.fool < .8 ? .4 : .5] : null;
+      return b && this.vis ? [this.lv.fool < .5 ? .18 : this.lv.fool < .8 ? .4 : .5] : null;
     }
     oil(S, me, op, d) { if (!this.vis || d > 6.2) return; const v = Math.hypot(this.fv.x, this.fv.z) || 1, x = op.pos.x + this.fv.x / v * .8, z = op.pos.z + this.fv.z / v * .8; return [.14, { x, z }]; }
     /* 沒在瞄準時看哪：看得到人就盯著，剛跟丟就看最後位置，站著不動時左右張望 */
