@@ -2001,6 +2001,7 @@
     },
     resize() {
       const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight, pr = Math.min(devicePixelRatio || 1, [2, 1.6, 1.3, 1.1, 1][this.q]), k = this.q ? 2 : 1;
+      document.body.classList.toggle('lite', this.q > 1); // 畫質自動降到這裡就關掉介面毛玻璃
       this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h;
       const X = Math.max(2, (w * pr) | 0), Y = Math.max(2, (h * pr) | 0); this.rt.setSize(X, Y);
       this.bl.forEach((p, i) => p.forEach(t => t.setSize(Math.max(2, X >> (i + k)), Math.max(2, Y >> (i + k)))));
@@ -2495,7 +2496,7 @@
   function skillBtn(S, p, live) {
     CD.HEROES[p.hero].k.forEach((k, s) => {
       const id = 'bSk' + s, cd = p.cds[s], r = live && cd <= 0 && p.stun <= 0 && !p.climb && !CD.hushed(p) && !(p.cast > 0) && (k !== 'suture' || p.hp < CD.MAXHP) && (k !== 'trip' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.TRIPR)) && !(p.carry && k === 'parcel') && (k !== 'freeze' || S.items.gun.on || S.items.shield.on) && !(p.root > 0 && (k === 'dash' || k === 'rewind' || k === 'swap' || k === 'scaf')) && !(p.carry && (k === 'dash' || k === 'hook' || k === 'rewind' || k === 'swap')) && (k !== 'swap' || !!In.swp) && (k !== 'scaf' || !!In.scf) && (k !== 'stay' || p.debts.length > 0) && (k !== 'mute' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.HUSHR));
-      btn(id, k, (document.body.classList.contains('touch') || innerWidth < 1480) && CD.SK[k].m || CD.SK[k].n, r ? 'glow' : '', s ? '#d8a8ff' : '#8fd8ff'); put(id + 'C', cd > 0 ? Math.ceil(cd) : '');
+      btn(id, k, CD.SK[k].m || CD.SK[k].n, r ? 'glow' : '', s ? '#d8a8ff' : '#8fd8ff'); put(id + 'C', cd > 0 ? Math.ceil(cd) : ''); if (memo.get(id + 'n') !== k) { memo.set(id + 'n', k); $(id).title = CD.SK[k].n + '：' + CD.SK[k].d; }
       const c = (cd / CD.SK[k].cd * 100).toFixed(0) + '%'; if (memo.get(id + 'k') !== c) { memo.set(id + 'k', c); $(id).style.setProperty('--cd', c); }
     });
   }
@@ -2542,7 +2543,7 @@
   const ptrs = {};
   function pointer(id, x, z, icon, color, hot) {
     const C = View.C; if (!C) return; const w = View.w, h = View.h, y = View.yaw, dx = x - C.x, dz = z - C.z, a = dx * Math.cos(y) - dz * Math.sin(y), b = -dx * Math.sin(y) - dz * Math.cos(y), q = View.proj(x, gy(x, z) + .5, z), touch = document.body.classList.contains('touch'), port = h > w;
-    const pad = touch ? memo.get('padR') || [w, h] : [w, h], S = In.ins || { l: 0, t: 0 }, L = 26 + S.l, T = touch ? port ? View.box[2] + 128 : 66 + S.t : 120, R = touch && !port ? pad[0] - 24 : w - 26, B = touch && port ? pad[1] - 22 : h - (touch ? 40 : 86);
+    const pad = touch ? memo.get('padR') || [w, h] : [w, h], S = In.ins || { l: 0, t: 0 }, L = 26 + S.l, T = touch ? port ? View.box[2] + 128 : 66 + S.t : 120, R = touch && !port ? pad[0] - 24 : w - 26, B = touch && port ? pad[1] - 22 : h - (touch ? 40 : 122);
     if (b > -13 && q.x > L - 14 && q.x < R + 14 && q.y > (touch ? View.box[2] : 60) && q.y < B + 14) return;
     const cx = (L + R) / 2, cy = (T + B) / 2, g = Math.atan2(-b * .85, a), k = Math.min((R - cx) / Math.max(1e-3, Math.abs(Math.cos(g))), (B - cy) / Math.max(1e-3, Math.abs(Math.sin(g)))); let px = cx + Math.cos(g) * k; const py = cy + Math.sin(g) * k; if (!touch && py < 350) px = clamp(px, 280, w - 280);
     let e = ptrs[id]; if (!e) { e = ptrs[id] = { e: document.createElement('div'), s: '' }; $('tags').appendChild(e.e); } e.live = true; const s = icon + color + hot; if (e.s !== s) { e.s = s; e.e.className = 'ptr' + (hot ? ' hot' : ''); e.e.innerHTML = CD.icon(icon) + '<u></u>'; e.e.style.setProperty('--c', color); }
