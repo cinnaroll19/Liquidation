@@ -371,7 +371,7 @@
       }
       if (this.goal && (this.mode === 'repay' || this.mode === 'short') && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 4 && Math.hypot(me.vx, me.vz) > 4) return [.15, { x: me.vx, z: me.vz }];
     }
-    /* 煙幕：受傷時丟在腳下補血；扛著貨或趕著還債時，丟在兩人中間擋視線 */
+    /* 山嵐：受傷時丟在腳下補血；扛著貨或趕著還債時，丟在兩人中間擋視線 */
     smoke(S, me, op, d) {
       if (me.hp < CD.MAXHP && !me.climb) return [me.hp <= 3 ? .35 : .08, { x: me.pos.x + me.vx * .35, z: me.pos.z + me.vz * .35 }]; // 丟在腳下補血
       if (!this.vis || d < 3) return; const need = me.carry || (this.mode === 'repay' && d < 9) || op.ammo > 0 && !me.ammo; if (!need) return;
@@ -381,7 +381,7 @@
       if (S.traps[this.i]) return; if (CD.GOODS2.some(k => S.items[k].on && S.items[k].by < 0 && Math.hypot(S.items[k].x - me.pos.x, S.items[k].z - me.pos.z) < 1.6)) return [.35];
       if (this.mode === 'perch' || this.mode === 'ambush' || this.mode === 'hold') return [.1]; if (this.vis && d < 5) return [.05]; if (M.rd[me.cell.z * M.W + me.cell.x] >= 0) return [.06];
     }
-    /* 鎖鏈鉤：中間沒擋住就甩，瞄準時帶一點提前量 */
+    /* 拖吊鉤：中間沒擋住就甩，瞄準時帶一點提前量 */
     hook(S, me, op, d) {
       if (!this.vis || me.carry || d < 2.6 || d > 7.3 || !CD.hookFree(S, me.pos, op.pos)) return; // 高一階的狙擊手也鉤得下來
       const t = d / 21, e = this.lv.err * d * 1.2, r = () => (Math.random() - .5) * e; return [op.carry ? .4 : op.pos.y - me.pos.y > .8 ? .3 : .1, { x: op.pos.x + this.fv.x * t + r(), z: op.pos.z + this.fv.z * t + r() }];
@@ -409,7 +409,7 @@
     }
     /* 看到對手舉鍋：聰明的先停火，等他放下。每次舉鍋只判斷一次 */
     wise(op) { if (op.par > (this.parT || 0)) this.hold = Math.random() > this.lv.fool; this.parT = op.par; return this.hold; }
-    /* 消防員：被逼近就推開、把人推離真貨、沖掉煙幕；貼身就破拆 */
+    /* 消防員：被逼近就推開、把人推離真貨、沖掉山嵐；貼身就破拆 */
     surf(S, me, op, d) {
       const j = 1 - this.i, sm = S.smokes[j]; if (sm && sm.d <= 0 && Math.hypot(sm.x - me.pos.x, sm.z - me.pos.z) < 5 && this.last && Math.abs(Math.atan2(Math.sin(Math.atan2(sm.z - me.pos.z, sm.x - me.pos.x) - me.ang), Math.cos(Math.atan2(sm.z - me.pos.z, sm.x - me.pos.x) - me.ang))) < .6) return [.3];
       if (!this.vis || d > 4.7 || !CD.hookFree(S, me.pos, op.pos)) return; if (op.cast > 0 || me.debts.length || op.debts.length) return [.4]; return [me.cd > .2 ? .16 : .06];

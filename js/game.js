@@ -171,7 +171,7 @@
   function seesFoe(S, i) {
     const o = S.p[1 - i], M = S.M; { const p = S.p[i]; if (p.alive && p.blur > 0 && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) > BLURR) return false; if (sighted(p)) return true; } // 失焦：2 格外什麼都看不到
     if (S.p[i].alive && o.rev <= 0 && darkOn(S) && !lit(S, o.pos) && Math.hypot(o.pos.x - S.p[i].pos.x, o.pos.z - S.p[i].pos.z) > DARKR) return false; // 跳電：只剩招牌附近看得到
-    if (S.p[i].alive && !(o.puff > 0) && smoked(S, S.p[i].pos, o.pos)) return false; // 煙幕：開槍那 0.45 秒會露出來，其他時候只有洞察看得穿
+    if (S.p[i].alive && !(o.puff > 0) && smoked(S, S.p[i].pos, o.pos)) return false; // 山嵐：開槍那 0.45 秒會露出來，其他時候只有洞察看得穿
     if (S.p[i].alive && o.rev <= 0 && !(S.p[i].vt > 0) && !inFront(S.p[i], o.pos)) return false; // 開槍的人就算在背後也會暴露
     if ((o.bk === 'veil' || o.hide > 0) && S.p[i].alive && Math.hypot(o.pos.x - S.p[i].pos.x, o.pos.z - S.p[i].pos.z) > 2.2) return false; // 隱身：貼身才看得到
     const hi = M.lv[idx(M, o.cell)] > M.eye[idx(M, S.p[i].cell)];
@@ -311,12 +311,12 @@
     }
     return m;
   }
-  /* 閃步：0.16 秒內以 2.4 倍速往固定方向衝，走同一套碰撞，所以不會穿牆 */
+  /* 越嶺：0.16 秒內以 2.4 倍速往固定方向衝，走同一套碰撞，所以不會穿牆 */
   function startDash(p, x, z) {
     let l = Math.hypot(x, z); if (l < .1) { x = Math.cos(p.face); z = Math.sin(p.face); l = 1; }
     p.dx = x / l; p.dz = z / l; p.dash = DASH; p.vx = p.dx * SPEED * DASHV; p.vz = p.dz * SPEED * DASHV;
   }
-  /* 閃步衝刺中子彈、箭和鎖鏈都打不到；被鎖鏈拖著走也會用到 p.dash，不算閃避 */
+  /* 越嶺衝刺中子彈、箭和鎖鏈都打不到；被鎖鏈拖著走也會用到 p.dash，不算閃避 */
   const dodge = (S, p) => p.hero === 0 && p.dash > 0 && !(p.shv > 0) && !(S.hooks[1 - p.i] && S.hooks[1 - p.i].hit);
   const hushed = p => p.drow > 0 || !!p.jam; // 封技：麻醉中，或站在對手的短路箱旁
   const canDash = p => p.hero === 0 && !hushed(p) && !(p.root > 0) && !p.carry && p.stun <= 0 && !p.climb && !p.air;
@@ -333,7 +333,7 @@
       if (!m && Math.hypot(p.vx, p.vz) < .06) p.vx = p.vz = 0;
       const x0 = a.x, z0 = a.z, cap = 9 * h, was = pen(S, p);
       a.x += (p.vx + p.kx + fx) * h; resolve(S, p, cap); a.z += (p.vz + p.kz + fz) * h; resolve(S, p, cap);
-      // 邊緣防滑：沿著斜坡、橋面、崖邊走時，偏一點或放手滑行都停在邊上；往外推超過約 40 度才會下去。閃步和被擊退不受保護
+      // 邊緣防滑：沿著斜坡、橋面、崖邊走時，偏一點或放手滑行都停在邊上；往外推超過約 40 度才會下去。越嶺和被擊退不受保護
       if (!dash && !p.air && a.y - floorAt(S.M, a.x, a.z) > .36 && Math.hypot(p.kx, p.kz) < .5) {
         const i = Math.round(x0), j = Math.round(z0), ox = Math.sign(Math.round(a.x) - i), oz = Math.sign(Math.round(a.z) - j), low = (x, z) => a.y - floorAt(S.M, x, z) > .36, dx = ox && low(a.x, z0), dz = oz && low(x0, a.z), q = Math.hypot(ix, iz);
         if ((dx || (ox && !dz)) && ix * ox <= q * GRIP) { a.x = i + ox * .499; p.vx = 0; }
@@ -688,7 +688,7 @@
     return K.sort((a, b) => (openDebt(o, b) ? 2 : openDebt(p, b) ? 1 : 0) - (openDebt(o, a) ? 2 : openDebt(p, a) ? 1 : 0) || far(a) - far(b))[0] || null;
   }
 
-  /* 鎖鏈鉤貼著地面飛：高低差一階以內不算擋，牆、掩體、箱子、樹才會擋。回傳能飛完全程的幾分之幾（1 = 沒被擋） */
+  /* 拖吊鉤貼著地面飛：高低差一階以內不算擋，牆、掩體、箱子、樹才會擋。回傳能飛完全程的幾分之幾（1 = 沒被擋） */
   function hookRun(S, f, a, dx, dz, L) {
     const M = S.M, n = Math.max(1, Math.ceil(L / .12));
     for (let s = 1; s <= n; s++) {
@@ -739,14 +739,14 @@
       }
     }
 
-    /* 閃步也可以由線上玩家的輸入序列觸發（player() 裡），這樣本機預測和 Host 走的是同一步 */
+    /* 越嶺也可以由線上玩家的輸入序列觸發（player() 裡），這樣本機預測和 Host 走的是同一步 */
     skill(p, c) {
       const S = this.S, s = c.s === 1 ? 1 : 0, id = HEROES[p.hero].k[s], num = v => Number.isFinite(v) ? v : 0;
       if (S.phase !== 'play' || !p.alive || p.stun > 0 || p.climb || p.cast > 0 || p.cds[s] > 0) return; if (hushed(p)) return this.toast(p, p.drow > 0 ? TX.no.drowsy : TX.no.fused); if (p.root > 0 && (id === 'dash' || id === 'rewind' || id === 'swap' || id === 'scaf')) return this.toast(p, TX.no.rootMove);
       const at = () => { const R = SK[id].r, x = num(c.x) - p.pos.x, z = num(c.z) - p.pos.z, l = Math.hypot(x, z), k = l > R ? R / l : 1; return { x: r2(clamp(p.pos.x + x * k, 0, S.M.W - 1)), z: r2(clamp(p.pos.z + z * k, 0, S.M.D - 1)) }; };
       if (this.cast[id].call(this, S, p, c, at, num) !== false) p.cds[s] = SK[id].cd;
     }
-    /* 煙幕、陷阱、鎖鏈飛行：每一步更新 */
+    /* 山嵐、陷阱、鎖鏈飛行：每一步更新 */
     gear(dt) {
       const S = this.S;
       for (const i of [0, 1]) {
@@ -804,7 +804,7 @@
     mend(p, f) { if (p.alive && p.hp < MAXHP && Math.hypot(p.pos.x - f.x, p.pos.z - f.z) < SMOKE_R) { p.hp++; this.emit('mend', { p: p.i }); } }
     /* 鉤中扣 1 點，護盾先擋。回傳有沒有扣到血 */
     gash(o, why = 'hook') { this.rip(o); if (o.sh) { if (!--o.sh) o.shLoan = false; return 0; } o.hp = Math.max(0, o.hp - 1); if (!o.hp) this.kill(o, why, false); return 1; }
-    /* 鎖鏈鉤：直線飛出去，碰到牆就停；鉤中扣 1 點血並把人拖過來，他背上的真貨會掉在原地 */
+    /* 拖吊鉤：直線飛出去，碰到牆就停；鉤中扣 1 點血並把人拖過來，他背上的真貨會掉在原地 */
     hooking(S, i, h, o, dt) {
       const p = S.p[i];
       if (h.hit) { h.x = o.pos.x; h.z = o.pos.z; h.y = o.pos.y + CHEST; if (o.dash <= 0 || !o.alive || !p.alive) S.hooks[i] = null; return; }
@@ -1179,7 +1179,7 @@
   /* 給 ai.js、editor.js、network.js 使用 */
   Object.assign(CD, { tideT, darkT, trainT, TIDE1, DARK1, TRAIN1, tideHi, tideWarn, darkOn, lit, trainAt, trainWarn, sealN, sealMax, sealed, homeOf, wading, TIDE, TIDEW, TRAIN, TRAINW, TRAINL, GLASST, GLASSCD, PAWNCD, PAWNG, RIPT, DARK0, DARKT, DARKR, SIGNR, SEAL0, SEALT, FLOWV,
     MAXHP, LATE, WIN, RULE,
-    FRT, FRX, FRN, OPEN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
+    FRT, FRX, FRN, OPEN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, ROOT, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
     inFront, setTerrain, walkable, isBush, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, teleAt, TELECD, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
     debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim
   });
@@ -1278,13 +1278,14 @@
   CD.Train = Train;
 
   /* ════════ 新手引導：一次只教一件事 ════════
-     0 移動、1 快打、2 重擊、3 預支、4 原契與結清、5 違約（只有說明）、6 做空、7 對簡單 AI 實戰、8 結束。
-     前面的步驟不會受傷、沒有冷卻；第 7 步起照正式規則 */
-  const GOAL = { x: 6, z: 6 }, GHITS = 3, GFIGHT = 7, GEND = 8;
+     0 移動、1 快打、2 重擊、3 預支、4 原契與結清、5 違約（只有說明）、6 做空、7 走上高台、8 躲進樹林、
+     9 地圖機制圖卡（介面負責翻頁，看完才 go(10)）、10 對簡單 AI 實戰、11 結束。
+     前面的步驟不會受傷、沒有冷卻；第 10 步起照正式規則 */
+  const GOAL = { x: 6, z: 6 }, GOALS = { 0: GOAL, 7: { x: 20, z: 8 }, 8: { x: 14, z: 15 } }, GHITS = 3, GMECH = 9, GFIGHT = 10, GEND = 11;
   class Guide extends Train {
     constructor(M, n) { super(M, { cd: 1, god: 1, fgod: 0, act: 0, fhero: 1, spot: 0 }); this.guide = true; this.S.tg = []; this.S.M.rs = []; this.S.rune.at = -1; this.go(n || 0); }
     go(n) {
-      this.gn = n; this.hits = 0; this.nx = -1; this.nt = 0; this.fin = 0; this.lesson = n === 6 ? 2 : 0; this.loanT = .7; // 做空那一步，木人會自己去預支
+      this.gn = n; this.hits = 0; this.nx = -1; this.nt = 0; this.fin = 0; this.bu = 0; this.lesson = n === 6 ? 2 : 0; this.loanT = .7; // 做空那一步，木人會自己去預支
       if (n === GFIGHT) { Object.assign(this.O, { cd: 0, god: 0, act: 2 }); this.reset(); this.S.tg = []; this.S.rune.at = -1; this.emit('go'); } else if (n >= GEND) { this.O.act = 0; this.setFoe(); }
       this.emit('guide', { n });
     }
@@ -1308,12 +1309,14 @@
       else if (e === 'imp' && o.p === 0 && o.h && o.hv && n === 2) this.later(3, .8);
       else if (e === 'borrow' && o.p === 0 && n === 3) this.go(4);
       else if (e === 'settle' && o.p === 0 && n === 4) this.later(5, 1.6);
-      else if (e === 'die' && o.p === 1 && o.sh && n === 6) this.later(GFIGHT, 2.6);
+      else if (e === 'die' && o.p === 1 && o.sh && n === 6) this.later(7, 2.6);
     }
     /* 引導裡的違約：東西收回、不扣血，回到預支那一步重來 */
     kill(p, c, sh) { if (p.i || this.gn >= GFIGHT) return super.kill(p, c, sh); this.seize(p, c); this.emit('toast', { p: 0, m: TX.gd.late(CD.LATE) }); if (this.gn === 4) this.go(3); }
     step(dt) {
       const S = this.S, [p, f] = S.p; if (this.fin > 0) this.dead = [-9, -9]; super.step(dt); if (this.freeze > 0) return;
+      if (this.gn === 7 && this.nx < 0 && p.alive && !p.climb && p.cell.y === 2) this.later(8, 1.2);
+      if (this.gn === 8 && this.nx < 0 && (this.bu = p.alive && isBush(S, p.cell) ? this.bu + dt : 0) > .7) this.later(GMECH, 1.2);
       if (this.gn < GFIGHT) { if (this.gn === 0 && this.nx < 0 && Math.hypot(p.pos.x - GOAL.x, p.pos.z - GOAL.z) < 1.1) this.later(1, .5); if (f.alive && f.hp < 4 && !f.debts.some(d => d.st === 'liq')) f.hp = CD.MAXHP; }
       else if (this.gn === GFIGHT) {
         if (!this.fin && !(p.alive && f.alive)) { const w = p.alive ? 0 : f.alive ? 1 : -1, l = S.p[w < 0 ? 0 : 1 - w]; this.fin = 3.3; this.won = w; this.emit('over', { w, c: l.cause, sh: l.shorted }); }
@@ -1322,7 +1325,7 @@
       if (this.nx >= 0 && (this.nt -= dt) <= 0) this.go(this.nx);
     }
   }
-  Object.assign(CD, { Guide, GOAL, GHITS, GEND });
+  Object.assign(CD, { Guide, GOAL, GOALS, GHITS, GMECH, GFIGHT, GEND });
 
   /* ════════ 6. 3D 場景 ════════ */
   let THREE = root.THREE; // 主要 CDN 失敗時，boot() 會改抓備援再指定
@@ -1873,15 +1876,19 @@
       const g = new THREE.Group(), gem = this.mesh(this.geo('runeG', p => { p.add(octa(), { sx: .2, sy: .34, sz: .2 }, 0xffffff, .75, 'gem'); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; p.add(octa(), { x: Math.cos(a) * .36, y: -.06, z: Math.sin(a) * .36, sx: .05, sy: .12, sz: .05 }, 0xffffff, .9, 'gem'); } }), this.heroMat({ transparent: true }), g);
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex('glow'), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); halo.scale.setScalar(1.5); gem.add(halo);
       const pil = this.pillar(0xffffff, .3, 3.4), ring = this.flat('rune', 0xffffff, .9, 1.5); ring.position.y = .06; g.add(pil, ring); this.sc.add(g); this.runeO = { g, gem, halo, pil, ring, a: 0 };
-      // 技能道具：每人各一條絆索。事先建好，用的時候只改位置和顯示
+      // 技能道具：每人各一副車輪鎖。事先建好，用的時候只改位置和顯示
       this.tr = [0, 1].map(() => {
-        const t = new THREE.Group(), m = this.heroMat({ transparent: true }), b = this.mesh(this.geo('trapG', p => { for (let i = 0; i < 3; i++) { const a = i * 2.094, A = [Math.cos(a) * .44, .16, Math.sin(a) * .44], B = [Math.cos(a + 2.094) * .44, .16, Math.sin(a + 2.094) * .44]; p.link([A[0] * 1.06, -.02, A[2] * 1.06], [A[0], .24, A[2]], .035, 0x8a6a44, 0, 'bark'); p.link(A, B, .014, 0xe8d8a8, .5); } }), m, t);
+        const t = new THREE.Group(), m = this.heroMat({ transparent: true }), b = this.mesh(this.geo('lockG', p => { // 黃色車輪鎖：一圈鎖臂夾著輪胎，缺口朝前，外側是鎖頭和紅白警示牌
+          const N = 9, P = k => { const a = .62 + k / N * 5.04; return [Math.cos(a) * .4, .1 + (k % N ? .03 : 0), Math.sin(a) * .4]; }; for (let k = 0; k < N; k++) p.link(P(k), P(k + 1), .085, k === 3 || k === 5 ? 0x24262e : 0xffc81e, .28, 'plain');
+          for (const k of [0, N]) { const q = P(k); p.link(q, [q[0] * .74, .2, q[2] * .74], .07, 0xffc81e, .28, 'plain', cone(5)); }
+          p.link([-.4, .13, 0], [.1, .16, 0], .06, 0xb8bec8, .06, 'iron').box(-.44, .17, 0, .2, .2, .24, 0x2a2c34, .04, 'iron').box(-.44, .275, 0, .1, .02, .1, 0xff4a34, .8, 'plain').box(.12, .19, 0, .2, .02, .2, 0xffc81e, .28, 'plain', { ry: .785 }).box(.12, .204, 0, .13, .012, .045, 0xd8362c, .5, 'plain');
+        }), m, t);
         const r = this.flat('rune', 0xffffff, .42, 2.3); t.add(r); this.sc.add(t); t.visible = false; return { t, m, b, r, a: 0 };
       });
-      // 煙幕：一團團不透光的煙；鎖鏈：一串鐵環
+      // 山嵐：一團團不透光的山霧；鎖鏈：一串鐵環
       const puff = new THREE.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.55, 'rgba(255,255,255,.85)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return c; })());
-      this.sm = [0, 1].map(() => { const t = new THREE.Group(), a = Array.from({ length: 17 }, (_, k) => { const m = new THREE.SpriteMaterial({ map: puff, color: [0x59647a, 0x6f7a90, 0x47506a][k % 3], transparent: true, opacity: 0, depthWrite: false, fog: false }), s = new THREE.Sprite(m), e = k * 2.4, r = Math.sqrt(k / 17) * 1.75; s.userData = { x: Math.cos(e) * r, z: Math.sin(e) * r, y: .55 + hs(k, 3, 1) * .75, s: 1.7 + hs(k, 5, 2) * .7, p: k * 1.3 }; s.renderOrder = 6; t.add(s); return s; }), r = this.rim(0x9ab0d8); t.add(r); this.sc.add(t); t.visible = false; return { t, a, r, k: 0 }; });
-      this.ch = [0, 1].map(() => { const m = new THREE.InstancedMesh(part('hlink', () => { const q = new THREE.TorusGeometry(.075, .026, 5, 9); q.scale(1.5, 1, 1); return q; }), new THREE.MeshBasicMaterial({ color: 0xd8c8a8, fog: false }), 60); m.frustumCulled = false; m.count = 0; this.sc.add(m); const h = this.mesh(this.geo('hookG', p => { p.link([-.1, 0, 0], [.2, 0, 0], .05, 0x9a94a0, 0, 'iron'); for (const s of [-1, 1]) p.link([.2, 0, 0], [.1, 0, s * .2], .05, 0xc8c0cc, 0, 'iron').link([.1, 0, s * .2], [-.04, 0, s * .2], .04, 0xc8c0cc, 0, 'iron', cone(4)); }), this.heroMat(), this.sc); h.scale.setScalar(1.5); h.visible = false; return { m, h }; });
+      this.sm = [0, 1].map(() => { const t = new THREE.Group(), a = Array.from({ length: 17 }, (_, k) => { const m = new THREE.SpriteMaterial({ map: puff, color: [0x6b8378, 0x86998e, 0x566c62][k % 3], transparent: true, opacity: 0, depthWrite: false, fog: false }), s = new THREE.Sprite(m), e = k * 2.4, r = Math.sqrt(k / 17) * 1.75; s.userData = { x: Math.cos(e) * r, z: Math.sin(e) * r, y: .55 + hs(k, 3, 1) * .75, s: 1.7 + hs(k, 5, 2) * .7, p: k * 1.3 }; s.renderOrder = 6; t.add(s); return s; }), r = this.rim(0xa8d0b8); t.add(r); this.sc.add(t); t.visible = false; return { t, a, r, k: 0 }; });
+      this.ch = [0, 1].map(() => { const m = new THREE.InstancedMesh(part('hlink', () => { const q = new THREE.TorusGeometry(.075, .026, 5, 9); q.scale(1.5, 1, 1); return q; }), new THREE.MeshBasicMaterial({ color: 0xc0c6d0, fog: false }), 60); m.frustumCulled = false; m.count = 0; this.sc.add(m); const h = this.mesh(this.geo('hookG', p => { p.link([-.14, 0, 0], [.2, 0, 0], .06, 0x3a3e48, 0, 'iron').link([-.06, 0, 0], [.06, 0, 0], .075, 0xffc81e, .2, 'plain').add(orb(), { x: -.16, s: .06 }, 0xff8a1e, 1.6, 'gem'); for (const s of [-1, 1]) p.link([.2, 0, 0], [.1, 0, s * .2], .05, 0xffc81e, .15, 'plain').link([.1, 0, s * .2], [-.04, 0, s * .2], .04, 0xffc81e, .15, 'plain', cone(4)); }), this.heroMat(), this.sc); h.scale.setScalar(1.5); h.visible = false; return { m, h }; });
       this.rw = [this.flat('clock', 0x9ad8ff, 0, 1.3), this.pillar(0x9ad8ff, .16, 1.6)]; this.rf = [this.flat('clock', 0xff8a5c, 0, 1.3), this.pillar(0xff8a5c, .16, 1.6)]; for (const o of [...this.rw, ...this.rf]) { o.visible = false; this.sc.add(o); }
       this.sb = this.mesh(part('flat', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), this.glow(0xffd8a0, .35), this.sc); this.sb.visible = false;
       // 後七位的道具，每人各一組：油漬、短路箱、快遞箱、凍結的冰晶、鍋子擋住的正面、縫合的光圈
@@ -1898,17 +1905,19 @@
         const wv = [0, 1, 2].map(k => { const o = add(this.mesh(part('wvG' + k, () => new THREE.CylinderGeometry(1, .93, 1, 18, 1, true, Math.PI / 2 - CD.SURFW, CD.SURFW * 2).translate(0, .5, 0)), new THREE.MeshBasicMaterial({ color: [0xe8faff, 0x7cc8f4, 0x3c8cd8][k], transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, fog: false }))); o.renderOrder = 5; return o; });
         return { wv, wt: 0, wa: null, oil, or, ok: 0, fuse, fr, fd, pkg, pr, ice, par, sew };
       });
-      this.sa = this.rim(0xffe9a0); this.sa.visible = false; this.sc.add(this.sa); // 拖曳瞄準煙幕時的範圍圈
+      this.sa = this.rim(0xffe9a0); this.sa.visible = false; this.sc.add(this.sa); // 拖曳瞄準山嵐時的範圍圈
     },
     rim(c) { const o = this.mesh(part('rim', () => new THREE.RingGeometry(.98, 1, 72).rotateX(-Math.PI / 2)), this.glow(c, 0)); o.renderOrder = 1; return o; },
-    /* 絆索：自己的看得清楚，對手的要走近、而且面向它才看得出來 */
+    /* 車輪鎖：自己的看得清楚，對手的要走近、而且面向它才看得出來 */
     syncGear(S, me, dt, all, ui) {
       const aim = ui && ui.skA && ui.skA.k ? ui.skA : null;
       const P = S.p[me];
       for (const i of [0, 1]) {
         const T = S.traps && S.traps[i], o = this.tr[i], d = T ? Math.hypot(T.x - P.pos.x, T.z - P.pos.z) : 9, a = !T ? 0 : all || i === me ? 1 : CD.inFront(P, T) ? clamp((3.4 - d) / 1.2, 0, 1) : 0;
         o.a += (a - o.a) * (1 - Math.exp(-dt * 12)); if (T) { o.t.position.set(T.x, T.y, T.z); }
-        o.t.visible = !!T && o.a > .03; if (o.t.visible) { const u = gy(T.x, T.z); o.t.position.y = u; o.m.opacity = o.a; this.lie(o.r, 0, 0, 0, this.t * .6); o.r.position.y = .04; o.r.material.color.setHex(i === me ? 0x8fe07a : 0xff6a4a); o.r.material.opacity = o.a * (T.arm > 0 ? .2 : .55); }
+        // 踩中之後，鎖就扣在對方腳邊，直到能位移為止
+        const q = S.p[1 - i], K = !T && q.root > 0 && q.alive && (all || i !== me || this.pl[1 - i].seen); if (K) { const c = this.pl[1 - i].pos; o.a = 1; o.t.position.set(c.x, c.y + .02, c.z); o.t.rotation.y = -this.pl[1 - i].ang; o.b.scale.setScalar(1 + .5 * Math.max(0, q.root - CD.ROOT + .16) / .16); o.m.opacity = 1; o.r.material.color.setHex(0xffc81e); o.r.material.opacity = .5; this.lie(o.r, 0, 0, 0, this.t * 1.4); o.r.position.y = .04; o.t.visible = true; continue; }
+        o.b.scale.setScalar(1); o.t.rotation.y = 0; o.t.visible = !!T && o.a > .03; if (o.t.visible) { const u = gy(T.x, T.z); o.t.position.y = u; o.m.opacity = o.a; this.lie(o.r, 0, 0, 0, this.t * .6); o.r.position.y = .04; o.r.material.color.setHex(i === me ? 0x8fe07a : 0xff6a4a); o.r.material.opacity = o.a * (T.arm > 0 ? .2 : .55); }
       }
       for (const i of [0, 1]) {
         const F = S.smokes && S.smokes[i], s = this.sm[i], on = F && F.d <= 0; s.k += ((on ? Math.min(1, F.t * 1.6) : 0) - s.k) * (1 - Math.exp(-dt * 7)); s.t.visible = s.k > .02; if (F) s.t.position.set(F.x, gy(F.x, F.z), F.z);
@@ -3000,7 +3009,7 @@
         tag('i' + k, m.x, gy(m.x, m.z) + 1.8, m.z, my ? GT.repay(SHORT[k]) : his ? GT.shortable(TX.thing[k]) : SHORT[k], TINT[k], my || his ? 'hot' : '');
       }
       S.M.shards.forEach((c, i) => { if (S.frag[i].on && S.phase === 'play' && Math.hypot(c.x - p.pos.x, c.z - p.pos.z) < 7) tag('q' + i, c.x, gy(c.x, c.z) + 1.25, c.z, GT.frag[c.k](p.fr, CD.FRN), TINT[c.k]); });
-      if (guide && sim && sim.gn === 0 && sim.nx < 0) { const c = CD.GOAL; pointer('gd', c.x, c.z, 'ladder', TN.ok, true); tag('gd', c.x, gy(c.x, c.z) + 1.5, c.z, TX.gd.here, TN.ok); }
+      if (guide && sim && CD.GOALS[sim.gn] && sim.nx < 0) { const c = CD.GOALS[sim.gn]; pointer('gd', c.x, c.z, 'ladder', TN.ok, true); tag('gd', c.x, gy(c.x, c.z) + 1.5, c.z, TX.gd.here, TN.ok); }
       if (guide && sim && (sim.gn === 1 || sim.gn === 2) && sim.nx < 0 && o.alive) { pointer('gd', o.pos.x, o.pos.z, 'bow', TN.adv, true); tag('gd', o.pos.x, o.pos.y + 2.5, o.pos.z, TX.gd.target, TN.adv); }
       if (View.fb) tag('fb', View.fb.x, View.fb.y + 1.7, View.fb.z, GT.back, '#ffb08a');
       if (In.cut) In.cut.forEach((c, n) => { if (S.tree[c.z * W + c.x]) tag('t' + n, c.x, gy(c.x, c.z) + 2.1, c.z, GT.chop, '', 'hot'); });
@@ -3026,7 +3035,7 @@
   }
   /* 天火：長弓命中處從天而降的一道雷 */
   function sky(b, c) { const y = gy(b.x, b.z), t = { x: b.x + rand(-1, 1), y: b.y + 6, z: b.z + rand(-1, 1) }; View.bolt(t, b, 0xffffff, .035, .26, .35, 6); View.bolt(t, b, c, .07, .34, .3, 6); View.rune('scorch', b.x, y, b.z, 0, .5, .8, 2.8, 0, .95); View.rune('rune', b.x, y, b.z, c, .3, 1.9, .7, 1.5); View.fl.position.set(b.x, b.y + .8, b.z); View.fl.color.set(c); View.fl.intensity = 6; }
-  function dashFx(q) { Snd.dash(); buzz(12); View.jet(q.pos.x, q.pos.y - .3, q.pos.z, Math.atan2(-q.dz, -q.dx), 0x9adcff, 16, 5, 1.2, .3, .4); View.wave(q.pos.x, q.pos.z, 0x2a5a70, 9); }
+  function dashFx(q) { Snd.dash(); buzz(12); View.jet(q.pos.x, q.pos.y - .3, q.pos.z, Math.atan2(-q.dz, -q.dx), 0xb8f0a0, 16, 5, 1.2, .3, .4); View.wave(q.pos.x, q.pos.z, 0x2a5a70, 9); }
   function onEvent(e) {
     const S = G(); if (!S) return;
     const quiet = mode === 'menu', fx = !document.hidden, X = quiet ? MUTE : Snd, B = (...a) => { if (!quiet) Ban.show(...a); };
@@ -3063,7 +3072,7 @@
       }
       case 'borrow': {
         X.borrow(); if (fx) { View.wave(P.x, P.z, COL.rd, 9); View.rune('pact', P.x, P.y, P.z, COL.rd, .2, 1.7, .8, 2); View.column(P.x, P.y, P.z, COL.rd, .5, .7); View.spark(P.x, P.y + .4, P.z, COL.rd, 40, 3, -1, .9); View.bump(.3); }
-        if (guide && sim.gn < 7) break; // 引導卡上已經寫了，不再跳橫幅
+        if (guide && sim.gn < CD.GFIGHT) break; // 引導卡上已經寫了，不再跳橫幅
         if (e.free) { B(ET.free(who(e.p), GOODS[e.k]), TN.adv, { pri: 1 }); break; } const q = openDebt(S.p[e.p], e.k), lore = mine && !quiet && !drill && !In.adv ? TX.lore.first : ''; if (lore) In.adv = true;
         B([ET.advBy(who(e.p), ET.adv[e.k]), mine ? ET.advMe[e.k](Math.round(q ? q.t : CD.RULE[e.k]), CD.LATE) : ET.advOp[e.k]], TN.adv, { pri: 1, en: E.adv, lore, d: lore ? 2.6 : 2 }); break;
       }
@@ -3108,9 +3117,9 @@
         const g = SHORT[e.k]; const w = ai(); if (e.how === 'steal') B(ET.warn.steal(w, g), Y, { pri: 2, d: 2.2 });
         else B(ET.warn.short(w, GOODS[e.k], g), TN.warn, { pri: 2, d: 1.9 }); break;
       }
-      case 'dash': if (mode === 'client' && mine) break; if (fx && seen) { if (quiet) View.jet(P.x, P.y - .3, P.z, Math.atan2(-S.p[e.p].dz, -S.p[e.p].dx), 0x9adcff, 16, 5, 1.2, .3, .4); else dashFx(S.p[e.p]); } break;
+      case 'dash': if (mode === 'client' && mine) break; if (fx && seen) { if (quiet) View.jet(P.x, P.y - .3, P.z, Math.atan2(-S.p[e.p].dz, -S.p[e.p].dx), 0xb8f0a0, 16, 5, 1.2, .3, .4); else dashFx(S.p[e.p]); } break;
       case 'trap': if (mine && !quiet) { X.trap(); buzz(14); } break;
-      case 'snare': X.snare(); if (fx) { RU('rune', e, mine ? 0x8fe07a : 0xff6a4a, .4, 2, .7, 2); View.spark(e.x, gy(e.x, e.z) + .3, e.z, 0xe8d8a8, 26, 3); }
+      case 'snare': X.snare(); if (fx) { RU('rune', e, mine ? 0x8fe07a : 0xff6a4a, .4, 2, .7, 2); View.spark(e.x, gy(e.x, e.z) + .3, e.z, 0xffc81e, 26, 3); }
         if (mine) { B(ET.snareMe, A, { d: 1.6 }); In.ping = { x: e.x, z: e.z, t: performance.now() }; buzz(30); } else { B(ET.snare, R, { d: 1.6 }); buzz(60); } break;
       case 'surge': if (seen) { X.surge(); if (fx) { View.ring(P.x, P.y - .1, P.z, 0x9ad8ff, 1.4, .32, .9); View.spark(P.x, P.y + .4, P.z, 0x9ad8ff, 16, 2.6); } } break;
       case 'tgt': X.hit(); if (fx) { View.spark(e.x, e.y, e.z, 0xffe0a0, e.s ? 40 : 22, 4); View.shard(e.x, e.y, e.z, 0xd8c090, e.s ? 26 : 12, 3, .7); View.ring(e.x, e.y - .6, e.z, 0xffd860, 1, .3, .8); } Ban.show([ET.tgt(e.d), S.st.run > 1 ? ET.run(S.st.run) : ''], Y, { d: .8 }); break;
@@ -3124,7 +3133,7 @@
         if (!In.echoT) { In.echoT = true; toast(ET.echo(SHORT[e.k]), 2.4); } break;
       }
       case 'stock': if (!drill) { X.take(); B(ET.stock(SHORT[e.k]), TINT[e.k], { d: 1.4 }); } if (fx) { const q = S.items[e.k]; View.column(q.x, gy(q.x, q.z), q.z, TINT_N[e.k], .4, .7); } break;
-      case 'smoke': X.smoke(); if (fx) View.ring(e.x, gy(e.x, e.z), e.z, 0x9ab0d8, CD.SMOKE_R, .5, .5); break;
+      case 'smoke': X.smoke(); if (fx) View.ring(e.x, gy(e.x, e.z), e.z, 0xa8d0b8, CD.SMOKE_R, .5, .5); break;
       case 'hook': if (seen) { X.hook(); if (fx) View.pl[e.p].kick = 1; } if (!mine && !quiet && seen) toast(ET.hook, 1.2); break;
       case 'hookEnd': if (fx && e.w) { View.spark(e.x, e.y, e.z, 0xffe0a0, 12, 3); if (Math.hypot(S.p[me].pos.x - e.x, S.p[me].pos.z - e.z) < 9) X.guard(); } break;
       case 'mend': if (seen || mine) { if (!quiet) X.mend(); if (fx) { View.ring(P.x, P.y - .1, P.z, 0x7ee05a, 1.5, .45, .9); View.spark(P.x, P.y + .5, P.z, 0x9aff7a, 22, 2.4); } } if (mine && !quiet) toast(ET.mend, 1.6); break;
@@ -3236,7 +3245,7 @@
   /* 沒有鎖定目標時的俯仰角：順著前方地勢，站在高處會自動往下壓 */
   function slope(S, p, ang) { const d = 5, y = floorAt(S.M, p.pos.x + Math.cos(ang) * d, p.pos.z + Math.sin(ang) * d) - p.pos.y; return Math.abs(y) < .2 ? 0 : Math.atan2(y, d); }
   /* 瞄準：滑鼠指向哪就瞄哪；拖曳射擊鍵用搖桿方向；輕點則鎖定看得到的對手 */
-  /* 技能鍵（s = 第幾個）：閃步往移動方向，沒在走就往面向；要瞄準的技能，電腦打游標處，手機可拖曳、輕點則朝目前面向 */
+  /* 技能鍵（s = 第幾個）：越嶺往移動方向，沒在走就往面向；要瞄準的技能，電腦打游標處，手機可拖曳、輕點則朝目前面向 */
   function useSkill(s, t) {
     const S = G(); if (!playing() || S.phase !== 'play') return; const p = S.p[me], id = CD.HEROES[p.hero].k[s], K = CD.SK[id]; if (p.cds[s] > 0) return toast(TX.no.skill(K.n, Math.ceil(p.cds[s])));
     if (p.root > 0 && (id === 'dash' || id === 'rewind' || id === 'swap' || id === 'scaf')) return toast(TX.no.rootMove);
@@ -3364,6 +3373,7 @@
     addEventListener('keydown', e => {
       if (typing(e)) { if (e.key === 'Enter' && e.target.id === 'inCode') $('bGo').click(); return; }
       if (e.code === 'Escape' && !e.repeat && mode !== 'menu' && mode !== 'edit') { if (Lay.on) return Lay.close(false); if (!$('vPause').hidden && !$('menu').hidden) view(null); else if (playing()) pause(); return; }
+      if (!$('vMech').hidden && !$('menu').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); if (e.code === 'ArrowLeft' || Mech.i < Mech.L.length - 1) Mech.go(e.code === 'ArrowLeft' ? -1 : 1); return; }
       if (!playing() || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
       if (e.repeat) return; K[e.code] = true;
@@ -3475,8 +3485,8 @@
       x.imageSmoothingEnabled = false; x.drawImage(this.c, -.5, -.5, M.W, M.D);
       const dot = (q, r, c, e) => { x.beginPath(); x.arc(q.x, q.z, r, 0, 7); x.fillStyle = c; x.fill(); if (e) { x.lineWidth = .22; x.strokeStyle = e; x.stroke(); } };
       const ring = (c, r, col, w, u = 1) => { x.beginPath(); x.arc(c.x, c.z, r, 0, 7); x.lineWidth = w; x.strokeStyle = col; x.globalAlpha = u; x.stroke(); x.globalAlpha = 1; };
-      // 煙幕範圍、自己的絆索
-      for (const f of S.smokes) if (f && f.d <= 0) { x.beginPath(); x.arc(f.x, f.z, CD.SMOKE_R, 0, 7); x.fillStyle = 'rgba(158,176,204,.55)'; x.fill(); }
+      // 山嵐範圍、自己的車輪鎖
+      for (const f of S.smokes) if (f && f.d <= 0) { x.beginPath(); x.arc(f.x, f.z, CD.SMOKE_R, 0, 7); x.fillStyle = 'rgba(150,186,166,.6)'; x.fill(); }
       const tp = S.traps[me]; if (tp) { x.lineWidth = .34; x.strokeStyle = '#8fe07a'; x.beginPath(); x.moveTo(tp.x - .75 * Z, tp.z - .75 * Z); x.lineTo(tp.x + .75 * Z, tp.z + .75 * Z); x.moveTo(tp.x + .75 * Z, tp.z - .75 * Z); x.lineTo(tp.x - .75 * Z, tp.z + .75 * Z); x.stroke(); }
       // 梯子
       M.lads.forEach(L => {
@@ -3629,7 +3639,7 @@
   }
 
   /* ════════ 11. 選單、開局流程與啟動 ════════ */
-  const VIEWS = ['vMain', 'vHost', 'vJoin', 'vEnd', 'vPause', 'vFatal', 'vTurn', 'vFull', 'vAsk', 'vTut'];
+  const VIEWS = ['vMain', 'vHost', 'vJoin', 'vEnd', 'vPause', 'vFatal', 'vTurn', 'vFull', 'vAsk', 'vTut', 'vMech'];
   /* 展示台：主選單放自己選的英雄，結算放贏的那位；其他畫面與對戰中一律關掉 */
   function stage(id) { const Q = CD.Stage; if (!Q) return; if (id === 'vMain') Q.show($('stMain'), Opt.hero); else if (id === 'vEnd' && G()) Q.show($('stWin'), G().p[G().winner].hero, true); else Q.free(); }
   function view(id) { for (const v of VIEWS) $(v).hidden = v !== id; $('menu').hidden = !id; if (id && Lay.on) Lay.close(true, true); if (id) { $('menu').scrollTop = 0; $(id).querySelectorAll('.seg.hc').forEach(s => { const b = s.children[Opt.hero]; if (b) slide(s, b); }); } In.f = false; if (id && In.shot) { In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = ''; } if (setMove(0, 0) && G()) order(inCmd()); stage(id); }
@@ -3697,7 +3707,7 @@
   }
   function showPick() {
     const o = list[pick], v = Maps.validate(o.m); $('mapN').textContent = o.m.name; $('mapT').textContent = v.errors.length ? NT.bad(v.errors[0]) : NT.count(o.tag, o.m.w, o.m.h, pick + 1, list.length); cls($('mapT'), 'bad', !!v.errors.length);
-    CD.thumb($('mapC'), o.m); $('bSolo').disabled = $('bHost').disabled = !!v.errors.length;
+    CD.thumb($('mapC'), o.m); $('bSolo').disabled = $('bHost').disabled = $('mapI').hidden = !!v.errors.length;
   }
   /* 2D 縮圖：任何尺寸都置中縮到剛好 */
   CD.thumb = (cv, m) => {
@@ -3726,18 +3736,32 @@
     ask() { return !this.old && Maps.read('cdj-guide', null) === null; },
     start(n) { Net.close(); fromEditor = false; map = Maps.normalize(Maps.TRAIN); drill = guide = true; this.from = n; begin('solo', 0, Maps.compile(map)); },
     on(e) {
-      if (e.e !== 'guide') return; const n = sim.gn; this.sync(); if (sim.nx >= 0) { if (n < 4) Snd.take(); return; } if (n < CD.GEND) this.put(n, this.get().d);
+      if (e.e !== 'guide') return; const n = sim.gn; this.sync(); if (sim.nx >= 0) { if (n < 4 || n > 6) Snd.take(); return; } if (n < CD.GEND) { this.put(n, this.get().d); if (n === CD.GMECH) Mech.guide(); }
       else { this.put(0, 1); Maps.write('cdj-yq', 1); Coach.d = [1, 1]; Coach.save(); setTimeout(() => { if (guide && sim && sim.gn >= CD.GEND) view('vTut'); }, 500); }
     },
     quit() { this.put(0, 1); toMenu(); },
     pulse(dt) { // 目的地每秒亮一圈
-      if (sim.gn !== 0 || sim.nx >= 0 || (this.pt = (this.pt || 0) - dt) > 0) return; this.pt = .9; const c = CD.GOAL, y = gy(c.x, c.z); View.ring(c.x, y, c.z, 0x4fe0b8, 1.3, .8); View.column(c.x, y, c.z, 0x4fe0b8, .45, .8);
+      if (!CD.GOALS[sim.gn] || sim.nx >= 0 || (this.pt = (this.pt || 0) - dt) > 0) return; this.pt = .9; const c = CD.GOALS[sim.gn], y = gy(c.x, c.z); View.ring(c.x, y, c.z, 0x4fe0b8, 1.3, .8); View.column(c.x, y, c.z, 0x4fe0b8, .45, .8);
     },
     sync() {
-      const n = sim ? sim.gn : 0, on = n < CD.GEND, g = $('gd'), t = TX.gd.S[Math.min(n, 7)], ok = on && sim.nx >= 0, touch = document.body.classList.contains('touch'); g.hidden = !on; cls(g, 'open', true);
-      if (on) { $('gdT').textContent = TX.gd.name; $('gdF').textContent = TX.gd.skip; $('gdX').textContent = TX.gd.quit; $('gdN').textContent = n + 1 + '／' + CD.GEND; $('gdL').innerHTML = '<li class="' + (ok ? 'ok' : 'now') + '"><i>' + (ok ? '✓' : n + 1) + '</i><span><b>' + t[0] + (n === 1 && !ok ? '<u>' + TX.gd.hits(sim.hits, CD.GHITS) + '</u>' : '') + '</b><small>' + t[touch ? 2 : 1] + '</small></span></li>'; $('gdB').hidden = n !== 5; $('gdB').textContent = TX.gd.ok; }
+      const n = sim ? sim.gn : 0, on = n < CD.GEND, g = $('gd'), t = TX.gd.S[Math.min(n, TX.gd.S.length - 1)], ok = on && sim.nx >= 0, touch = document.body.classList.contains('touch'); g.hidden = !on; cls(g, 'open', true);
+      if (on) { $('gdT').textContent = TX.gd.name; $('gdF').textContent = TX.gd.skip; $('gdX').textContent = TX.gd.quit; $('gdN').textContent = n + 1 + '／' + CD.GEND; $('gdL').innerHTML = '<li class="' + (ok ? 'ok' : 'now') + '"><i>' + (ok ? '✓' : n + 1) + '</i><span><b>' + t[0] + (n === 1 && !ok ? '<u>' + TX.gd.hits(sim.hits, CD.GHITS) + '</u>' : '') + '</b><small>' + t[touch ? 2 : 1] + '</small></span></li>'; $('gdB').hidden = n !== 5 && n !== CD.GMECH; $('gdB').textContent = n === CD.GMECH ? TX.gd.cards : TX.gd.ok; }
       const h = on && !ok ? { 1: 'bFire', 2: 'bFire', 3: 'b2' }[n] : ''; for (const id of ['bFire', 'b2']) cls($(id), 'hint', id === h); $('hud').style.setProperty('--gh', on ? g.offsetHeight + 6 + 'px' : '0px');
     }
+  };
+  /* 地圖機制圖卡：一頁一張實際畫面＋會發生什麼＋該怎麼做。引導裡看共通與各地圖的；大廳按「地圖機制」只看選到的那張圖有的 */
+  const Mech = {
+    L: [], i: 0, g: false,
+    has: { tide: M => M.tide, train: M => M.train, dark: M => M.dark, zip: M => M.zips.length || M.g.includes('p'), tele: M => M.tps.length, shard: M => M.shards.length, altar: M => M.g.includes('P') || M.g.includes('X'), river: M => !M.dry && M.wet.some(v => v), high: M => M.lv.includes(2), bush: M => M.g.includes('b'), rune: () => 1, seal: () => 1 },
+    of(M) { return Object.keys(this.has).filter(k => this.has[k](M)); },
+    open(L, g) { this.L = L; this.i = 0; this.g = !!g; view('vMech'); this.draw(); },
+    guide() { this.open(['river', 'altar', 'rune', 'seal', 'tide', 'train', 'dark', 'zip', 'tele', 'shard'], true); },
+    draw() {
+      const k = this.L[this.i], t = TX.mech[k], n = this.L.length, im = $('mcI'), src = q => 'img/mech/' + q + '.webp'; im.src = src(k); im.alt = t[0]; $('mcT').textContent = t[0]; $('mcC').textContent = this.i + 1 + '／' + n; $('mcW').textContent = t[1]; $('mcA').textContent = t[2]; $('mcB').textContent = t[3];
+      const nx = this.L[this.i + 1]; if (nx) new Image().src = src(nx); $('mcP').disabled = !this.i; $('mcN').textContent = nx ? TX.ui.mcNext : this.g ? TX.ui.mcFight : TX.ui.ret; $('mcX').textContent = this.g ? TX.ui.mcSkip : TX.ui.ret; $('mcX').hidden = !nx;
+    },
+    go(d) { const i = this.i + d; if (i < 0) return; if (i >= this.L.length) return this.done(); this.i = i; Snd.ui(); this.draw(); $('menu').scrollTop = 0; },
+    done() { if (!this.g) return view('vMain'); view(null); if (guide && sim && sim.gn === CD.GMECH) sim.go(CD.GFIGHT); }
   };
   const Coach = {
     d: [0, 0], off: false, open: null, k: '',
@@ -3764,9 +3788,10 @@
     const tap = CD.tap; document.querySelectorAll('[data-tr]').forEach(b => tap(b, () => setTr(b.dataset.tr, TR[b.dataset.tr] ? 0 : 1)));
     document.querySelectorAll('[data-trs]').forEach(s => TSEG[s.dataset.trs].forEach((n, i) => { const b = document.createElement('button'); b.className = 'tb'; b.textContent = n; tap(b, () => setTr(s.dataset.trs, i)); s.appendChild(b); }));
     Coach.load(); tap('gdF', () => { if (guide) return sim.skip(); Coach.open = !$('gd').classList.contains('open'); Coach.sync(); }); tap('gdX', () => { if (guide) return Tut.quit(); Coach.off = true; Coach.save(); Coach.sync(); toast(TX.tr.skip); }); tap('trG', () => { trPanel(false); Coach.again(); });
+    tap('mapI', () => { const o = list[pick]; if (o) Mech.open(Mech.of(Maps.compile(o.m))); }); tap('mcP', () => Mech.go(-1)); tap('mcN', () => Mech.go(1)); tap('mcX', () => Mech.done());
     tap('bTut', () => { goLand(); Tut.start(Tut.get().n); }); tap('kGo', () => { goLand(); Tut.start(0); }); tap('kNo', () => { Tut.put(0, 0); goLand(); solo(list[pick].m); });
     tap('tSolo', () => { Opt.lv = 0; Maps.write('cdj-lv', 0); syncPicks(); goLand(); solo(list[pick].m); }); tap('tTrain', () => { goLand(); train(); }); Tut.fresh();
-    const loan = () => { if (guide) return sim.skip(); if (sim && sim.O && !sim.loan()) toast(TX.tr.stock); trPanel(false); }; tap('gdB', loan); tap('trL', loan);
+    const loan = () => { if (guide) return sim.gn === CD.GMECH ? Mech.guide() : sim.skip(); if (sim && sim.O && !sim.loan()) toast(TX.tr.stock); trPanel(false); }; tap('gdB', loan); tap('trL', loan);
     tap('trB', () => trPanel($('trP').hidden)); tap('trR', () => { if (sim && sim.O) { sim.reset(); trPanel(false); toast(TX.tr.reset); } }); tap('bTrain', () => { goLand(); train(); }); syncTr();
   }
   function begin(m, i, M) {
