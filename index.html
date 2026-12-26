@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>清算 / LIQUIDATION</title>
-<meta name="description" content="《清算》LIQUIDATION：暗黑奇幻 3D 等角 1v1 競技場。在迷霧樹林裡預支大招、偷藏真貨、做空對手的未來。手機與電腦都能玩，附訓練場與地圖編輯器。">
+<meta name="description" content="《清算》LIQUIDATION：暗黑奇幻 3D 等角 1v1 競技場。在迷霧中預支未來、奪取原契、做空對手。手機與電腦皆可遊玩，附新手引導、訓練場與地圖編輯器。">
 <link rel="icon" href="icons/icon-64.png" type="image/png" sizes="64x64">
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%230E1115'/%3E%3Cg fill='none' stroke='%23EAE3D2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='5.6' d='M14 13C22 8 42 8 50 13C49 22 34 23 32 32C30 41 15 42 14 51C22 56 42 56 50 51'/%3E%3Cpath stroke-width='3.4' d='M14 13C16 22 29 25 32 32C35 39 48 42 50 51'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='4.6' fill='%23D42A20'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -26,17 +26,18 @@
 <pre id="dbg" hidden></pre>
 <div id="hud" hidden>
   <div id="edge"></div>
+  <div id="liq" hidden aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="1" d="M-2 22L10 18L17 26L25 20L33 33L40 28L47 44L53 40L60 63L66 58L74 84L80 80L90 104"/><path pathLength="1" d="M-2 22L10 18L17 26L25 20L33 33L40 28L47 44L53 40L60 63L66 58L74 84L80 80L90 104"/></svg><div id="liqS"></div></div>
   <div id="arc" aria-hidden="true"></div>
   <div id="stick" aria-hidden="true"><div id="stickB"><i id="stickK"></i></div></div>
 
   <div id="top">
     <section class="fighter me">
-      <div class="nm"><b id="nmMe">你</b><span id="wpMe"></span></div>
+      <div class="nm"><b id="nmMe"></b><span id="wpMe"></span></div>
       <div class="bars"><div class="pp" id="hpMe"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pp sh" id="shMe"><i></i><i></i></div></div>
     </section>
     <section id="score">
       <div class="pips me" id="scMe"><i></i><i></i><i></i><i></i><i></i></div>
-      <div id="rnd"><span id="rndN">0 : 0</span><small id="rndS">第 1 回合</small></div>
+      <div id="rnd"><span id="rndN">0 : 0</span><small id="rndS" data-t="r1"></small></div>
       <div class="pips op" id="scOp"><i></i><i></i><i></i><i></i><i></i></div>
     </section>
     <section class="fighter op">
@@ -46,57 +47,57 @@
   </div>
   <canvas id="mm" aria-hidden="true"></canvas>
   <div id="sys">
-    <button id="sI" data-i="plus" aria-label="鏡頭拉近"></button>
-    <button id="sO" data-i="minus" aria-label="鏡頭拉遠"></button>
-    <button id="sL" data-i="rotL" aria-label="鏡頭左轉 90 度"></button>
-    <button id="sR" data-i="rotR" aria-label="鏡頭右轉 90 度"></button>
-    <button id="sM" aria-label="關閉音效"></button>
-    <button id="sX" data-i="menu" aria-label="選單"></button>
+    <button id="sI" data-i="plus" data-tl="zoomIn"></button>
+    <button id="sO" data-i="minus" data-tl="zoomOut"></button>
+    <button id="sL" data-i="rotL" data-tl="rotL"></button>
+    <button id="sR" data-i="rotR" data-tl="rotR"></button>
+    <button id="sM" data-tl="mute"></button>
+    <button id="sX" data-i="menu" data-tl="menu"></button>
   </div>
 
   <div id="tr">
-    <button id="trB" class="tb wide" aria-expanded="false" aria-controls="trP">訓練設定<kbd>G</kbd></button>
-    <button class="tb wide" data-tr="cd">無冷卻</button>
-    <button class="tb wide" data-tr="god">無敵</button>
+    <button id="trB" class="tb wide" aria-expanded="false" aria-controls="trP" data-t="trSet"></button>
+    <button class="tb wide" data-tr="cd" data-t="trCd"></button>
+    <button class="tb wide" data-tr="god" data-t="trGod"></button>
   </div>
   <div id="trP" hidden>
-    <div class="pk"><span>我方</span><div class="seg hl" data-pick="hero" role="group" aria-label="我的英雄，馬上換上"></div></div>
-    <div class="pk"><span>對手</span><div class="seg hl" data-trs="fhero" role="group" aria-label="對手英雄"></div></div>
-    <div class="pk"><span>動作</span><div class="seg" data-trs="act" role="group" aria-label="對手動作：站著、走動，或由 AI 還擊"></div></div>
-    <p class="note pd">簡單、普通、困難：AI 會還擊</p>
-    <div class="pk"><span>位置</span><div class="seg" data-trs="spot" role="group" aria-label="對手站的位置"></div></div>
-    <div class="trb"><button class="tb wide" data-tr="fgod">對手無敵</button><button class="tb wide" id="trR">重置場地</button><button class="tb wide" id="trL">讓對手借債</button><button class="tb wide" id="trG">重看引導</button></div>
+    <div class="pk"><span data-t="me"></span><div class="seg hl" data-pick="hero" role="group" data-tl="trHeroMe"></div></div>
+    <div class="pk"><span data-t="op"></span><div class="seg hl" data-trs="fhero" role="group" data-tl="trHeroOp"></div></div>
+    <div class="pk"><span data-t="act"></span><div class="seg" data-trs="act" role="group" data-tl="trAct"></div></div>
+    <p class="note pd" data-t="trActNote"></p>
+    <div class="pk"><span data-t="spot"></span><div class="seg" data-trs="spot" role="group" data-tl="trSpot"></div></div>
+    <div class="trb"><button class="tb wide" data-tr="fgod" data-t="trFgod"></button><button class="tb wide" id="trR" data-t="trReset"></button><button class="tb wide" id="trL" data-t="trLoan"></button><button class="tb wide" id="trG" data-t="trGuide"></button></div>
   </div>
-  <section id="gd" hidden aria-label="快速上手三步驟">
-    <div class="gh"><b>快速上手</b><span id="gdN">0／3</span><button id="gdF" aria-expanded="true">收合</button><button id="gdX">跳過</button></div>
+  <section id="gd" hidden data-tl="gdA">
+    <div class="gh"><b id="gdT"></b><span id="gdN">0／3</span><button id="gdF" aria-expanded="true"></button><button id="gdX"></button></div>
     <ol id="gdL"></ol>
-    <button id="gdB" class="tb wide" hidden>讓木人借債</button>
+    <button id="gdB" class="tb wide" hidden></button>
   </section>
   <div id="books">
-  <aside id="ledger" class="panel me none"><h2>因果契約卷軸<span id="ldN">0／2 筆</span></h2><div id="ldB"></div><div id="jams"></div></aside>
-  <aside id="expose" class="panel op none"><h2>敵方懸賞<span id="exN">0／2 筆</span></h2><div id="exB"></div></aside>
+  <aside id="ledger" class="panel me none"><h2><b data-t="ledger"></b><em>DEBT</em><span id="ldN"></span></h2><div id="ldB"></div><div id="jams"></div></aside>
+  <aside id="expose" class="panel op none"><h2><b data-t="expose"></b><em>DEBT</em><span id="exN"></span></h2><div id="exB"></div></aside>
   </div>
-  <div id="banner" role="status"><div><div id="bT"></div><div id="bS"></div></div></div>
+  <div id="banner" role="status"><div><div id="bT"></div><div id="bS"></div><div id="bX" hidden><b id="bE"></b><span id="bL"></span></div></div></div>
   <div id="count" hidden></div>
   <div id="hide"></div>
   <div id="buff"></div>
-  <div id="snare">被絆住了</div>
+  <div id="snare"></div>
   <div id="toast" role="status"></div>
   <div id="prompt" hidden></div>
 
-  <div class="legend" aria-hidden="true"><kbd>WASD</kbd>移動　<kbd>左鍵</kbd>射擊（按住蓄力）　<kbd>滾輪</kbd>縮放</div>
+  <div class="legend" aria-hidden="true" data-t="legend"></div>
   <div id="pad">
     <div id="debts">
-      <button id="b1" class="bor" aria-label="預支空間債：瞬移"><kbd>1</kbd><i data-i="blink"></i><span id="b1T">瞬移</span></button>
-      <button id="b2" class="bor" aria-label="預支武器債：借奧術長弓"><kbd>2</kbd><i data-i="bow"></i><span id="b2T">借弓</span></button>
-      <button id="b3" class="bor" aria-label="預支護盾債：借神盾"><kbd>3</kbd><i data-i="shield"></i><span id="b3T">借盾</span></button>
+      <button id="b1" class="bor" data-tl="b1"><kbd>1</kbd><i data-i="blink"></i><span id="b1T"></span></button>
+      <button id="b2" class="bor" data-tl="b2"><kbd>2</kbd><i data-i="bow"></i><span id="b2T"></span></button>
+      <button id="b3" class="bor" data-tl="b3"><kbd>3</kbd><i data-i="shield"></i><span id="b3T"></span></button>
     </div>
-    <button id="bChop" class="act" data-base="act"><kbd>C</kbd><i id="bChopI"></i><span id="bChopT">砍樹</span><em id="bChopC"></em></button>
+    <button id="bChop" class="act" data-base="act"><kbd>C</kbd><i id="bChopI"></i><span id="bChopT"></span><em id="bChopC"></em></button>
     <button id="bSk0" class="act" data-base="act"><kbd>R</kbd><i id="bSk0I"></i><span id="bSk0T"></span><em id="bSk0C"></em></button>
     <button id="bSk1" class="act" data-base="act"><kbd>T</kbd><i id="bSk1I"></i><span id="bSk1T"></span><em id="bSk1C"></em></button>
-    <button id="bGrab" class="act" data-base="act"><kbd>F</kbd><i id="bGrabI"></i><span id="bGrabT">搬／放</span></button>
-    <button id="bUse" class="act use" data-base="act use"><kbd>Space</kbd><i id="bUseI"></i><span id="bUseT">互動</span></button>
-    <button id="bFire" aria-label="射擊：輕點近戰快打，拖曳瞄住半秒放開是重擊"><svg id="bFireK" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11"/><path d="M20 4v9M20 27v9M4 20h9M27 20h9"/><circle class="pt" cx="20" cy="20" r="1.3"/></svg><span id="bFireT">射擊</span></button>
+    <button id="bGrab" class="act" data-base="act"><kbd>F</kbd><i id="bGrabI"></i><span id="bGrabT"></span></button>
+    <button id="bUse" class="act use" data-base="act use"><kbd>Space</kbd><i id="bUseI"></i><span id="bUseT"></span></button>
+    <button id="bFire" data-tl="fire"><svg id="bFireK" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="11"/><path d="M20 4v9M20 27v9M4 20h9M27 20h9"/><circle class="pt" cx="20" cy="20" r="1.3"/></svg><span id="bFireT"></span></button>
   </div>
 </div>
 
@@ -104,49 +105,49 @@
 <div id="layP" aria-hidden="true"></div>
 <div id="lay" hidden>
   <div id="layF"></div>
-  <div id="layT" role="toolbar" aria-label="自訂按鍵">
+  <div id="layT" role="toolbar" data-tl="keys">
     <b id="layN" role="status"></b>
-    <div class="z"><button id="layA" class="tb" data-i="minus" aria-label="縮小"></button><input id="layR" type="range" step="0.05" aria-label="大小"><button id="layB" class="tb" data-i="plus" aria-label="放大"></button></div>
-    <div class="a"><button id="layS" class="tb wide"></button><button id="layZ" class="tb wide">重設</button><button id="layX" class="tb wide">取消</button><button id="layO" class="tb wide sel">完成</button></div>
+    <div class="z"><button id="layA" class="tb" data-i="minus" data-tl="smaller"></button><input id="layR" type="range" step="0.05" data-tl="size"><button id="layB" class="tb" data-i="plus" data-tl="bigger"></button></div>
+    <div class="a"><button id="layS" class="tb wide"></button><button id="layZ" class="tb wide" data-t="reset"></button><button id="layX" class="tb wide" data-t="cancel"></button><button id="layO" class="tb wide sel" data-t="done"></button></div>
   </div>
 </div>
 
 <!-- ════════ 地圖編輯器 ════════ -->
 <div id="ed" hidden>
   <div id="edTop">
-    <button id="edBack" class="tb" data-i="back" aria-label="返回主選單"></button>
-    <input id="edName" maxlength="20" autocomplete="off" spellcheck="false" aria-label="地圖名稱">
-    <button id="edU" class="tb" data-i="undo" aria-label="復原"></button>
-    <button id="edY" class="tb" data-i="redo" aria-label="重做"></button>
-    <button id="edFile" class="tb wide">存檔／載入</button>
+    <button id="edBack" class="tb" data-i="back" data-tl="back"></button>
+    <input id="edName" maxlength="20" autocomplete="off" spellcheck="false" data-tl="mapName">
+    <button id="edU" class="tb" data-i="undo" data-tl="undo"></button>
+    <button id="edY" class="tb" data-i="redo" data-tl="redo"></button>
+    <button id="edFile" class="tb wide" data-t="file"></button>
   </div>
-  <div id="edBrush" role="toolbar" aria-label="筆刷"></div>
+  <div id="edBrush" role="toolbar" data-tl="brush"></div>
   <div id="edTools">
-    <div class="seg" id="edSize" role="group" aria-label="地圖尺寸"></div>
-    <button id="edM" class="tb wide" data-i="mirror">對稱</button>
+    <div class="seg" id="edSize" role="group" data-tl="mapSize"></div>
+    <button id="edM" class="tb wide" data-i="mirror" data-t="mirror"></button>
     <button id="edTh" class="tb wide"></button>
-    <button id="edTide" class="tb wide">漲退潮</button>
-    <button id="edDark" class="tb wide">跳電</button>
-    <button id="edDry" class="tb wide">乾地</button>
-    <button id="edDef" class="tb wide">還原預設</button>
+    <button id="edTide" class="tb wide" data-t="tide"></button>
+    <button id="edDark" class="tb wide" data-t="dark"></button>
+    <button id="edDry" class="tb wide" data-t="dry"></button>
+    <button id="edDef" class="tb wide" data-t="restore"></button>
     <span id="edMsg" role="status"></span>
-    <button id="edZ" class="tb" data-i="fit" aria-label="重設縮放"></button>
-    <button id="edL" class="tb" data-i="rotL" aria-label="視角左轉 90 度"></button>
-    <button id="edR" class="tb" data-i="rotR" aria-label="視角右轉 90 度"></button>
+    <button id="edZ" class="tb" data-i="fit" data-tl="fit"></button>
+    <button id="edL" class="tb" data-i="rotL" data-tl="viewL"></button>
+    <button id="edR" class="tb" data-i="rotR" data-tl="viewR"></button>
   </div>
   <div id="edAct">
-    <button id="edTest" class="btn pri">直接打 AI 試玩</button>
-    <button id="edHost" class="btn">用這張圖開連線房</button>
+    <button id="edTest" class="btn pri" data-t="edTest"></button>
+    <button id="edHost" class="btn" data-t="edHost"></button>
   </div>
   <div id="edSheet" class="scr" hidden>
     <div class="card">
-      <div class="hd"><h2>存檔與地圖碼</h2><button id="shX" class="tb" data-i="close" aria-label="關閉"></button></div>
-      <div class="duo"><button id="shSave" class="btn pri">存到這台裝置</button><button id="shNew" class="btn">空白新地圖</button></div>
-      <h3>載入地圖（內建範本＝預設的樣子）</h3>
+      <div class="hd"><h2 data-t="sheet"></h2><button id="shX" class="tb" data-i="close" data-tl="close"></button></div>
+      <div class="duo"><button id="shSave" class="btn pri" data-t="save"></button><button id="shNew" class="btn" data-t="blank"></button></div>
+      <h3 data-t="loadT"></h3>
       <div id="shList"></div>
-      <h3>JSON 地圖碼</h3>
-      <textarea id="shJson" rows="4" spellcheck="false" autocomplete="off" aria-label="JSON 地圖碼"></textarea>
-      <div class="tri"><button id="shCopy" class="btn sm">複製</button><button id="shPaste" class="btn sm">貼上</button><button id="shApply" class="btn sm alt">套用地圖碼</button></div>
+      <h3 data-t="json"></h3>
+      <textarea id="shJson" rows="4" spellcheck="false" autocomplete="off" data-tl="json"></textarea>
+      <div class="tri"><button id="shCopy" class="btn sm" data-t="copy"></button><button id="shPaste" class="btn sm" data-t="paste"></button><button id="shApply" class="btn sm alt" data-t="apply"></button></div>
     </div>
   </div>
 </div>
@@ -154,110 +155,107 @@
 <!-- ════════ 選單 ════════ -->
 <div id="menu" class="scr">
   <div class="card" id="vMain" hidden>
-    <div class="ttl"><div class="lock"><img src="icons/logo.jpg" width="224" height="224" alt=""><i></i><div><h1>清算</h1><p class="sub">LIQUIDATION</p></div></div><label id="idRow">玩家 ID<input id="inName" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="最多 8 字"></label></div>
+    <div class="ttl"><div class="lock"><img src="icons/logo.jpg" width="224" height="224" alt=""><i></i><div><h1 data-t="title"></h1><p class="sub">LIQUIDATION</p></div></div><label id="idRow"><span data-t="id"></span><input id="inName" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" data-tp="id8"></label></div>
     <div class="st bad" id="netNote" hidden></div>
     <div id="mapPick">
-      <button id="mapP" class="tb" data-i="prev" aria-label="上一張地圖"></button>
+      <button id="mapP" class="tb" data-i="prev" data-tl="prevMap"></button>
       <canvas id="mapC" width="180" height="132" aria-hidden="true"></canvas>
       <div><b id="mapN"></b><small id="mapT"></small></div>
-      <button id="mapX" class="tb" data-i="next" aria-label="下一張地圖"></button>
+      <button id="mapX" class="tb" data-i="next" data-tl="nextMap"></button>
     </div>
     <div class="stg" id="stMain"></div>
-    <div id="picks"><div class="pk"><span>英雄</span><div class="seg hc" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero"></p></div>
-    <div class="pk" id="lvRow"><span>AI</span><div class="seg" data-pick="lv" role="group" aria-label="AI 難度"></div></div>
+    <div id="picks"><div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><p class="note pd" data-desc="hero"></p></div>
+    <div class="pk" id="lvRow"><span>AI</span><div class="seg" data-pick="lv" role="group" data-tl="lv"></div></div>
     <div class="btns">
-      <button class="btn pri" id="bSolo">單人挑戰：對戰 AI</button>
-      <div class="duo"><button class="btn" id="bHost">建立連線房</button><button class="btn alt" id="bJoin">加入房間</button></div>
-      <div class="duo"><button class="btn grn" id="bTrain">訓練場</button><button class="btn grn" id="bEdit">地圖編輯器</button></div>
+      <button class="btn pri" id="bSolo" data-t="solo"></button>
+      <div class="duo"><button class="btn" id="bHost" data-t="host"></button><button class="btn alt" id="bJoin" data-t="join"></button></div>
+      <div class="trio"><button class="btn grn" id="bTut" data-t="tut"></button><button class="btn grn" id="bTrain" data-t="train"></button><button class="btn grn" id="bEdit" data-t="edit"></button></div>
     </div>
     <details class="how">
-      <summary>怎麼玩？先拿大招，再還真貨</summary>
-      <ul>
-        <li><b>預支</b>瞬移、奧術長弓或不朽神盾，倒數立刻開始。時限內摸到場上的真貨就平帳：長弓補到至少 2 發，神盾則加速 2.5 秒。逾期扣 3 血、東西被收回，剩 3 血以下就會死。</li>
-        <li><b>做空</b>對手欠債時，搶先到真貨旁按「做空」粉碎它，2.5 秒後他直接自爆，剩幾滴血都一樣。</li>
-        <li><b>藏匿</b>按「搬／放」把真貨扛走，藏進樹林再預支；或扛著它鑽樹林，讓欠債的人追著你跑。真貨離開神壇又有人欠債時，每 3 秒會閃一次「共鳴波紋」，指出大概位置。</li>
-        <li><b>真貨登場與重鑄</b>每回合前 8 秒純對槍：場上沒有真貨，也不能預支長弓和神盾（瞬移可以）。最後 3 秒神壇亮光柱，第 8 秒兩件同時出現。真貨用掉後，20 秒會在原本的神壇重鑄，最後 4 秒有光柱預告。</li>
-        <li><b>大地圖「四野荒城」</b>長弓和神盾每回合換位置，開場先看小地圖的菱形。四個角落有碎片（小地圖的三角形）：撿 1 片，欠的債多 3 秒；湊滿 2 片，最後撿到弓片就換 1 發長弓，盾片就換 1 層護盾。撿走後 12 秒再生。</li>
-        <li><b>河道</b>涉水慢 15%，留下的水紋在迷霧裡也看得到；走踏石就不會。水流會推人，也會把丟在水裡的真貨往下游帶。橋可以用長弓射斷，或砍兩下。</li>
-        <li><b>會動的地圖</b>港口會漲潮，深水會沖走人；地鐵有列車衝過中央軌道；夜市會跳電，視野變短；工地有滑索和一砍就拆的臨時牆。發生前幾秒都有預告。</li>
-        <li><b>祭壇</b>抵押祭壇扣 1 血並暴露 4 秒，換一次不用還的預支。沙漏祭壇站滿 3 秒，你的債多 3 秒，對手的債少 3 秒。</li>
-        <li><b>查封縮圈</b>60 秒後每 8 秒從最外圈封一圈。站在封鎖區會一直暴露，真貨困在裡面會傳回神壇。</li>
-        <li><b>樹林</b>走得進去，進去就隱身。對手要貼身、從高處俯視，或也在樹林裡 3 格內才看得到你。開槍會暴露。牆擋視線也擋子彈，樹林不擋。</li>
-        <li><b>高低差</b>河道、平地、高地三層。高處看得遠、能看穿樹林；低處看不到高處的人，除非他開槍或背債。走斜坡或爬梯上去，走到邊緣就能跳下來。</li>
-        <li><b>前方視野</b>只看得到面向的前半圓，背後的對手要轉身才看得到。貼身，或對手開槍時例外；背後有人開槍，畫面邊緣會亮起紅色弧光指方向。</li>
-        <li><b>英雄</b>十三位選一位（左右滑），各有兩個技能，按 R／T 或手機的兩顆技能鍵。遊俠：閃步（衝刺中打不到）、煙幕（丟在腳下補 1 點血，開槍會露出 0.45 秒）。督軍：絆索（1.2 秒不能位移）、鎖鏈鉤（扣 1 點血並拉過來，高一階也鉤得到）。術士：反應失衡（跑速 +10%，5 秒）、時光倒流（對手看得到落點）。律師：暫緩執行（自己的債多 5 秒，被做空的多 2.5 秒；沒債時補 1 血）、當庭緘默（7 格內看得到的對手，2.5 秒不能借債做空）。建工：灌漿成壁（3 格牆撐 5 秒，每格打 2 槍會破，附安全帽擋 1 槍）、鷹架凌空（崖邊搭梯爬上去，兩邊都能用 8 秒）。魔術：替身登台（假人往前跑 4 秒，對手打中就補你 1 點血，出場時本人隱身 0.8 秒）、袖底換牌（和假人換位，或換 8 格內的木箱）。要瞄準的技能，手機可按住拖曳。消防：揚程逐浪（面前 5 格，推開 2 格，沖散煙幕和油）、破拆叩關（劈開樹、木箱、牆，貼身扣 1 點血）。醫師：靜候縫合（站定 1 秒補 1 點血，被打就中斷）、淺眠劑量（下一發命中的話，2.5 秒跑不快、不能放技能）。會計：掀簿盤點（4 秒看見對手和真貨）、凍結餘額（對手 2.5 秒碰不到一件真貨，他那筆債的倒數也放慢一半）。快遞：負重如期（4 秒不減速，踩油、中絆索也不怕）、無人簽收（丟箱砸 1 點血，落地當 6 秒掩體）。攝影：瞳孔失焦（正面看著你的人 1.8 秒只看得到 2 格）、望盡景深（3 秒射程多 5 格）。電工：跳閘一瞬（2 格內定住對手 1 秒）、短路街區（箱子 3 格內對手不能放技能，打 1 槍就壞）。廚師：原味奉還（0.8 秒內彈回正面的飛彈）、油花滿地（對手踩到就打滑，5 秒）。</li>
-        <li><b>訓練場</b>打靶、試英雄和技能，不分勝負，附「快速上手」三步驟。左上角可以開關無冷卻、無敵，擺對手的位置，或讓 AI 上場陪練。</li>
-        <li><b>因果符文</b>開打 9 秒後開始出現，輪流落在兩個爭奪點。疾走：跑更快；展期：倒數多 5 秒；暗影：隱身，射擊就現形；洞察：看穿迷霧。</li>
-        <li><b>快打與重擊</b>輕點是快打，扣 1 血，7 格內自動鎖定，更遠就打不準。按住射擊鍵拖曳瞄準（電腦按住左鍵），瞄住半秒再放開是重擊：扣 2 血、彈速快一半。黃框是預測點，瞄準線靠近會輕輕吸過去。蓄力時走比較慢，手上的光對手看得到，中彈就要重蓄；拖回中心可以取消。每顆按鍵、小地圖和搖桿都能搬位置、改大小，選單下方按「自訂按鍵」。</li>
-        <li><b>空間債</b>瞬移上高地（梯口旁 1 格內不能選），走到梯口踢下梯子，讓過去的你爬上來會合。對手在梯腳放干擾器，整塊高地 7 秒內都上不去，斜坡也一樣。</li>
-      </ul>
+      <summary data-t="how"></summary>
+      <ul id="howL"></ul>
     </details>
-    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys">自訂按鍵</button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="gfx"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full">全螢幕</button><button class="lk" id="bVer" hidden></button></div>
+    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys" data-t="keys"></button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="gfx"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full" data-t="full"></button><button class="lk" id="bVer" hidden></button></div>
+  </div>
+
+  <div class="card" id="vAsk" hidden>
+    <h2 data-t="askT"></h2>
+    <p class="note" data-t="askP"></p>
+    <div class="btns"><button class="btn pri" id="kGo" data-t="askGo"></button><button class="btn" id="kNo" data-t="askNo"></button></div>
+  </div>
+
+  <div class="card" id="vTut" hidden>
+    <h2 data-t="tutT"></h2>
+    <p data-t="tutP"></p>
+    <p class="note" data-t="tutN"></p>
+    <div class="btns"><button class="btn pri" id="tSolo" data-t="tutSolo"></button><div class="duo"><button class="btn" id="tTrain" data-t="train"></button><button class="btn alt" data-back data-t="toMenu"></button></div></div>
   </div>
 
   <div class="card" id="vHost" hidden>
-    <h2>建立連線房</h2>
+    <h2 data-t="host"></h2>
     <p class="note" id="hostMap"></p>
     <output id="outCode" class="code">·····</output>
-    <div class="duo"><button class="btn" id="bCopy" disabled>複製房號</button><button class="btn" id="bLink" disabled>傳邀請連結</button></div>
+    <div class="duo"><button class="btn" id="bCopy" disabled data-t="copyCode"></button><button class="btn" id="bLink" disabled data-t="link"></button></div>
     <div class="st" id="stHost" role="status"></div>
-    <div class="btns duo"><button class="btn" id="bHostRetry">換一個房號</button><button class="btn" data-back>返回</button></div>
+    <div class="btns duo"><button class="btn" id="bHostRetry" data-t="newCode"></button><button class="btn" data-back data-t="ret"></button></div>
   </div>
 
   <div class="card" id="vJoin" hidden>
-    <h2>加入房間</h2>
-    <p class="note">輸入 Host 給你的 5 位數房號，地圖會自動同步。</p>
-    <input id="inCode" class="code" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="48291" aria-label="房號">
-    <div class="pk"><span>英雄</span><div class="seg hc" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero"></p>
-    <div class="st" id="stJoin" role="status">等待輸入房號。</div>
-    <div class="btns duo"><button class="btn pri" id="bGo">連線</button><button class="btn" data-back>返回</button></div>
+    <h2 data-t="join"></h2>
+    <p class="note" data-t="joinNote"></p>
+    <input id="inCode" class="code" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="48291" data-tl="code">
+    <div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><p class="note pd" data-desc="hero"></p>
+    <div class="st" id="stJoin" role="status" data-t="waitCode"></div>
+    <div class="btns duo"><button class="btn pri" id="bGo" data-t="connect"></button><button class="btn" data-back data-t="ret"></button></div>
   </div>
 
   <div class="card" id="vTurn" hidden>
     <svg class="turn" viewBox="0 0 64 64" aria-hidden="true"><rect x="21" y="8" width="22" height="42" rx="4"/><path d="M52 24a22 22 0 01-14 32M44 50l-7 6 7 6"/></svg>
-    <h2>把手機轉橫</h2>
-    <p class="note">轉過去就自動開打。沒反應的話，先關掉手機的「直向鎖定」。</p>
-    <div class="btns"><button class="btn" id="tPort">維持直向玩</button></div>
+    <h2 data-t="turnT"></h2>
+    <p class="note" data-t="turnP"></p>
+    <div class="btns"><button class="btn" id="tPort" data-t="portrait"></button></div>
   </div>
 
   <div class="card" id="vPause" hidden>
-    <h2 id="pT">暫停</h2>
+    <h2 id="pT"></h2>
     <p class="note" id="pN"></p>
-    <div class="pk"><span>英雄</span><div class="seg hc" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero" data-next></p>
+    <div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><p class="note pd" data-desc="hero" data-next></p>
     <div class="btns">
-      <button class="btn pri" id="pGo">繼續對戰</button>
-      <button class="btn" id="pRe">重新開局</button>
-      <button class="btn grn" id="pEd" hidden>回到地圖編輯器</button>
-      <button class="btn" data-back>返回主選單</button>
+      <button class="btn pri" id="pGo" data-t="goOn"></button>
+      <button class="btn" id="pRe" data-t="again"></button>
+      <button class="btn grn" id="pEd" hidden data-t="toEd"></button>
+      <button class="btn" data-back data-t="toMenu"></button>
     </div>
-    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys">自訂按鍵</button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="gfx"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full">全螢幕</button></div>
+    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys" data-t="keys"></button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="gfx"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full" data-t="full"></button></div>
   </div>
 
   <div class="card" id="vEnd" hidden>
     <div class="stg" id="stWin"></div>
     <h2 id="endT"></h2>
+    <p id="endE" class="ens"></p>
     <div class="fin" id="endS"></div>
     <p id="endP"></p>
     <blockquote id="endQ" hidden></blockquote>
-    <table class="led"><caption>因果帳本</caption><thead><tr><th></th><th scope="col" id="endMe">你</th><th scope="col" id="endWho">對手</th></tr></thead><tbody id="endL"></tbody></table>
+    <table class="led"><caption data-t="tally"></caption><thead><tr><th></th><th scope="col" id="endMe"></th><th scope="col" id="endWho"></th></tr></thead><tbody id="endL"></tbody></table>
     <div class="st" id="stEnd" role="status" hidden></div>
-    <div class="btns"><button class="btn pri" id="bAgain">再戰一場</button><button class="btn grn" id="eEd" hidden>回到地圖編輯器</button><button class="btn" data-back>返回主選單</button></div>
+    <div class="btns"><button class="btn pri" id="bAgain" data-t="rematch"></button><button class="btn grn" id="eEd" hidden data-t="toEd"></button><button class="btn" data-back data-t="toMenu"></button></div>
   </div>
 
   <div class="card" id="vFull" hidden>
-    <h2>去掉網址列，全螢幕玩</h2>
-    <p>Safari 的網址列網頁關不掉，要從主畫面打開：</p>
-    <ol class="ways"><li>按 Safari 的「分享」鍵（方框向上箭頭）</li><li>選「加入主畫面」；有「以網頁 App 開啟」就打開它</li><li>關掉這頁，改從主畫面的「清算」圖示進來</li></ol>
-    <div class="btns"><button class="btn" id="fBack">知道了，先這樣玩</button></div>
+    <h2 data-t="fullT"></h2>
+    <p data-t="fullP"></p>
+    <ol class="ways"><li data-t="full1"></li><li data-t="full2"></li><li data-t="full3"></li></ol>
+    <div class="btns"><button class="btn" id="fBack" data-t="fullB"></button></div>
   </div>
 
   <div class="card" id="vFatal" hidden>
-    <h2>無法啟動 3D 場景</h2>
+    <h2 data-t="no3d"></h2>
     <p id="fatalP"></p>
-    <div class="btns"><button class="btn pri" onclick="location.reload()">重新載入</button></div>
+    <div class="btns"><button class="btn pri" onclick="location.reload()" data-t="reload"></button></div>
   </div>
 </div>
 
+<script src="js/text.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- async：PeerJS 連不上時，打 AI 與地圖編輯器照常運作 -->
 <script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>

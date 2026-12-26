@@ -7,7 +7,14 @@
 (function () {
   'use strict';
   if (typeof document === 'undefined' || window.self !== window.top || !/^https?:$/.test(location.protocol)) return;
-  const KEY = 'cdj-ver', $ = id => document.getElementById(id), lm = Date.parse(document.lastModified) || 0, page = location.href.split(/[?#]/)[0];
+  /* 剛好拿到「快取的舊網頁＋新的程式」時會缺文字檔：整組重抓、重載一次就好 */
+  if (!window.CD || !window.CD.TX) {
+    try { if (sessionStorage.getItem('cdj-heal')) return; sessionStorage.setItem('cdj-heal', 1); } catch (e) { return; }
+    const own = [...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(e => e.src || e.href).filter(u => u.startsWith(location.origin + '/'));
+    Promise.all([location.href.split(/[?#]/)[0], new URL('js/text.js', location.href.split(/[?#]/)[0]).href, ...own].map(u => fetch(u, { cache: 'reload' }))).then(() => location.reload(), () => {});
+    return;
+  }
+  const UX = window.CD.TX.upd, KEY = 'cdj-ver', $ = id => document.getElementById(id), lm = Date.parse(document.lastModified) || 0, page = location.href.split(/[?#]/)[0];
   const get = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return -1; } }, set = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   /* 沒有檔案時間時，document.lastModified 會是「現在」，不能拿來比；改用上次記下的伺服器時間 */
   const real = lm > 0 && lm < performance.timeOrigin - 3000, mine = real ? lm : Math.max(0, get(KEY));
@@ -17,19 +24,19 @@
   const idle = () => { const m = $('menu'), v = $('vMain'), a = document.activeElement; return m && v && !m.hidden && !v.hidden && !(a && /INPUT|TEXTAREA/.test(a.tagName)); };
   const say = t => { if (window.CD && CD.Game && CD.Game.toast) CD.Game.toast(t, 3); };
   async function reload(t) {
-    if (busy || get(KEY) === t || !quota() || !set(KEY, t)) return; busy = true; say('有新版本，更新中…'); // 同一版只試一次，不會無限重載
+    if (busy || get(KEY) === t || !quota() || !set(KEY, t)) return; busy = true; say(UX.going); // 同一版只試一次，不會無限重載
     try { await Promise.all(files().map(u => fetch(u, { cache: 'reload' }))); } catch (e) { set(KEY, mine); busy = false; return; }
     location.reload();
   }
   async function check(ask) {
     if (busy || !ask && Date.now() - at < 20000) return; at = Date.now();
     try {
-      const r = await fetch(page, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('last-modified')); if (!r.ok || !t) return; if (!mine) { set(KEY, t); if (ask) say('已經是最新版'); return; }
-      if (t > mine + 1500) { if (ask) set(KEY, 0); next = t; go(); } else if (ask) say('已經是最新版');
-    } catch (e) { if (ask) say('現在連不上網路，等一下再試'); }
+      const r = await fetch(page, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('last-modified')); if (!r.ok || !t) return; if (!mine) { set(KEY, t); if (ask) say(UX.latest); return; }
+      if (t > mine + 1500) { if (ask) set(KEY, 0); next = t; go(); } else if (ask) say(UX.latest);
+    } catch (e) { if (ask) say(UX.offline); }
   }
   const go = () => { if (next && idle()) reload(next); };
-  const b = $('bVer'); if (b && !mine) { b.textContent = '檢查更新'; b.hidden = false; b.addEventListener('click', () => check(true)); } else if (b) { const d = new Date(mine), p = n => String(n).padStart(2, '0'); b.textContent = '版本 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + '・檢查更新'; b.hidden = false; b.addEventListener('click', () => check(true)); }
+  const b = $('bVer'); if (b && !mine) { b.textContent = UX.check; b.hidden = false; b.addEventListener('click', () => check(true)); } else if (b) { const d = new Date(mine), p = n => String(n).padStart(2, '0'); b.textContent = UX.ver((d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())); b.hidden = false; b.addEventListener('click', () => check(true)); }
   const old = get(KEY); if (!real) { /* 等 check() 記下伺服器時間 */ } else if (old === 0) set(KEY, mine); else if (old > 0 && mine > old + 1500) { next = mine; } // 網頁是新的、其他檔案可能還是快取的舊檔：整組重抓一次
   setTimeout(() => { go(); check(); }, 1200); setInterval(() => { go(); }, 2000); setInterval(() => check(), 300000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); addEventListener('pageshow', e => { if (e.persisted) check(); });

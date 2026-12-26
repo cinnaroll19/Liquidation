@@ -7,7 +7,7 @@
    ════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
-  const CD = root.CD = root.CD || {};
+  const CD = root.CD = root.CD || {}, NX = CD.TX.net;
   const PROTO = 20, PREFIX = 'causality-jungle-pvp-v20-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
@@ -38,8 +38,8 @@
     recv(l, m) {
       if (!m || typeof m !== 'object' || l !== Net.link) return;
       Net.seen = performance.now();
-      if (m.t === 'bye') return Net.lost('對手已離開房間。');
-      if (m.t === 'full') return Net.lost('房間已滿。');
+      if (m.t === 'bye') return Net.lost(NX.left);
+      if (m.t === 'full') return Net.lost(NX.full);
       Net.onMsg(m);
     },
     lost(why) { if (!Net.link) return; Net.close(); Net.onLost(why); },
@@ -56,14 +56,14 @@
     },
     why(e) {
       switch (e && e.type) {
-        case 'peer-unavailable': return '找不到這個房號，請確認 Host 還停在等待畫面。';
-        case 'browser-incompatible': return '這個瀏覽器不支援 WebRTC。';
-        case 'webrtc': return 'WebRTC 連線失敗，可能被防火牆或 VPN 擋住。';
-        default: return '連不上 PeerJS 配對伺服器。';
+        case 'peer-unavailable': return NX.noRoom;
+        case 'browser-incompatible': return NX.noRtc;
+        case 'webrtc': return NX.rtc;
+        default: return NX.noServer;
       }
     },
     peerLink: c => ({ kind: 'PeerJS', send: o => { if (c.open) c.send(o); }, close: () => { try { c.close(); } catch (e) {} } }),
-    tabLink: (bc, me, to) => ({ kind: '本機雙分頁', to, send: o => { try { bc.postMessage({ from: me, to, d: o }); } catch (e) {} }, close() {} }),
+    tabLink: (bc, me, to) => ({ kind: NX.tab, to, send: o => { try { bc.postMessage({ from: me, to, d: o }); } catch (e) {} }, close() {} }),
     openTabs(code, h) {
       if (typeof BroadcastChannel === 'undefined') return null;
       try { const b = new BroadcastChannel(PREFIX + code); b.onmessage = e => e.data && h(e.data); return b; } catch (e) { return null; }
@@ -83,30 +83,30 @@
           if (Net.attach(l)) Net.onOpen(l);
         } else if (m.to === me && Net.link && Net.link.to === m.from) Net.recv(Net.link, m.d);
       });
-      Net.onState('wait', '正在連接 PeerJS 配對伺服器…', null);
+      Net.onState('wait', NX.connecting, null);
       const offline = why => {
         if (g !== Net.gen || Net.link) return;
-        if (bc) Net.onState('warn', why + ' 目前只能用同一個瀏覽器的另一個分頁加入；打 AI 和地圖編輯器不受影響。', code);
-        else Net.onState('bad', why + ' 線上對戰暫時不能用，打 AI 和地圖編輯器不受影響。', null);
+        if (bc) Net.onState('warn', NX.tabOnly(why), code);
+        else Net.onState('bad', NX.off(why), null);
       };
       Net.lib().then(ok => {
         if (g !== Net.gen || Net.link) return;
-        if (!ok) return offline('PeerJS 載入失敗（離線或網路受限）。');
+        if (!ok) return offline(NX.noPeer);
         let ready = false, p;
-        try { p = Net.peer = new root.Peer(PREFIX + code, { debug: 0 }); } catch (e) { return offline('PeerJS 無法啟動。'); }
-        Net.timer = setTimeout(() => { if (!ready) offline('PeerJS 配對伺服器沒有回應。'); }, 12000);
+        try { p = Net.peer = new root.Peer(PREFIX + code, { debug: 0 }); } catch (e) { return offline(NX.noStart); }
+        Net.timer = setTimeout(() => { if (!ready) offline(NX.silent); }, 12000);
         p.on('open', () => {
           if (g !== Net.gen) return;
           ready = true; clearTimeout(Net.timer);
-          if (!Net.link) Net.onState('ok', '房間已開啟，等待對手加入…', code);
+          if (!Net.link) Net.onState('ok', NX.open, code);
         });
         p.on('connection', c => {
           if (g !== Net.gen) return c.close();
           const l = Net.peerLink(c);
           c.on('open', () => { if (g === Net.gen && Net.attach(l)) Net.onOpen(l); });
           c.on('data', d => Net.recv(l, d));
-          c.on('close', () => { if (Net.link === l) Net.lost('對手已斷線。'); });
-          c.on('error', () => { if (Net.link === l) Net.lost('連線中斷。'); });
+          c.on('close', () => { if (Net.link === l) Net.lost(NX.gone); });
+          c.on('error', () => { if (Net.link === l) Net.lost(NX.broken); });
         });
         // 手機切到背景時訊號伺服器常斷線，回來自動重連讓房號繼續有效
         p.on('disconnected', () => {
@@ -123,15 +123,15 @@
     /* ── 加入 ── */
     join(raw) {
       const code = String(raw).replace(/\D/g, '');
-      if (code.length !== 5) { Net.onState('bad', '房號是 5 位數字，例如 48291。'); return; }
+      if (code.length !== 5) { Net.onState('bad', NX.code); return; }
       Net.close();
       const g = ++Net.gen, me = 'c' + Math.random();
       Net.role = 'client'; Net.code = code;
-      Net.onState('wait', '正在尋找房間 ' + code + '…');
+      Net.onState('wait', NX.find(code));
       const fail = w => { if (g !== Net.gen || Net.link) return; clearTimeout(Net.timer); Net.close(); Net.onState('bad', w); };
       const bc = Net.bc = Net.openTabs(code, m => {
         if (g !== Net.gen || m.to !== me) return;
-        if (m.full) return fail('房間已滿。');
+        if (m.full) return fail(NX.full);
         if (m.welcome && !Net.link) { const l = Net.tabLink(bc, me, m.from); if (Net.attach(l)) Net.onOpen(l); }
         else if (Net.link && Net.link.to === m.from) Net.recv(Net.link, m.d);
       });
@@ -140,18 +140,18 @@
         if (g !== Net.gen || Net.link) return;
         Net.lib().then(ok => {
           if (g !== Net.gen || Net.link) return;
-          if (!ok) return fail('PeerJS 載入失敗（離線或網路受限），也沒有在其他分頁找到這個房號。打 AI 不受影響。');
+          if (!ok) return fail(NX.noPeerJoin);
           let p;
-          try { p = Net.peer = new root.Peer({ debug: 0 }); } catch (e) { return fail('PeerJS 無法啟動。'); }
-          Net.timer = setTimeout(() => fail('連線逾時。請確認房號，或請 Host 重新開房。'), 15000);
+          try { p = Net.peer = new root.Peer({ debug: 0 }); } catch (e) { return fail(NX.noStart); }
+          Net.timer = setTimeout(() => fail(NX.slow), 15000);
           p.on('error', e => { if (!Net.link) fail(Net.why(e)); });
           p.on('open', () => {
             if (g !== Net.gen || Net.link) return;
             const c = p.connect(PREFIX + code, { reliable: true, serialization: 'json' }), l = Net.peerLink(c);
             c.on('open', () => { if (g === Net.gen && Net.attach(l)) Net.onOpen(l); });
             c.on('data', d => Net.recv(l, d));
-            c.on('close', () => { if (Net.link === l) Net.lost('Host 已斷線。'); });
-            c.on('error', () => { if (Net.link === l) Net.lost('連線中斷。'); else fail('WebRTC 連線失敗。'); });
+            c.on('close', () => { if (Net.link === l) Net.lost(NX.hostGone); });
+            c.on('error', () => { if (Net.link === l) Net.lost(NX.broken); else fail(NX.rtcFail); });
           });
         });
       }, 350);

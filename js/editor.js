@@ -7,20 +7,20 @@
    ════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
-  const CD = root.CD, Maps = CD.Maps;
+  const CD = root.CD, X = CD.TX.ed, Maps = CD.Maps;
   const $ = id => document.getElementById(id);
 
   /* [代號, 圖示, 名稱, 物件字元] */
   const BRUSH = [
-    ['L2', 'high', '2 高地', ''], ['L1', 'flat', '1 平地', ''], ['L0', 'river', '0 河道', ''], ['ramp', 'ramp', '斜坡', 'R'], ['ladder', 'ladder', '繩梯', 'H'],
-    ['wall', 'wall', '石柱牆', '#'], ['cover', 'cover', '低掩體', 'c'], ['tree', 'tree', '擋路大樹', 'T'], ['bush', 'bush', '躲人樹林', 'b'], ['crate', 'carry', '可推路障', 'x'],
-    ['s', 'stone', '踏石', 's'], ['fr', 'flow', '水流 →', '>'], ['fl', 'flow', '水流 ←', '<'], ['fd', 'flow', '水流 ↓', 'v'], ['fu', 'flow', '水流 ↑', '^'], ['w', 'deep', '深水', 'w'], ['br', 'bridge', '木橋', '='],
-    ['p', 'ply', '臨時牆', 'p'], ['G', 'gate', '關著的閘門', 'G'], ['O', 'gate', '開著的閘門', 'O'], ['S', 'sw', '閘門開關', 'S'], ['Z', 'zip', '滑索起點', 'Z'], ['z', 'zip', '滑索終點', 'z'],
-    ['P', 'pawn', '抵押祭壇', 'P'], ['X', 'glass', '沙漏祭壇', 'X'], ['n', 'sign', '招牌燈', 'n'], ['t', 'rail', '列車軌道', 't'],
-    ['gun', 'bow', '真長弓', ''], ['shield', 'shield', '真神盾', ''], ['p1', 'flag1', 'P1 天輝', ''], ['p2', 'flag2', 'P2 夜魘', ''], ['erase', 'erase', '橡皮擦', '.']
+    ['L2', 'high', X.br.L2, ''], ['L1', 'flat', X.br.L1, ''], ['L0', 'river', X.br.L0, ''], ['ramp', 'ramp', X.br.ramp, 'R'], ['ladder', 'ladder', X.br.ladder, 'H'],
+    ['wall', 'wall', X.br.wall, '#'], ['cover', 'cover', X.br.cover, 'c'], ['tree', 'tree', X.br.tree, 'T'], ['bush', 'bush', X.br.bush, 'b'], ['crate', 'carry', X.br.crate, 'x'],
+    ['s', 'stone', X.br.s, 's'], ['fr', 'flow', X.br.fr, '>'], ['fl', 'flow', X.br.fl, '<'], ['fd', 'flow', X.br.fd, 'v'], ['fu', 'flow', X.br.fu, '^'], ['w', 'deep', X.br.w, 'w'], ['br', 'bridge', X.br.br, '='],
+    ['p', 'ply', X.br.p, 'p'], ['G', 'gate', X.br.G, 'G'], ['O', 'gate', X.br.O, 'O'], ['S', 'sw', X.br.S, 'S'], ['Z', 'zip', X.br.Z, 'Z'], ['z', 'zip', X.br.z, 'z'],
+    ['P', 'pawn', X.br.P, 'P'], ['X', 'glass', X.br.X, 'X'], ['n', 'sign', X.br.n, 'n'], ['t', 'rail', X.br.t, 't'],
+    ['gun', 'bow', X.br.gun, ''], ['shield', 'shield', X.br.shield, ''], ['p1', 'flag1', X.br.p1, ''], ['p2', 'flag2', X.br.p2, ''], ['erase', 'erase', X.br.erase, '.']
   ];
 
-  const THN = { '': '野外', harbor: '港口', site: '工地', market: '夜市', metro: '地鐵站' }, MIR = { fr: 'fl', fl: 'fr', p1: 'p2', p2: 'p1' };
+  const THN = X.th, MIR = { fr: 'fl', fl: 'fr', p1: 'p2', p2: 'p1' };
   const NM = Maps.NOMARK;
   const Ed = CD.Editor = {
     map: null, S: null, brush: 'L2', mirror: false, undo: [], redo: [], dirty: false, stroke: null, pts: new Map(), cur: null, msgT: 0,
@@ -33,21 +33,21 @@
       }
       for (const [w, h] of Maps.SIZES) { const b = document.createElement('button'); b.className = 'tb'; b.textContent = w + '×' + h; b.dataset.w = w; $('edSize').appendChild(b); CD.tap(b, () => Ed.resize(w, h)); }
       /* 整張地圖的開關：主題、漲退潮、跳電、低地有沒有水 */
-      CD.tap('edTh', () => { const k = Object.keys(THN); Ed.commit(() => { Ed.map.theme = k[(k.indexOf(Ed.map.theme || '') + 1) % k.length]; }); Ed.say('外觀：' + THN[Ed.map.theme || '']); });
-      for (const [id, k, a, b] of [['edTide', 'tide', '漲退潮：開。每 25 秒切換，漲潮時深水格不能走', '漲退潮：關'], ['edDark', 'dark', '跳電：開。每 30 秒暗 5 秒，招牌燈附近看得見', '跳電：關'], ['edDry', 'dry', '低地改成乾的坑道，沒有水', '低地是河道，涉水會變慢']]) CD.tap(id, () => { const on = Ed.map[k] ? 0 : 1; Ed.commit(() => { Ed.map[k] = on; }); Ed.say(on ? a : b); });
+      CD.tap('edTh', () => { const k = Object.keys(THN); Ed.commit(() => { Ed.map.theme = k[(k.indexOf(Ed.map.theme || '') + 1) % k.length]; }); Ed.say(X.look(THN[Ed.map.theme || ''])); });
+      for (const [id, k, a, b] of [['edTide', 'tide', ...X.tide], ['edDark', 'dark', ...X.dark], ['edDry', 'dry', ...X.dry]]) CD.tap(id, () => { const on = Ed.map[k] ? 0 : 1; Ed.commit(() => { Ed.map[k] = on; }); Ed.say(on ? a : b); });
       CD.tap('edL', () => Ed.turn(-1)); CD.tap('edR', () => Ed.turn(1)); CD.tap('edZ', () => Ed.fit());
       CD.tap('edU', () => Ed.history('undo', 'redo')); CD.tap('edY', () => Ed.history('redo', 'undo'));
-      CD.tap('edM', () => { Ed.mirror = !Ed.mirror; Ed.sync(); Ed.say(Ed.mirror ? '左右對稱繪製：開' : '左右對稱繪製：關'); });
+      CD.tap('edM', () => { Ed.mirror = !Ed.mirror; Ed.sync(); Ed.say(Ed.mirror ? X.mirOn : X.mirOff); });
       CD.tap('edDef', () => Ed.reset()); CD.tap('edBack', () => CD.Game.menu()); CD.tap('edFile', () => Ed.sheet(true)); CD.tap('shX', () => Ed.sheet(false));
       CD.tap('edTest', () => Ed.launch('test')); CD.tap('edHost', () => Ed.launch('host'));
       $('edName').addEventListener('change', e => { Ed.commit(() => { Ed.map.name = e.target.value; }); e.target.value = Ed.map.name; });
       $('edName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
       // 存檔／載入／JSON 面板
-      CD.tap('shSave', () => { const ok = Maps.save(Ed.map); Ed.say(ok ? '已存檔「' + Ed.map.name + '」' : '這個瀏覽器不允許存檔，請改用複製地圖碼'); Ed.fill(); });
+      CD.tap('shSave', () => { const ok = Maps.save(Ed.map); Ed.say(ok ? X.saved(Ed.map.name) : X.noSave); Ed.fill(); });
       CD.tap('shNew', () => { Ed.load(Maps.blank(Ed.map.w, Ed.map.h)); Ed.sheet(false); });
-      CD.tap('shCopy', () => { const t = $('shJson').value = Maps.encode(Ed.map); CD.copyText(t).then(ok => { if (!ok) $('shJson').select(); Ed.say(ok ? '地圖碼已複製，貼給朋友就能用' : '請長按下方文字手動複製'); }); });
+      CD.tap('shCopy', () => { const t = $('shJson').value = Maps.encode(Ed.map); CD.copyText(t).then(ok => { if (!ok) $('shJson').select(); Ed.say(ok ? X.copied : X.hold); }); });
       CD.tap('shPaste', () => {
-        const no = () => { $('shJson').value = ''; $('shJson').focus(); Ed.say('請把地圖碼貼到下方框框，再按「套用地圖碼」'); };
+        const no = () => { $('shJson').value = ''; $('shJson').focus(); Ed.say(X.paste); };
         if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { if (!t.trim()) return no(); $('shJson').value = t; Ed.apply(t); }, no); else no();
       });
       CD.tap('shApply', () => Ed.apply($('shJson').value));
@@ -74,19 +74,19 @@
 
     /* 換掉整張地圖（範本、讀檔、貼上地圖碼），可以復原 */
     load(m) { Ed.commit(() => { Ed.map = Maps.normalize(m); }); Ed.fit(); },
-    apply(t) { try { Ed.load(t); Ed.sheet(false); Ed.say('已套用「' + Ed.map.name + '」'); } catch (e) { Ed.say(e.message); } },
+    apply(t) { try { Ed.load(t); Ed.sheet(false); Ed.say(X.applied(Ed.map.name)); } catch (e) { Ed.say(e.message); } },
     commit(f) { const old = JSON.stringify(Ed.map); f(); Ed.map = Maps.normalize(Ed.map); Ed.push(old); Ed.sync(); },
     push(old) { if (old === JSON.stringify(Ed.map)) return; Ed.undo.push(old); if (Ed.undo.length > 60) Ed.undo.shift(); Ed.redo = []; Ed.dirty = true; Maps.label(Ed.map); Ed.touch(old); Maps.setDraft(Ed.map); },
     /* 這次第一筆改動：如果上次的草稿是另一張圖，先幫它存到「我的地圖」，不會被蓋掉 */
-    touch(old) { if (Ed.touched) return; Ed.touched = true; const d = Maps.draft(), n = d && JSON.stringify(d) !== old ? Maps.keep(d) : ''; if (n) Ed.say('上次的草稿已存成「' + n + '」'); },
+    touch(old) { if (Ed.touched) return; Ed.touched = true; const d = Maps.draft(), n = d && JSON.stringify(d) !== old ? Maps.keep(d) : ''; if (n) Ed.say(X.kept(n)); },
     /* 還原成內建的那一張；認不出是哪張（改過名字、自己畫的），就打開清單讓人選 */
-    reset() { const t = Maps.base(Ed.map); if (!t) { Ed.sheet(true); return Ed.say('選一張內建地圖，按「載入」就會還原'); } if (Maps.pure(Ed.map)) return Ed.say('「' + t.name + '」已經是預設的樣子'); Ed.load(t); Ed.say('已還原「' + t.name + '」，按 ↶ 可以反悔'); },
+    reset() { const t = Maps.base(Ed.map); if (!t) { Ed.sheet(true); return Ed.say(X.pickTpl); } if (Maps.pure(Ed.map)) return Ed.say(X.isPure(t.name)); Ed.load(t); Ed.say(X.restored(t.name)); },
     history(a, b) { if (!Ed[a].length) return; Ed[b].push(JSON.stringify(Ed.map)); Ed.map = Maps.normalize(Ed[a].pop()); Ed.dirty = true; Maps.setDraft(Ed.map); Ed.sync(); },
 
     pick(k) { Ed.brush = k; Ed.sync(); },
     /* 換尺寸：內容置中，縮小時超出的部分會裁掉（可以復原） */
     resize(w, h) {
-      if (Ed.map.w === w) return; const cut = w < Ed.map.w; Ed.commit(() => { Ed.map = Maps.resize(Ed.map, w, h); }); Ed.fit(); Ed.say('地圖改成 ' + w + '×' + h + (cut ? '，超出的部分已裁掉，可按 ↶ 復原' : '，原本的內容置中'));
+      if (Ed.map.w === w) return; const cut = w < Ed.map.w; Ed.commit(() => { Ed.map = Maps.resize(Ed.map, w, h); }); Ed.fit(); Ed.say(X.size(w + '×' + h, cut));
     },
     turn(d) { CD.Game.turn(d); CD.View.turned = true; CD.Audio.ui(); },
     fit() { const v = CD.View; v.zoom = 1; v.panX = v.panY = 0; },
@@ -94,9 +94,9 @@
 
     sync() {
       document.querySelectorAll('.br').forEach(b => { const on = b.dataset.k === Ed.brush; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
-      document.querySelectorAll('#edSize .tb').forEach(b => { const on = +b.dataset.w === Ed.map.w; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); $('edM').classList.toggle('sel', Ed.mirror); $('edTh').textContent = '外觀：' + THN[Ed.map.theme || '']; for (const [id, k] of [['edTide', 'tide'], ['edDark', 'dark'], ['edDry', 'dry']]) { $(id).classList.toggle('sel', !!Ed.map[k]); $(id).setAttribute('aria-pressed', !!Ed.map[k]); } $('edU').disabled = !Ed.undo.length; $('edY').disabled = !Ed.redo.length;
+      document.querySelectorAll('#edSize .tb').forEach(b => { const on = +b.dataset.w === Ed.map.w; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); $('edM').classList.toggle('sel', Ed.mirror); $('edTh').textContent = X.look(THN[Ed.map.theme || '']); for (const [id, k] of [['edTide', 'tide'], ['edDark', 'dark'], ['edDry', 'dry']]) { $(id).classList.toggle('sel', !!Ed.map[k]); $(id).setAttribute('aria-pressed', !!Ed.map[k]); } $('edU').disabled = !Ed.undo.length; $('edY').disabled = !Ed.redo.length;
       if (document.activeElement !== $('edName')) $('edName').value = Ed.map.name;
-      const v = Maps.validate(Ed.map), bad = v.errors.length; $('edMsg').textContent = bad ? '✖ ' + v.errors[0] : v.warns.length ? '△ ' + v.warns[0] : '✔ 可以開打'; $('edMsg').className = bad ? 'bad' : v.warns.length ? 'warn' : ''; $('edTest').disabled = $('edHost').disabled = !!bad;
+      const v = Maps.validate(Ed.map), bad = v.errors.length; $('edMsg').textContent = bad ? '✖ ' + v.errors[0] : v.warns.length ? '△ ' + v.warns[0] : X.ok; $('edMsg').className = bad ? 'bad' : v.warns.length ? 'warn' : ''; $('edTest').disabled = $('edHost').disabled = !!bad;
     },
     launch(how) { const v = Maps.validate(Ed.map); if (v.errors.length) return Ed.say(v.errors[0]); if (Ed.touched) Maps.setDraft(Ed.map); const m = Maps.clone(Ed.map); if (how === 'test') { $('ed').hidden = true; Ed.fit(); CD.Game.test(m); } else CD.Game.host(m); },
 
@@ -110,15 +110,15 @@
     cell(x, z, k) {
       const m = Ed.map, g = Maps.at(m.g, x, z), L = +Maps.at(m.t, x, z), G = c => Maps.put(m.g, x, z, c), is = n => m[n] && m[n][0] === x && m[n][1] === z, mark = Maps.MARKS.find(is);
       if (k[0] === 'L') { Maps.put(m.t, x, z, k[1]); if ((g === 'R' && k === 'L2') || (g === 'H' && k === 'L0') || (k !== 'L0' && 's=<>^vw'.includes(g)) || (g === 'Z' && k !== 'L2') || (g === 'z' && k === 'L2')) G('.'); return; }
-      if (k === 'erase') { if (g === '.' && mark) return '出生點和真貨只能移動，不能刪除'; G('.'); return; }
+      if (k === 'erase') { if (g === '.' && mark) return X.noErase; G('.'); return; }
       if (Maps.MARKS.includes(k)) {
-        if (mark && mark !== k && (k[0] === 'p') === (mark[0] === 'p')) return k[0] === 'p' ? '兩個出生點不能重疊' : '這格已經有另一件真貨'; if (NM.includes(g)) G('.'); m[k] = [x, z]; if (k[0] !== 'p' && m.alts) { delete m.alts; Ed.say('真貨改成固定位置，不再每回合換位'); } return;
+        if (mark && mark !== k && (k[0] === 'p') === (mark[0] === 'p')) return k[0] === 'p' ? X.overP : X.overG; if (NM.includes(g)) G('.'); m[k] = [x, z]; if (k[0] !== 'p' && m.alts) { delete m.alts; Ed.say(X.fixed); } return;
       }
-      const c = BRUSH.find(b => b[0] === k)[3]; if (mark && NM.includes(c)) return '這格有出生點或真貨，請先把它移開';
+      const c = BRUSH.find(b => b[0] === k)[3]; if (mark && NM.includes(c)) return X.onMark;
       if ('s=<>^vw'.includes(c)) Maps.put(m.t, x, z, '0'); // 水裡的東西：順便把這格挖成河道
-      if (c === 'Z' && L !== 2) return '滑索起點要畫在高地上'; if (c === 'z' && L === 2) return '滑索終點要畫在平地或低地'; if (c === 'X') for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.g[j][i] === 'X') Maps.put(m.g, i, j, '.'); // 沙漏只能有一座
-      if (c === 'R' && L === 2) return '斜坡要畫在低的那一格，旁邊接高一階的地形';
-      if (c === 'H' && !Maps.DIR4.some(([a, b]) => { const u = x + a, v = z + b; return u >= 0 && v >= 0 && u < m.w && v < m.h && +m.t[v][u] < L; })) return '梯子要畫在高地邊緣，旁邊是低處';
+      if (c === 'Z' && L !== 2) return X.zipA; if (c === 'z' && L === 2) return X.zipB; if (c === 'X') for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.g[j][i] === 'X') Maps.put(m.g, i, j, '.'); // 沙漏只能有一座
+      if (c === 'R' && L === 2) return X.ramp;
+      if (c === 'H' && !Maps.DIR4.some(([a, b]) => { const u = x + a, v = z + b; return u >= 0 && v >= 0 && u < m.w && v < m.h && +m.t[v][u] < L; })) return X.lad;
       G(c);
     },
 
@@ -170,11 +170,11 @@
       const box = $('shList'); box.textContent = '';
       const row = (m, kind, del) => {
         const e = document.createElement('div'), c = document.createElement('canvas'), n = document.createElement('div'), b = document.createElement('button'); e.className = 'mrow'; c.width = 90; c.height = 66; CD.thumb(c, m);
-        n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = m.name; n.lastChild.textContent = kind; b.className = 'btn sm'; b.textContent = '載入'; CD.tap(b, () => { Ed.load(m); Ed.sheet(false); Ed.say('已載入「' + m.name + '」，可以按 ↶ 復原'); }); e.append(c, n, b);
-        if (del) { const x = document.createElement('button'); x.className = 'btn sm warn'; x.textContent = '刪除'; CD.tap(x, () => { if (x.dataset.ok) { Maps.remove(m.name); Ed.fill(); } else { x.dataset.ok = 1; x.textContent = '確定？'; setTimeout(() => { delete x.dataset.ok; x.textContent = '刪除'; }, 2500); } }); e.append(x); }
+        n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = m.name; n.lastChild.textContent = kind; b.className = 'btn sm'; b.textContent = X.load; CD.tap(b, () => { Ed.load(m); Ed.sheet(false); Ed.say(X.loaded(m.name)); }); e.append(c, n, b);
+        if (del) { const x = document.createElement('button'); x.className = 'btn sm warn'; x.textContent = X.del; CD.tap(x, () => { if (x.dataset.ok) { Maps.remove(m.name); Ed.fill(); } else { x.dataset.ok = 1; x.textContent = X.sure; setTimeout(() => { delete x.dataset.ok; x.textContent = X.del; }, 2500); } }); e.append(x); }
         box.appendChild(e);
       };
-      Maps.TEMPLATES.forEach(m => row(Maps.normalize(m), '內建範本')); Maps.saved().forEach(m => row(m, '我的地圖', true));
+      Maps.TEMPLATES.forEach(m => row(Maps.normalize(m), X.tpl)); Maps.saved().forEach(m => row(m, X.mine, true));
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

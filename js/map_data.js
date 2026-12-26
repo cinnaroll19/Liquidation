@@ -20,7 +20,7 @@
    ════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
-  const CD = root.CD = root.CD || {};
+  const CD = root.CD = root.CD || {}, MX = CD.TX.map;
   const LH = 1.15;                                   // 一階的高度（一格 = 1）
   const SIZES = [[15, 11], [21, 15], [25, 19], [37, 27], [63, 45]], DEF = 2;
   const OBJ = '.#cTbxRHs=<>^vwpGOSZzPXnt', NOMARK = '#cTxRpwGOSPX=', THEMES = ['harbor', 'site', 'market', 'metro'], FLOW = '><v^', MARKS = ['p1', 'p2', 'gun', 'shield'];
@@ -558,13 +558,13 @@
   const fill = (w, h, c) => Array.from({ length: h }, () => c.repeat(w));
   const blank = (w = SIZES[DEF][0], h = SIZES[DEF][1]) => {
     const m = h >> 1, c = w >> 1;
-    return { v: 2, name: '未命名地圖', w, h, t: fill(w, h, '1'), g: fill(w, h, '.'), p1: [1, m], p2: [w - 2, m], gun: [c, 1], shield: [c, m] };
+    return { v: 2, name: MX.noname, w, h, t: fill(w, h, '1'), g: fill(w, h, '.'), p1: [1, m], p2: [w - 2, m], gun: [c, 1], shield: [c, m] };
   };
 
   /* 訓練場：不放進地圖清單。左上靶道、中間空地、右邊高地、下面石牆＋樹林＋河道 */
   const TRAIN = (() => {
     const m = blank(25, 19), box = (rows, x0, x1, z0, z1, c) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) put(rows, x, z, c); };
-    m.name = '訓練場'; box(m.t, 19, 23, 5, 10, '2'); box(m.g, 17, 18, 7, 8, 'R'); put(m.g, 21, 10, 'H');
+    m.name = MX.train; box(m.t, 19, 23, 5, 10, '2'); box(m.g, 17, 18, 7, 8, 'R'); put(m.g, 21, 10, 'H');
     box(m.t, 19, 23, 13, 17, '0'); box(m.g, 19, 19, 14, 16, 'R');
     box(m.g, 12, 16, 13, 17, 'b'); box(m.g, 7, 7, 13, 17, '#'); box(m.g, 3, 5, 0, 0, 'b');
     put(m.g, 14, 7, 'c'); put(m.g, 11, 12, 'c'); put(m.g, 15, 11, 'x'); put(m.g, 4, 12, 'x');
@@ -591,15 +591,15 @@
   }
 
   function rows(src, set, w, h, label) {
-    if (!Array.isArray(src) || src.length !== h) throw new Error(label + '必須是 ' + h + ' 列');
+    if (!Array.isArray(src) || src.length !== h) throw new Error(MX.rows(label, h));
     return src.map(r => {
-      if (typeof r !== 'string' || r.length !== w) throw new Error(label + '每列必須是 ' + w + ' 個字');
+      if (typeof r !== 'string' || r.length !== w) throw new Error(MX.cols(label, w));
       return Array.from(r, c => set.includes(c) ? c : set[0]).join('');
     });
   }
   /* v1 → v2：1 樓 = 平地（1 階），2 樓高台 = 高地（2 階），再置中到 25 × 19 */
   function migrate(raw) {
-    const g = rows(raw.g, '.#cTbx', 15, 11, '1 樓圖層'), d = rows(raw.d, '.PH', 15, 11, '2 樓圖層');
+    const g = rows(raw.g, '.#cTbx', 15, 11, MX.f1), d = rows(raw.d, '.PH', 15, 11, MX.f2);
     const m = { v: 2, name: raw.name, w: 15, h: 11, t: fill(15, 11, '1'), g };
     for (let z = 0; z < 11; z++) for (let x = 0; x < 15; x++) if (d[z][x] !== '.') { put(m.t, x, z, '2'); put(m.g, x, z, d[z][x] === 'H' ? 'H' : '.'); }
     for (const k of MARKS) m[k] = Array.isArray(raw[k]) ? raw[k].slice(0, 2) : null;
@@ -609,15 +609,15 @@
   /* 把任何來源（貼上、連線、localStorage）的資料洗成合法地圖；洗不動就丟出看得懂的錯誤 */
   function normalize(raw) {
     if (typeof raw === 'string') {
-      try { raw = JSON.parse(raw); } catch (e) { throw new Error('這不是有效的 JSON 地圖碼'); }
+      try { raw = JSON.parse(raw); } catch (e) { throw new Error(MX.json); }
     }
-    if (!raw || typeof raw !== 'object') throw new Error('地圖碼格式不對');
+    if (!raw || typeof raw !== 'object') throw new Error(MX.form);
     if (raw.d && !raw.t) raw = migrate(raw);
     const w = raw.w, h = raw.h;
-    if (!SIZES.some(s => s[0] === w && s[1] === h)) throw new Error('地圖尺寸只支援 ' + SIZES.map(s => s.join('×')).join('、'));
+    if (!SIZES.some(s => s[0] === w && s[1] === h)) throw new Error(MX.size(SIZES.map(s => s.join('×')).join('、')));
     const m = {
-      v: 2, name: String(raw.name || '未命名地圖').replace(/[<>&"'\\]/g, '').slice(0, 20) || '未命名地圖', w, h,
-      t: rows(raw.t, '102', w, h, '高度圖層'), g: rows(Array.isArray(raw.g) ? raw.g.map(r => typeof r === 'string' ? r.replace(/~/g, 'v') : r) : raw.g, OBJ, w, h, '物件圖層')
+      v: 2, name: String(raw.name || MX.noname).replace(/[<>&"'\\]/g, '').slice(0, 20) || MX.noname, w, h,
+      t: rows(raw.t, '102', w, h, MX.lh), g: rows(Array.isArray(raw.g) ? raw.g.map(r => typeof r === 'string' ? r.replace(/~/g, 'v') : r) : raw.g, OBJ, w, h, MX.lg)
     }; flags(raw, m);
     for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const c = m.g[z][x], L = m.t[z][x]; if (('s=<>^vw'.includes(c) && L !== '0') || (c === 'Z' && L !== '2') || (c === 'z' && L === '2')) put(m.g, x, z, '.'); } // 河道的東西只能放在河道，滑索要從高往低
     for (const k of MARKS) {
@@ -698,23 +698,23 @@
 
   /* 開局前檢查：errors 不能開打，warns 只是提醒 */
   function validate(map) {
-    const errors = [], warns = [], names = { p1: 'P1 出生點', p2: 'P2 出生點', gun: '真長弓', shield: '真神盾' };
-    for (const k in names) if (!map[k]) errors.push('缺少' + names[k]);
+    const errors = [], warns = [], names = MX.marks;
+    for (const k in names) if (!map[k]) errors.push(MX.miss(names[k]));
     if (errors.length) return { errors, warns };
-    if (map.p1.join() === map.p2.join()) errors.push('P1 和 P2 不能在同一格');
-    if (map.gun.join() === map.shield.join()) errors.push('真長弓和真神盾不能在同一格');
+    if (map.p1.join() === map.p2.join()) errors.push(MX.sameP);
+    if (map.gun.join() === map.shield.join()) errors.push(MX.sameG);
     const M = compile(map), S = CD.newState(M), c = k => ({ x: map[k][0], y: M.lv[map[k][1] * M.W + map[k][0]], z: map[k][1] });
     CD.setTerrain(S, [], []);                        // 樹可以砍、箱子可以推，先當作沒有箱子
     const f = [0, 1].map(i => CD.flood3D(S, M.spawn[i], null, { chop: 1 }).dist), id = p => p.z * M.W + p.x;
-    if (f[0][id(c('p2'))] > 1e8 && f[1][id(c('p1'))] > 1e8) errors.push('兩個出生點完全不相通');
-    for (const k of ['gun', 'shield']) for (const i of [0, 1]) if (f[i][id(c(k))] > 1e8) { warns.push('P' + (i + 1) + ' 走不到' + names[k] + '，要瞬移或踢梯'); break; }
-    if (M.tide) { S.hi = true; CD.setTerrain(S, [], []); if (CD.flood3D(S, M.spawn[0], null, { chop: 1 }).dist[id(c('p2'))] > 1e8) warns.push('漲潮時兩邊會完全隔開，留一條踏石或橋'); S.hi = false; }
-    if (map.tide && !M.tide) warns.push('開了漲退潮，但沒有深水格'); if (M.gates.length && !M.sw.length) warns.push('有閘門但沒有開關');
-    if (M.g.filter(c => c === 'Z').length !== M.zips.length) warns.push('滑索沒有終點');
-    if (M.badR.length) warns.push('有斜坡沒接到高一階的地形');
-    if (M.badH.length) warns.push('有梯口不在高地邊緣');
-    if (!M.lads.some(l => M.lv[l.z * M.W + l.x] === 2)) warns.push('沒有附梯口的高地，空間債無法使用');
-    else if (!M.canWarp) warns.push('高地太小，離梯口 2 格以上才能瞬移，空間債無法使用');
+    if (f[0][id(c('p2'))] > 1e8 && f[1][id(c('p1'))] > 1e8) errors.push(MX.cutOff);
+    for (const k of ['gun', 'shield']) for (const i of [0, 1]) if (f[i][id(c(k))] > 1e8) { warns.push(MX.cant(i + 1, names[k])); break; }
+    if (M.tide) { S.hi = true; CD.setTerrain(S, [], []); if (CD.flood3D(S, M.spawn[0], null, { chop: 1 }).dist[id(c('p2'))] > 1e8) warns.push(MX.tideCut); S.hi = false; }
+    if (map.tide && !M.tide) warns.push(MX.tideNo); if (M.gates.length && !M.sw.length) warns.push(MX.gateNo);
+    if (M.g.filter(c => c === 'Z').length !== M.zips.length) warns.push(MX.zipNo);
+    if (M.badR.length) warns.push(MX.ramp);
+    if (M.badH.length) warns.push(MX.lad);
+    if (!M.lads.some(l => M.lv[l.z * M.W + l.x] === 2)) warns.push(MX.noHigh);
+    else if (!M.canWarp) warns.push(MX.small);
     return { errors, warns };
   }
 
@@ -731,7 +731,7 @@
 
   /* 草稿和內建地圖同名時改叫「（改）」，清單上才分得出來 */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), base = m => m && TEMPLATES.find(t => t.name === m.name.replace(/（改）$/, '')), pure = m => { const t = base(m); return !!t && same({ ...normalize(t), name: '' }, { ...normalize(m), name: '' }); };
-  const label = m => { if (m && TEMPLATES.some(t => t.name === m.name) && !pure(m)) m.name += '（改）'; return m; };
+  const label = m => { if (m && TEMPLATES.some(t => t.name === m.name) && !pure(m)) m.name += MX.edited; return m; };
   /* 另存一份，不蓋掉同名的舊存檔；存滿 30 張就不動，免得擠掉別人 */
   function keep(map) {
     const m = normalize(map), a = saved(); if (pure(m) || a.some(o => same(o, m))) return ''; if (a.length >= 30) return ''; const n = m.name.slice(0, 17); let i = 2; while (a.some(o => o.name === m.name)) m.name = n + ' ' + i++;
