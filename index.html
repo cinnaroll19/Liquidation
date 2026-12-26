@@ -54,8 +54,8 @@
     <button class="tb wide" data-tr="god">無敵</button>
   </div>
   <div id="trP" hidden>
-    <div class="pk"><span>我方</span><div class="seg" data-pick="hero" role="group" aria-label="我的英雄，馬上換上"></div></div>
-    <div class="pk"><span>對手</span><div class="seg" data-trs="fhero" role="group" aria-label="對手英雄"></div></div>
+    <div class="pk"><span>我方</span><div class="seg hl" data-pick="hero" role="group" aria-label="我的英雄，馬上換上"></div></div>
+    <div class="pk"><span>對手</span><div class="seg hl" data-trs="fhero" role="group" aria-label="對手英雄"></div></div>
     <div class="pk"><span>動作</span><div class="seg" data-trs="act" role="group" aria-label="對手動作：站著、走動，或由 AI 還擊"></div></div>
     <p class="note pd">簡單、普通、困難：AI 會還擊</p>
     <div class="pk"><span>位置</span><div class="seg" data-trs="spot" role="group" aria-label="對手站的位置"></div></div>
@@ -151,7 +151,7 @@
       <div><b id="mapN"></b><small id="mapT"></small></div>
       <button id="mapX" class="tb" data-i="next" aria-label="下一張地圖"></button>
     </div>
-    <div id="picks"><div class="pk"><span>英雄</span><div class="seg" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero"></p></div>
+    <div id="picks"><div class="pk"><span>英雄</span><div class="seg hc" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero"></p></div>
     <div class="pk" id="lvRow"><span>AI</span><div class="seg" data-pick="lv" role="group" aria-label="AI 難度"></div></div>
     <div class="btns">
       <button class="btn pri" id="bSolo">單人挑戰：對戰 AI</button>
@@ -191,7 +191,7 @@
     <h2>加入房間</h2>
     <p class="note">輸入 Host 給你的 5 位數房號，地圖會自動同步。</p>
     <input id="inCode" class="code" maxlength="5" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="48291" aria-label="房號">
-    <div class="pk"><span>英雄</span><div class="seg" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero"></p>
+    <div class="pk"><span>英雄</span><div class="seg hc" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero"></p>
     <div class="st" id="stJoin" role="status">等待輸入房號。</div>
     <div class="btns duo"><button class="btn alt" id="bGo">連線</button><button class="btn" data-back>返回</button></div>
   </div>
@@ -206,7 +206,7 @@
   <div class="card" id="vPause" hidden>
     <h2 id="pT">暫停</h2>
     <p class="note" id="pN"></p>
-    <div class="pk"><span>英雄</span><div class="seg" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero" data-next></p>
+    <div class="pk"><span>英雄</span><div class="seg hc" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero" data-next></p>
     <div class="btns">
       <button class="btn pri" id="pGo">繼續對戰</button>
       <button class="btn" id="pRe">重新開局</button>
