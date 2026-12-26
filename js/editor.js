@@ -30,7 +30,7 @@
       CD.tap('edL', () => Ed.turn(-1)); CD.tap('edR', () => Ed.turn(1)); CD.tap('edZ', () => Ed.fit());
       CD.tap('edU', () => Ed.history('undo', 'redo')); CD.tap('edY', () => Ed.history('redo', 'undo'));
       CD.tap('edM', () => { Ed.mirror = !Ed.mirror; Ed.sync(); Ed.say(Ed.mirror ? '左右對稱繪製：開' : '左右對稱繪製：關'); });
-      CD.tap('edBack', () => CD.Game.menu()); CD.tap('edFile', () => Ed.sheet(true)); CD.tap('shX', () => Ed.sheet(false));
+      CD.tap('edDef', () => Ed.reset()); CD.tap('edBack', () => CD.Game.menu()); CD.tap('edFile', () => Ed.sheet(true)); CD.tap('shX', () => Ed.sheet(false));
       CD.tap('edTest', () => Ed.launch('test')); CD.tap('edHost', () => Ed.launch('host'));
       $('edName').addEventListener('change', e => { Ed.commit(() => { Ed.map.name = e.target.value; }); e.target.value = Ed.map.name; });
       $('edName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
@@ -59,8 +59,8 @@
     },
     on: () => CD.Game.mode === 'edit',
 
-    open(m) { Ed.undo = []; Ed.redo = []; Ed.pts.clear(); Ed.stroke = null; Ed.cur = null; $('ed').hidden = false; Ed.map = Maps.normalize(m); Ed.S = null; Ed.sheet(false); Ed.sync(); Ed.rebuild(); CD.Game.aimCamera(true); },
-    close() { $('ed').hidden = true; Ed.sheet(false); Maps.setDraft(Ed.map); Ed.view().zoom = 1; Ed.view().panX = Ed.view().panY = 0; },
+    open(m) { Ed.touched = false; Ed.undo = []; Ed.redo = []; Ed.pts.clear(); Ed.stroke = null; Ed.cur = null; $('ed').hidden = false; Ed.map = Maps.normalize(m); Ed.S = null; Ed.sheet(false); Ed.sync(); Ed.rebuild(); CD.Game.aimCamera(true); },
+    close() { $('ed').hidden = true; Ed.sheet(false); if (Ed.touched) Maps.setDraft(Ed.map); Ed.view().zoom = 1; Ed.view().panX = Ed.view().panY = 0; },
     view: () => CD.View,
     say(m) { CD.Game.toast(m, 2.2); },
 
@@ -68,7 +68,11 @@
     load(m) { Ed.commit(() => { Ed.map = Maps.normalize(m); }); Ed.fit(); },
     apply(t) { try { Ed.load(t); Ed.sheet(false); Ed.say('已套用「' + Ed.map.name + '」'); } catch (e) { Ed.say(e.message); } },
     commit(f) { const old = JSON.stringify(Ed.map); f(); Ed.map = Maps.normalize(Ed.map); Ed.push(old); Ed.sync(); },
-    push(old) { if (old === JSON.stringify(Ed.map)) return; Ed.undo.push(old); if (Ed.undo.length > 60) Ed.undo.shift(); Ed.redo = []; Ed.dirty = true; Maps.setDraft(Ed.map); },
+    push(old) { if (old === JSON.stringify(Ed.map)) return; Ed.undo.push(old); if (Ed.undo.length > 60) Ed.undo.shift(); Ed.redo = []; Ed.dirty = true; Maps.label(Ed.map); Ed.touch(old); Maps.setDraft(Ed.map); },
+    /* 這次第一筆改動：如果上次的草稿是另一張圖，先幫它存到「我的地圖」，不會被蓋掉 */
+    touch(old) { if (Ed.touched) return; Ed.touched = true; const d = Maps.draft(), n = d && JSON.stringify(d) !== old ? Maps.keep(d) : ''; if (n) Ed.say('上次的草稿已存成「' + n + '」'); },
+    /* 還原成內建的那一張；認不出是哪張（改過名字、自己畫的），就打開清單讓人選 */
+    reset() { const t = Maps.base(Ed.map); if (!t) { Ed.sheet(true); return Ed.say('選一張內建地圖，按「載入」就會還原'); } if (Maps.pure(Ed.map)) return Ed.say('「' + t.name + '」已經是預設的樣子'); Ed.load(t); Ed.say('已還原「' + t.name + '」，按 ↶ 可以反悔'); },
     history(a, b) { if (!Ed[a].length) return; Ed[b].push(JSON.stringify(Ed.map)); Ed.map = Maps.normalize(Ed[a].pop()); Ed.dirty = true; Maps.setDraft(Ed.map); Ed.sync(); },
 
     pick(k) { Ed.brush = k; Ed.sync(); },
@@ -86,7 +90,7 @@
       if (document.activeElement !== $('edName')) $('edName').value = Ed.map.name;
       const v = Maps.validate(Ed.map), bad = v.errors.length; $('edMsg').textContent = bad ? '✖ ' + v.errors[0] : v.warns.length ? '△ ' + v.warns[0] : '✔ 可以開打'; $('edMsg').className = bad ? 'bad' : v.warns.length ? 'warn' : ''; $('edTest').disabled = $('edHost').disabled = !!bad;
     },
-    launch(how) { const v = Maps.validate(Ed.map); if (v.errors.length) return Ed.say(v.errors[0]); Maps.setDraft(Ed.map); const m = Maps.clone(Ed.map); if (how === 'test') { $('ed').hidden = true; Ed.fit(); CD.Game.test(m); } else CD.Game.host(m); },
+    launch(how) { const v = Maps.validate(Ed.map); if (v.errors.length) return Ed.say(v.errors[0]); if (Ed.touched) Maps.setDraft(Ed.map); const m = Maps.clone(Ed.map); if (how === 'test') { $('ed').hidden = true; Ed.fit(); CD.Game.test(m); } else CD.Game.host(m); },
 
     /* ── 下筆規則 ── */
     paint(x, z) {

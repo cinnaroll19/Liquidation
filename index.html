@@ -121,6 +121,7 @@
   <div id="edTools">
     <div class="seg" id="edSize" role="group" aria-label="地圖尺寸"></div>
     <button id="edM" class="tb wide" data-i="mirror">對稱</button>
+    <button id="edDef" class="tb wide">還原預設</button>
     <span id="edMsg" role="status"></span>
     <button id="edZ" class="tb" data-i="fit" aria-label="重設縮放"></button>
     <button id="edL" class="tb" data-i="rotL" aria-label="視角左轉 90 度"></button>
@@ -134,7 +135,7 @@
     <div class="card">
       <div class="hd"><h2>存檔與地圖碼</h2><button id="shX" class="tb" data-i="close" aria-label="關閉"></button></div>
       <div class="duo"><button id="shSave" class="btn pri">存到這台裝置</button><button id="shNew" class="btn">空白新地圖</button></div>
-      <h3>載入地圖</h3>
+      <h3>載入地圖（內建範本＝預設的樣子）</h3>
       <div id="shList"></div>
       <h3>JSON 地圖碼</h3>
       <textarea id="shJson" rows="4" spellcheck="false" autocomplete="off" aria-label="JSON 地圖碼"></textarea>
@@ -179,7 +180,7 @@
         <li><b>空間債</b>瞬移上高地（梯口旁 1 格內不能選），走到梯口踢下梯子，讓過去的你爬上來會合。對手在梯腳放干擾器，整塊高地 7 秒內都上不去，斜坡也一樣。</li>
       </ul>
     </details>
-    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys">自訂按鍵</button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full">全螢幕</button></div>
+    <div class="opts"><button class="lk" data-opt="ori"></button><button class="lk" data-opt="keys">自訂按鍵</button><button class="lk" data-opt="touch"></button><button class="lk" data-opt="mute"></button><button class="lk" data-opt="full">全螢幕</button><button class="lk" id="bVer" hidden></button></div>
   </div>
 
   <div class="card" id="vHost" hidden>
@@ -256,5 +257,6 @@
 <script src="js/editor.js"></script>
 <script src="js/stage.js"></script>
 <script src="js/game.js"></script>
+<script src="js/update.js"></script>
 </body>
 </html>

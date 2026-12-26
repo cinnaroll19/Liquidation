@@ -44,7 +44,7 @@
     scaf: { n: '鷹架凌空', m: '鷹架', cd: 16, d: '崖邊搭梯直接爬上去，8 秒後拆' },
     decoy: { n: '替身登台', m: '替身', cd: 14, d: '假人往前跑 4 秒，有人打中它就補 1 血' },
     swap: { n: '袖底換牌', m: '換牌', cd: 15, r: 8, d: '和假人換位，或換 8 格內的木箱' },
-    surf: { n: '揚程逐浪', m: '逐浪', cd: 9, d: '面前 5 格：推開 2 格，沖散煙幕' },
+    surf: { n: '揚程逐浪', m: '逐浪', cd: 11, d: '面前 5 格：推開 2 格，沖散煙幕' },
     breach: { n: '破拆叩關', m: '破拆', cd: 12, d: '劈開面前樹箱牆，貼身扣 1 血' },
     suture: { n: '靜候縫合', m: '縫合', cd: 12, d: '站定 1 秒補 1 血，被打就中斷' },
     numb: { n: '淺眠劑量', m: '淺眠', cd: 9, d: '下一發命中：減速、封技 2.5 秒' },
@@ -54,7 +54,7 @@
     parcel: { n: '無人簽收', m: '簽收', cd: 7.5, r: 4, d: '丟箱砸 1 血，落地成掩體' },
     blur: { n: '瞳孔失焦', m: '失焦', cd: 14, d: '正看你的人 1.8 秒只看得到 2 格' },
     zoom: { n: '望盡景深', m: '景深', cd: 12, d: '3 秒內射程多 5 格' },
-    trip: { n: '跳閘一瞬', m: '跳閘', cd: 10, d: '貼身定住對手 1 秒' },
+    trip: { n: '跳閘一瞬', m: '跳閘', cd: 13, d: '貼身定住對手 0.8 秒' },
     fuse: { n: '短路街區', m: '短路', cd: 16, d: '3 格內對手不能放技能，打 1 槍就壞' },
     parry: { n: '原味奉還', m: '奉還', cd: 9, d: '0.8 秒內彈回正面的飛彈' },
     oil: { n: '油花滿地', m: '油花', cd: 13, r: 5, d: '對手踩到就打滑，5 秒' }
@@ -69,7 +69,7 @@
     { n: '孤燈接線員', s: '電工', r: '封技', k: ['trip', 'fuse'], w: '被電過三次，主管問我會不會耽誤進度。我笑了。手還在麻，已經去轉下一顆螺絲了。', e: '這線誰接的？喔，我接的。' },
     { n: '冷灶掌廚', s: '廚師', r: '反制', k: ['parry', 'oil'], w: '十四年了，我聞不到自己身上的油煙味。舌頭也快壞了，可是誰動過我的刀，我一摸就知道。', e: '催吧，鍋子不認識你。' }];
   const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, SCAFT = 8, FAKET = 4;
-  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 1.9, SEW = 1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = .85, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = 1, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
+  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 1.9, SEW = 1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = .85, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
   const TIMERS = ['drow', 'cast', 'dose', 'audit', 'sure', 'blur', 'zoom', 'par', 'shv']; // 後七位英雄的計時：昏沉、縫合中、麻醉彈上膛、盤點、如期、失焦、景深、奉還、被推開
   const SMOKE_R = 2.4, SMOKE_T = 6, HOOKV = 21, HOOK_R = .55, BACK = 3;
   const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .6, TRAPR = .9, SURGE = 5, SURGEV = 1.1;
@@ -515,18 +515,18 @@
     const M = S.M; if (M.rs) return M.rs; const out = M.rs = []; if (!M.spawn[0] || !M.spawn[1]) return out;
     const f = M.spawn.map(s => flood3D(S, s, null, { chop: 3 }).dist), it = GOODS2.map(k => M.items[k]).filter(Boolean), gap = Math.max(4, M.W * .2); let mid = 1e9;
     for (let k = 0; k < M.N; k++) if (f[0][k] < 1e8 && f[1][k] < 1e8) mid = Math.min(mid, Math.max(f[0][k], f[1][k]));
-    for (let n = 0; n < 2; n++) {
-      let b = null, bs = 1e9;
-      for (let k = 0; k < M.N; k++) {
-        const x = k % M.W, z = (k / M.W) | 0; if (M.g[k] !== '.' || M.rd[k] >= 0 || M.lv[k] === 2 || f[0][k] > 1e8 || f[1][k] > 1e8) continue;
-        const c = { x, y: M.lv[k], z }; let s = Math.abs(f[0][k] - f[1][k]) * 3 + (Math.max(f[0][k], f[1][k]) - mid) * .25;
-        for (const q of it) s += Math.max(0, 5 - Math.hypot(q.x - x, q.z - z)) * 4;
-        for (const q of out) s += Math.max(0, gap - Math.hypot(q.x - x, q.z - z)) * 6;
-        for (const [a, d] of DIRS) if (walkable(S, x + a, z + d)) s -= .15; // 空曠一點，才搶得起來
-        if (s < bs) { bs = s; b = c; }
-      }
-      if (b && bs < 60) out.push(b);
+    const C = [];
+    for (let k = 0; k < M.N; k++) {
+      const x = k % M.W, z = (k / M.W) | 0; if (M.g[k] !== '.' || M.rd[k] >= 0 || M.lv[k] === 2 || f[0][k] > 1e8 || f[1][k] > 1e8) continue;
+      let s = Math.abs(f[0][k] - f[1][k]) * 6 + (Math.max(f[0][k], f[1][k]) - mid) * .25;
+      for (const q of it) s += Math.max(0, 5 - Math.hypot(q.x - x, q.z - z)) * 4;
+      for (const [a, d] of DIRS) if (walkable(S, x + a, z + d)) s -= .15; // 空曠一點，才搶得起來
+      C.push({ s, p: { x, y: M.lv[k], z } });
     }
+    /* 兩點一起挑，才不會第一個佔走正中間、第二個被擠到偏一邊 */
+    C.sort((a, b) => a.s - b.s); let bs = 1e9, best = null; const T = C.slice(0, 90);
+    for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) { const s = T[a].s + T[b].s + Math.max(0, gap - Math.hypot(T[a].p.x - T[b].p.x, T[a].p.z - T[b].p.z)) * 6; if (s < bs) { bs = s; best = [T[a].p, T[b].p]; } }
+    if (best && bs < 90) out.push(...best); else if (T.length && T[0].s < 60) out.push(T[0].p);
     return out;
   }
   function resetRound(S) {
@@ -3201,7 +3201,7 @@
   /* 選單裡的地圖清單：範本 → 編輯器草稿 → 已存地圖 */
   let list = [], pick = 0;
   function loadList(name) {
-    list = Maps.TEMPLATES.map(m => ({ m: Maps.normalize(m), tag: '內建範本' })); const d = Maps.draft(); if (d) list.push({ m: d, tag: '編輯中的草稿' });
+    list = Maps.TEMPLATES.map(m => ({ m: Maps.normalize(m), tag: '內建範本' })); const d = Maps.draft(); if (d && !Maps.pure(d)) list.push({ m: d, tag: '編輯中的草稿' });
     for (const m of Maps.saved()) list.push({ m, tag: '我的地圖' });
     if (name !== undefined) pick = Math.max(0, list.findIndex(o => o.m.name === name)); pick = Math.min(pick, list.length - 1); showPick();
   }
@@ -3263,7 +3263,7 @@
   function solo(m, ed) { Net.close(); drill = false; fromEditor = !!ed; map = m; begin('solo', 0, Maps.compile(m)); }
   function host(m) { map = m; fromEditor = false; if (mode === 'edit') toMenu(); $('hostMap').textContent = '使用地圖：' + m.name + '（開局時自動同步給對手）'; view('vHost'); Net.host(); }
   function toMenu(msg) {
-    Net.close(); Id.op = ''; if (mode === 'edit') CD.Editor.close(); mode = 'menu'; me = 0; V = null; if (drill) { drill = false; map = null; } document.body.classList.remove('editing', 'train'); demo(); reset(); $('hud').hidden = true; clearTags(); loadList(map ? map.name : undefined);
+    Net.close(); Id.op = ''; const E = CD.Editor, drew = mode === 'edit' && E.touched ? E.map.name : map ? map.name : undefined; if (mode === 'edit') E.close(); mode = 'menu'; me = 0; V = null; if (drill) { drill = false; map = null; } document.body.classList.remove('editing', 'train'); demo(); reset(); $('hud').hidden = true; clearTags(); loadList(drew);
     view('vMain'); View.orbit = true; layout(); const n = $('netNote'); n.textContent = msg || ''; n.hidden = !msg;
   }
   /* 選單背景：兩個 AI 用目前選的地圖對打 */
@@ -3325,7 +3325,7 @@
     const flash = (id, ok, a, b) => { $(id).textContent = ok ? a : '請手動複製'; setTimeout(() => { $(id).textContent = b; }, 1500); };
     const cyc = d => { pick = (pick + d + list.length) % list.length; showPick(); demo(); };
     tap('mapP', () => cyc(-1)); tap('mapX', () => cyc(1));
-    tap('bSolo', () => { goLand(); solo(list[pick].m); }); tap('bHost', () => { goLand(); host(list[pick].m); }); bindTrain(); tap('bEdit', () => edit(Maps.draft() || list[pick].m));
+    tap('bSolo', () => { goLand(); solo(list[pick].m); }); tap('bHost', () => { goLand(); host(list[pick].m); }); bindTrain(); tap('bEdit', () => edit(list[pick].m));
     tap('bJoin', () => { Net.close(); view('vJoin'); $('bGo').disabled = false; status('stJoin', '', '等待輸入房號。'); $('inCode').focus(); }); tap('bGo', () => { goLand(); $('inCode').blur(); Net.join($('inCode').value); });
     tap('bHostRetry', () => Net.host()); tap('bCopy', () => copyText($('outCode').textContent).then(ok => flash('bCopy', ok, '已複製', '複製房號')));
     const link = () => location.origin + location.pathname + '?room=' + $('outCode').textContent; $('bLink').hidden = !/^http/.test(location.protocol) || root.top !== root; // 本機檔案或嵌在別的頁面裡時，連結沒有意義

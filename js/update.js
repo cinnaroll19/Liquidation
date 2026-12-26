@@ -1,0 +1,33 @@
+/* ════════════════════════════════════════════════════════════════
+   update.js — 自動更新
+   加到主畫面的 App 從背景叫回來時不會重新載入，瀏覽器又會快取檔案，所以常常停在舊版。
+   這裡在開啟、切回來、以及每 5 分鐘時，比對「伺服器上的檔案時間」和「目前這頁的檔案時間」；
+   有新版就把檔案重新抓一次再重載。只在主選單做，不會打斷對戰。不用手動改版本號。
+   ════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (typeof document === 'undefined' || window.self !== window.top || !/^https?:$/.test(location.protocol)) return;
+  const KEY = 'cdj-ver', $ = id => document.getElementById(id), mine = Date.parse(document.lastModified) || 0, page = location.href.split(/[?#]/)[0];
+  const get = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return -1; } }, set = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  let next = 0, at = 0, busy = false;
+  const files = () => [page, ...[...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(e => e.src || e.href).filter(u => u.startsWith(location.origin + '/')), new URL('js/models/magician.js', page).href];
+  const idle = () => { const m = $('menu'), v = $('vMain'), a = document.activeElement; return m && v && !m.hidden && !v.hidden && !(a && /INPUT|TEXTAREA/.test(a.tagName)); };
+  const say = t => { if (window.CD && CD.Game && CD.Game.toast) CD.Game.toast(t, 3); };
+  async function reload(t) {
+    if (busy || get(KEY) === t || !set(KEY, t)) return; busy = true; say('有新版本，更新中…'); // 同一版只試一次，不會無限重載
+    try { await Promise.all(files().map(u => fetch(u, { cache: 'reload' }))); } catch (e) { set(KEY, mine); busy = false; return; }
+    location.reload();
+  }
+  async function check(ask) {
+    if (busy || !ask && Date.now() - at < 20000) return; at = Date.now();
+    try {
+      const r = await fetch(page, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('last-modified')); if (!r.ok || !t) return;
+      if (t > mine + 1500) { if (ask) set(KEY, 0); next = t; go(); } else if (ask) say('已經是最新版');
+    } catch (e) { if (ask) say('現在連不上網路，等一下再試'); }
+  }
+  const go = () => { if (next && idle()) reload(next); };
+  const b = $('bVer'); if (b) { const d = new Date(mine), p = n => String(n).padStart(2, '0'); b.textContent = '版本 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + '・檢查更新'; b.hidden = false; b.addEventListener('click', () => check(true)); }
+  const old = get(KEY); if (old === 0) set(KEY, mine); else if (old > 0 && mine > old + 1500) { next = mine; } // 網頁是新的、其他檔案可能還是快取的舊檔：整組重抓一次
+  setTimeout(() => { go(); check(); }, 1200); setInterval(() => { go(); }, 2000); setInterval(() => check(), 300000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); addEventListener('pageshow', e => { if (e.persisted) check(); });
+})();
