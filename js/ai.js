@@ -354,6 +354,7 @@
 
     /* 每 0.1 秒想一次要不要用技能：兩個技能各自判斷 */
     useSkill(S, me, op) {
+      if (CD.hushed(me) || me.cast > 0) return;
       const d = Math.hypot(op.pos.x - me.pos.x, op.pos.z - me.pos.z), M = S.M;
       CD.HEROES[me.hero].k.forEach((id, s) => {
         if (me.cds[s] > 0) return; const q = this[id](S, me, op, d, M); if (q && Math.random() < q[0] * this.lv.skill) { this.sim.cmd(this.i, Object.assign({ a: 'skill', s }, q[1])); if (id === 'dash') this.shotT = Math.min(this.shotT, CD.rand(.16, .3)); } // 閃完馬上接一槍
@@ -403,6 +404,42 @@
       if (me.carry || me.root > 0) return; const q = CD.swapTarget(S, this.i); if (!q) return; const far = Math.hypot(q.x - op.pos.x, q.z - op.pos.z), at = { x: q.x, z: q.z };
       if (q.fake) return this.vis && Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 2.5 && me.hp < 3 && far > d && this.los(S, me, op) ? [.25, at] : null; return this.vis && me.hp <= 1 && far > d + 1 ? [.15, at] : null;
     }
+    /* 看到對手舉鍋：聰明的先停火，等他放下。每次舉鍋只判斷一次 */
+    wise(op) { if (op.par > (this.parT || 0)) this.hold = Math.random() > this.lv.fool; this.parT = op.par; return this.hold; }
+    /* 消防員：被逼近就推開、把人推離真貨、沖掉煙幕；貼身就破拆 */
+    surf(S, me, op, d) {
+      const j = 1 - this.i, sm = S.smokes[j]; if (sm && sm.d <= 0 && Math.hypot(sm.x - me.pos.x, sm.z - me.pos.z) < 5 && this.last && Math.abs(Math.atan2(Math.sin(Math.atan2(sm.z - me.pos.z, sm.x - me.pos.x) - me.ang), Math.cos(Math.atan2(sm.z - me.pos.z, sm.x - me.pos.x) - me.ang))) < .6) return [.3];
+      if (!this.vis || d > 4.7 || !CD.hookFree(S, me.pos, op.pos)) return; if (op.cast > 0 || me.debts.some(q => q.k !== 'space') || op.debts.some(q => q.k !== 'space')) return [.4]; return [me.cd > .2 ? .16 : .06];
+    }
+    breach(S, me, op, d) {
+      const front = q => Math.cos(Math.atan2(q.z - me.pos.z, q.x - me.pos.x) - me.ang) > .5; if (this.vis && d < 1.8 && front(op.pos)) return [.8]; const w = S.walls[1 - this.i]; if (w && w.c.some(k => { const q = { x: k % S.M.W, z: (k / S.M.W) | 0 }; return Math.hypot(q.x - me.pos.x, q.z - me.pos.z) < 1.7 && front(q); })) return [.3];
+    }
+    /* 醫師：沒人看著時縫合；要開槍前先上麻醉 */
+    suture(S, me, op, d) { if (me.hp >= 3 || me.carry || me.debts.some(q => q.t < 4)) return; const seen = this.vis && (this.los(S, me, op) || d < 4); return seen ? null : [me.hp <= 1 ? .5 : .25]; }
+    numb(S, me, op, d) { return this.vis && d < 11 && this.los(S, me, op) && me.cd < .3 ? [.3] : null; }
+    /* 會計師：跟丟了就盤點；雙方有人欠債時凍結 */
+    audit(S, me, op) { return !this.vis && (me.debts.length || op.debts.length || !this.last || S.time - this.last.t > 1.5) ? [.25] : me.hp < 3 && !this.vis ? [.2] : null; }
+    freeze(S, me, op) {
+      const k = CD.freezeTarget(S, this.i); if (!k) return; const q = S.items[k], o = CD.openDebt(op, k), m = CD.openDebt(me, k), n = Math.hypot(q.x - op.pos.x, q.z - op.pos.z);
+      if (o) return o.t < 3.2 ? [1] : n < 3 || op.carry === k ? [.4] : null; return m && this.vis && n < 4 ? [.4] : null;
+    }
+    /* 快遞員：扛貨、被減速或趕路時開如期；中距離丟箱子 */
+    ontime(S, me, op, d) { const far = this.goal && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 3; return me.slow > .4 || me.drow > .4 || CD.oiled(S, me) || (me.carry && far) ? [.6] : null; }
+    parcel(S, me, op, d) {
+      if (!this.vis || me.carry || d > 4.7) return; const t = CD.BOXF, e = this.lv.err * 1.6, r = () => (Math.random() - .5) * e; return [.3, { x: op.pos.x + this.fv.x * t + r(), z: op.pos.z + this.fv.z * t + r() }];
+    }
+    /* 攝影師：對槍時閃他一下；距離剛好在射程外就拉長 */
+    blur(S, me, op, d) { return this.vis && d < CD.BLURD - .5 && CD.inFront(op, me.pos) && !(op.blur > 0) ? [me.hp < 3 || me.debts.length ? .25 : .1] : null; }
+    zoom(S, me, op, d) { const R = CD.RANGE[me.ammo ? 1 : 0]; return this.vis && this.los(S, me, op) && d > R - 1 && d < R + 4 ? [.5] : null; }
+    /* 電工：貼到身邊就電；在真貨旁或近身對槍時放短路箱 */
+    trip(S, me, op, d) { return this.vis && d < CD.TRIPR - .1 && op.stun <= 0 && CD.hookFree(S, me.pos, op.pos) ? [.8] : null; }
+    fuse(S, me, op, d) { return this.vis && d < 5 && !S.fuses[this.i] ? [d < 3 ? .25 : .06] : null; }
+    /* 廚師：飛彈快到、或對手剛瞄準好時舉鍋；把油潑在對手腳前 */
+    parry(S, me, op, d) {
+      const b = this.sim.bul.some(b => b.p !== this.i && (() => { const x = me.pos.x - b.a.x, z = me.pos.z - b.a.z, l = Math.hypot(x, z); return l < CD.BSPD * .24 && l > 1 && (x * b.d.x + z * b.d.z) / l > .96; })());
+      return b && this.vis ? [this.lv.fool < .5 ? .55 : this.lv.fool < .8 ? .4 : .5] : null;
+    }
+    oil(S, me, op, d) { if (!this.vis || d > 6.2) return; const v = Math.hypot(this.fv.x, this.fv.z) || 1, x = op.pos.x + this.fv.x / v * .8, z = op.pos.z + this.fv.z / v * .8; return [.14, { x, z }]; }
     /* 沒在瞄準時看哪：看得到人就盯著，剛跟丟就看最後位置，站著不動時左右張望 */
     look(S, me, op, dt) {
       const l = this.last; let g = me.face;
@@ -416,7 +453,7 @@
       this.seeT = ok ? this.seeT + dt : Math.max(0, this.seeT - dt * .5); // 慢慢忘掉，不是歸零：互相探頭時才不會永遠不開槍
       const L = .17 + (sn ? 0 : d / CD.BSPD), x = h.x + this.fv.x * L * .8, z = h.z + this.fv.z * L * .8;      // 預判：反應延遲＋子彈飛行時間
       me.ang = Math.atan2(z - me.pos.z, x - me.pos.x); me.pit = Math.atan2(h.y - me.pos.y, d + .01);
-      if (ok && !me.carry && this.seeT > this.lv.see && me.cd <= 0 && this.shotT <= 0 && d < CD.RANGE[sn ? 1 : 0]) {
+      if (ok && !me.carry && this.seeT > this.lv.see && me.cd <= 0 && this.shotT <= 0 && d < CD.reach(me, sn) && !(op.par > 0 && this.wise(op))) {
         const g = Math.random() + Math.random() + Math.random() - 1.5;
         this.sim.cmd(this.i, { a: 'fire', g: me.ang + g * this.lv.err, p: me.pit });
         this.shotT = Math.max(CD.GCD[sn ? 1 : 0], (sn ? 1.15 : .6) + CD.rand(.15, .75) + this.lv.gap);

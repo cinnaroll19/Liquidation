@@ -43,11 +43,34 @@
     wall: { n: '灌漿成壁', m: '灌漿', cd: 12, d: '面前立 3 格牆撐 5 秒，安全帽擋 1 槍' },
     scaf: { n: '鷹架凌空', m: '鷹架', cd: 16, d: '崖邊搭梯直接爬上去，8 秒後拆' },
     decoy: { n: '替身登台', m: '替身', cd: 14, d: '假人往前跑 4 秒，有人打中它就補 1 血' },
-    swap: { n: '袖底換牌', m: '換牌', cd: 15, r: 8, d: '和假人換位，或換 8 格內的木箱' }
+    swap: { n: '袖底換牌', m: '換牌', cd: 15, r: 8, d: '和假人換位，或換 8 格內的木箱' },
+    surf: { n: '揚程逐浪', m: '逐浪', cd: 9, d: '面前 5 格：推開 2 格，沖散煙幕' },
+    breach: { n: '破拆叩關', m: '破拆', cd: 12, d: '劈開面前樹箱牆，貼身扣 1 血' },
+    suture: { n: '靜候縫合', m: '縫合', cd: 12, d: '站定 1 秒補 1 血，被打就中斷' },
+    numb: { n: '淺眠劑量', m: '淺眠', cd: 9, d: '下一發命中：減速、封技 2.5 秒' },
+    audit: { n: '掀簿盤點', m: '盤點', cd: 16, d: '4 秒看見對手和真貨' },
+    freeze: { n: '凍結餘額', m: '凍結', cd: 20, d: '對手 2.5 秒碰不到一件真貨' },
+    ontime: { n: '負重如期', m: '如期', cd: 14, d: '4 秒不減速，扛著真貨也一樣' },
+    parcel: { n: '無人簽收', m: '簽收', cd: 9, r: 4, d: '丟箱砸 1 血，落地成掩體' },
+    blur: { n: '瞳孔失焦', m: '失焦', cd: 14, d: '正看你的人 1.8 秒只看得到 2 格' },
+    zoom: { n: '望盡景深', m: '景深', cd: 12, d: '3 秒內射程多 5 格' },
+    trip: { n: '跳閘一瞬', m: '跳閘', cd: 10, d: '貼身定住對手 1 秒' },
+    fuse: { n: '短路街區', m: '短路', cd: 16, d: '3 格內對手不能放技能，打 1 槍就壞' },
+    parry: { n: '原味奉還', m: '奉還', cd: 9, d: '0.8 秒內彈回正面的飛彈' },
+    oil: { n: '油花滿地', m: '油花', cd: 13, r: 5, d: '對手踩到就打滑，5 秒' }
   };
   const HEROES = [{ n: '疾影遊俠', s: '遊俠', r: '突擊', k: ['dash', 'smoke'] }, { n: '鐵鎖督軍', s: '督軍', r: '控場', k: ['trap', 'hook'] }, { n: '星象術士', s: '術士', r: '機動', k: ['surge', 'rewind'] },
-    { n: '噤聲辯士', s: '律師', r: '債務', k: ['stay', 'mute'], w: '真相？按小時收費的人不問這個。……可是你剛才那句話前後對不上，我很想請你再說一次。', e: '程序完全合法。真噁心。' }, { n: '危樓築匠', s: '建工', r: '地形', k: ['wall', 'scaf'], w: '這棟樓我蓋的，我買不起，也不敢住。可是那根樑歪了兩公分，我半夜還是爬起來去量。', e: '驗收過了？那才可怕。' }, { n: '謝幕魔術師', s: '魔術', r: '欺敵', k: ['decoy', 'swap'], w: '機關是壞的，箱子是租的，連驚訝都是我教他們的。就這樣，我還是對著鏡子練了一整晚。', e: '拍什麼手，都穿幫了。' }];
+    { n: '噤聲辯士', s: '律師', r: '債務', k: ['stay', 'mute'], w: '真相？按小時收費的人不問這個。……可是你剛才那句話前後對不上，我很想請你再說一次。', e: '程序完全合法。真噁心。' }, { n: '危樓築匠', s: '建工', r: '地形', k: ['wall', 'scaf'], w: '這棟樓我蓋的，我買不起，也不敢住。可是那根樑歪了兩公分，我半夜還是爬起來去量。', e: '驗收過了？那才可怕。' }, { n: '謝幕魔術師', s: '魔術', r: '欺敵', k: ['decoy', 'swap'], w: '機關是壞的，箱子是租的，連驚訝都是我教他們的。就這樣，我還是對著鏡子練了一整晚。', e: '拍什麼手，都穿幫了。' },
+    { n: '薄煙巡火者', s: '消防', r: '開路', k: ['surf', 'breach'], w: '我救出來的人，回頭問我怎麼沒順便搬他的電視。……好，下次我還是先數你家有幾扇窗。', e: '又是誰把安全門鎖起來。' },
+    { n: '子夜主刀', s: '醫師', r: '續戰', k: ['suture', 'numb'], w: '家屬跪下來謝我，我腦子裡只有下一台刀幾點開。手倒是很穩，穩到我自己都有點怕。', e: '別謝我，去繳費。' },
+    { n: '霧中司帳', s: '會計', r: '情報', k: ['audit', 'freeze'], w: '這本帳從第一頁就是假的，全公司都知道。可是它差了三塊錢，我就是沒辦法下班。', e: '平了。假的，但是平了。' },
+    { n: '末班信使', s: '快遞', r: '搬運', k: ['ontime', 'parcel'], w: '鎖骨摔斷那天，我躺在地上，先摸的是箱子。遲到要扣錢。你看，我連痛都會排隊了。', e: '晚一分鐘，這趟白跑。' },
+    { n: '銀鹽旅客', s: '攝影', r: '視野', k: ['blur', 'zoom'], w: '我媽的告別式上，我在想，這光真漂亮。回家我就想把相機砸了，結果先擦了鏡頭。', e: '別笑了，假到我對不到焦。' },
+    { n: '孤燈接線員', s: '電工', r: '封技', k: ['trip', 'fuse'], w: '被電過三次，主管問我會不會耽誤進度。我笑了。手還在麻，已經去轉下一顆螺絲了。', e: '這線誰接的？喔，我接的。' },
+    { n: '冷灶掌廚', s: '廚師', r: '反制', k: ['parry', 'oil'], w: '十四年了，我聞不到自己身上的油煙味。舌頭也快壞了，可是誰動過我的刀，我一摸就知道。', e: '催吧，鍋子不認識你。' }];
   const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, SCAFT = 8, FAKET = 4;
+  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 1.9, SEW = 1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = .85, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = 1, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
+  const TIMERS = ['drow', 'cast', 'dose', 'audit', 'sure', 'blur', 'zoom', 'par', 'shv']; // 後七位英雄的計時：昏沉、縫合中、麻醉彈上膛、盤點、如期、失焦、景深、奉還、被推開
   const SMOKE_R = 2.4, SMOKE_T = 6, HOOKV = 21, HOOK_R = .55, BACK = 3;
   const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .6, TRAPR = .9, SURGE = 5, SURGEV = 1.1;
 
@@ -71,16 +94,17 @@
   function cellAt(M, x, z) { const i = clamp(Math.round(x), 0, M.W - 1), j = clamp(Math.round(z), 0, M.D - 1); return { x: i, y: M.lv[j * M.W + i], z: j }; }
 
   function setTerrain(S, chopped, crates) {
-    const key = chopped.length + '|' + crates.map(c => c.x + ',' + c.z).join(';') + '|' + S.walls.map(w => w ? w.c.join() : '').join('/');
+    const key = chopped.length + '|' + crates.map(c => c.x + ',' + c.z).join(';') + '|' + S.walls.map(w => w ? w.c.join() : '').join('/') + '|' + S.pkgs.map(q => q && q.k >= 0 ? q.k : '').join();
     if (S.tkey === key) return;
     S.tkey = key; S.ver++; const M = S.M;
     S.chopped = chopped.slice(); S.crates = crates.map(c => ({ x: c.x, z: c.z }));
     for (let i = 0; i < M.N; i++) { S.tree[i] = M.g[i] === 'T' ? 1 : 0; S.cr[i] = 0; }
     for (const i of S.chopped) S.tree[i] = 0;
-    for (const c of S.crates) S.cr[idx(M, c)] = 1;
+    for (const c of S.crates) if (c.x >= 0) S.cr[idx(M, c)] = 1; for (const q of S.pkgs) if (q && q.k >= 0) S.cr[q.k] = 2; // 2 = 快遞箱：擋路擋子彈，但推不動
+   
     S.wl.fill(0); for (const w of S.walls) if (w) for (const k of w.c) S.wl[k] = 1; // 灌漿牆：擋人、擋視線、擋子彈
   }
-  const solid = (S, k) => S.M.g[k] === '#' || S.M.g[k] === 'c' || S.cr[k] === 1 || S.wl[k] === 1;
+  const solid = (S, k) => S.M.g[k] === '#' || S.M.g[k] === 'c' || S.cr[k] > 0 || S.wl[k] === 1;
   const walkable = (S, x, z) => { if (!inB(S.M, x, z)) return false; const k = z * S.M.W + x; return !solid(S, k) && !S.tree[k]; };
   const isBush = (S, c) => { const k = idx(S.M, c); return S.M.g[k] === 'b' && !S.cr[k]; };
 
@@ -114,7 +138,8 @@
   function inFront(p, q) { const x = q.x - p.pos.x, z = q.z - p.pos.z, l = Math.hypot(x, z); return l < (p.tc ? FEEL_T : FEEL) || (x * Math.cos(p.ang) + z * Math.sin(p.ang)) / l > CONE; }
   /* 時光倒流的落點：技能好了、而且離開原地夠遠才有。對手看得到那一格就看得到落點（foeBack） */
   const backOf = p => { const s = HEROES[p.hero].k.indexOf('rewind'), h = p.hist[0]; return s >= 0 && p.alive && p.cds[s] <= 0 && !p.carry && h && Math.hypot(h.x - p.pos.x, h.z - p.pos.z) > 1.2 ? { x: h.x, y: h.y, z: h.z } : null; };
-  const foeBack = (S, i) => { const o = S.p[1 - i], b = o.back; return b && o.alive && S.p[i].alive && (S.p[i].bk === 'sight' || (inFront(S.p[i], b) && !smoked(S, S.p[i].pos, b) && lineOf(S, i, cellAt(S.M, b.x, b.z)))) ? b : null; };
+  const foeBack = (S, i) => { const o = S.p[1 - i], b = o.back; return b && o.alive && S.p[i].alive && (sighted(S.p[i]) || (inFront(S.p[i], b) && !smoked(S, S.p[i].pos, b) && lineOf(S, i, cellAt(S.M, b.x, b.z)))) ? b : null; };
+  const sighted = p => p.bk === 'sight' || p.audit > 0; // 洞察符文或盤點：看穿迷霧
   const lineOf = (S, i, c) => { const p = S.p[i], M = S.M, eye = M.eye[idx(M, p.cell)]; return cheb(p.cell, c) <= 1 || (M.lv[idx(M, c)] <= eye && lineClear(S, p.cell, c, eye)); };
   /* 兩點之間有沒有濃煙擋著（站在煙裡也算）；貼到 1.7 格內才看得到彼此 */
   function smoked(S, a, b) {
@@ -123,7 +148,7 @@
   }
   const inSmoke = (S, q) => !!S.smokes && S.smokes.some(s => s && s.d <= 0 && Math.hypot(s.x - q.x, s.z - q.z) < SMOKE_R - .2);
   function seesFoe(S, i) {
-    const o = S.p[1 - i], M = S.M; if (S.p[i].bk === 'sight') return true;
+    const o = S.p[1 - i], M = S.M; { const p = S.p[i]; if (p.alive && p.blur > 0 && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) > BLURR) return false; if (sighted(p)) return true; } // 失焦：2 格外什麼都看不到
     if (S.p[i].alive && !(o.puff > 0) && smoked(S, S.p[i].pos, o.pos)) return false; // 煙幕：開槍那 0.45 秒會露出來，其他時候只有洞察看得穿
     if (S.p[i].alive && o.rev <= 0 && !(S.p[i].vt > 0) && !inFront(S.p[i], o.pos)) return false; // 開槍的人就算在背後也會暴露
     if ((o.bk === 'veil' || o.hide > 0) && S.p[i].alive && Math.hypot(o.pos.x - S.p[i].pos.x, o.pos.z - S.p[i].pos.z) > 2.2) return false; // 隱身：貼身才看得到
@@ -132,12 +157,12 @@
   }
   /* 玩家 i 看不看得到對手放的替身：規則和看本人一樣 */
   function seesFake(S, i) {
-    const f = S.fakes[1 - i], p = S.p[i]; if (!f) return false; if (!p.alive || p.bk === 'sight') return true;
+    const f = S.fakes[1 - i], p = S.p[i]; if (!f) return false; if (p.alive && p.blur > 0 && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) > BLURR) return false; if (!p.alive || sighted(p)) return true;
     return !smoked(S, p.pos, f.pos) && inFront(p, f.pos) && spots(S, i, f.cell, false);
   }
   function visionMap(S, i, out) {
-    const M = S.M, v = S.p[i].cell, eye = M.eye[idx(M, v)], c = { x: 0, z: 0 };
-    for (let z = 0; z < M.D; z++) for (let x = 0; x < M.W; x++) { const k = z * M.W + x; c.x = x; c.z = z; out[k] = M.lv[k] <= eye && lineClear(S, v, c, eye) ? 1 : 0; }
+    const M = S.M, v = S.p[i].cell, eye = M.eye[idx(M, v)], c = { x: 0, z: 0 }, dim = S.p[i].blur > 0;
+    for (let z = 0; z < M.D; z++) for (let x = 0; x < M.W; x++) { const k = z * M.W + x; c.x = x; c.z = z; out[k] = M.lv[k] <= eye && (!dim || Math.hypot(x - v.x, z - v.z) <= BLURR + .3) && lineClear(S, v, c, eye) ? 1 : 0; }
     return out;
   }
 
@@ -153,7 +178,7 @@
         if (m && (m.st === 'foe' || (m.st === 'at' && spots(S, i, m)))) S.know[i][k] = null;
         continue;
       }
-      if (S.p[i].bk === 'sight' || spots(S, i, q)) S.know[i][k] = { st: 'at', x: q.x, y: q.y, z: q.z };
+      if (sighted(S.p[i]) || spots(S, i, q)) S.know[i][k] = { st: 'at', x: q.x, y: q.y, z: q.z };
       else if (m && (m.st !== 'at' || (!same(m, q) && spots(S, i, m)))) S.know[i][k] = null;
     }
   }
@@ -263,15 +288,17 @@
     p.dx = x / l; p.dz = z / l; p.dash = DASH; p.vx = p.dx * SPEED * DASHV; p.vz = p.dz * SPEED * DASHV;
   }
   /* 閃步衝刺中子彈、箭和鎖鏈都打不到；被鎖鏈拖著走也會用到 p.dash，不算閃避 */
-  const dodge = (S, p) => p.hero === 0 && p.dash > 0 && !(S.hooks[1 - p.i] && S.hooks[1 - p.i].hit);
-  const canDash = p => p.hero === 0 && !(p.root > 0) && !p.carry && p.stun <= 0 && !p.climb && !p.air;
+  const dodge = (S, p) => p.hero === 0 && p.dash > 0 && !(p.shv > 0) && !(S.hooks[1 - p.i] && S.hooks[1 - p.i].hit);
+  const hushed = p => p.drow > 0 || !!p.jam; // 封技：麻醉中，或站在對手的短路箱旁
+  const canDash = p => p.hero === 0 && !hushed(p) && !(p.root > 0) && !p.carry && p.stun <= 0 && !p.climb && !p.air;
+  const oiled = (S, p) => { const q = S.oils[1 - p.i]; return !!q && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < OILR && Math.abs(q.y - p.pos.y) < .7; };
   function drive(S, p, ix, iz, dt, foe) {
     if (p.climb) return;
-    let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; } if (p.stun > 0) ix = iz = m = 0;
+    let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; } if (p.stun > 0 || p.cast > 0) ix = iz = m = 0;
     const dash = p.dash > 0 && p.stun <= 0; if (dash) { ix = p.dx; iz = p.dz; m = 1; p.dash = Math.max(0, p.dash - dt); }
-    const sp = SPEED * (p.carry ? CARRY : 1) * (p.bk === 'haste' ? HASTE : 1) * (p.boost > 0 ? BOOSTV : 1) * (p.surge > 0 ? SURGEV : 1) * (p.slow > 0 ? .5 : 1) * (dash ? DASHV : 1), n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, a = p.pos;
+    const sp = SPEED * (p.carry && !(p.sure > 0) ? CARRY : 1) * (p.bk === 'haste' ? HASTE : 1) * (p.boost > 0 ? BOOSTV : 1) * (p.surge > 0 ? SURGEV : 1) * (p.sure > 0 ? 1 : p.slow > 0 ? .5 : p.drow > 0 ? DROWV : 1) * (dash ? DASHV : 1), n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, a = p.pos, slip = !dash && !(p.sure > 0) && !p.air && p.i !== undefined && S.oils && oiled(S, p) ? .09 : 1; // 踩在油上：加速、煞車、轉彎都只剩一成
     for (let s = 0; s < n; s++) {
-      const k = 1 - Math.exp(-h * (m ? ACC : DEC)); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k;
+      const k = 1 - Math.exp(-h * (m ? ACC : DEC) * slip); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k;
       if (!m && Math.hypot(p.vx, p.vz) < .06) p.vx = p.vz = 0;
       const x0 = a.x, z0 = a.z, cap = 9 * h, was = pen(S, p);
       a.x += (p.vx + p.kx) * h; resolve(S, p, cap); a.z += (p.vz + p.kz) * h; resolve(S, p, cap);
@@ -344,9 +371,10 @@
     return Math.max(0, t - Math.sqrt(Math.max(0, HIT_R * HIT_R - px * px - pz * pz)) / Math.sqrt(L));
   }
   const clearShot = (S, p, a, q, sn) => raycast(S, chest(a), chest(q), a.y, sn && a.y > q.y + .5) === null;
+  const reach = (p, sn) => RANGE[sn ? 1 : 0] + (p.zoom > 0 ? ZOOMR : 0); // 景深：射程多 5 格
   /* 從玩家 i 往 (ang, pit) 射出去會怎樣：準星、瞄準預覽線、狙擊判定共用 */
   function traceShot(S, i, ang, pit, sn, foe) {
-    const p = S.p[i], e = S.p[1 - i], a = chest(p.pos), c = Math.cos(pit), R = RANGE[sn ? 1 : 0], end = { x: a.x + Math.cos(ang) * c * R, y: a.y + Math.sin(pit) * R, z: a.z + Math.sin(ang) * c * R };
+    const p = S.p[i], e = S.p[1 - i], a = chest(p.pos), c = Math.cos(pit), R = reach(p, sn), end = { x: a.x + Math.cos(ang) * c * R, y: a.y + Math.sin(pit) * R, z: a.z + Math.sin(ang) * c * R };
     const r = raycast(S, a, end, p.pos.y, sn && p.cell.y > 0), h = foe === false || !e.alive ? null : hitBody(a, end, foe || e.pos), hit = h !== null && (!r || h < r.t), t = hit ? h : r ? r.t : 1;
     return { a, b: { x: a.x + (end.x - a.x) * t, y: a.y + (end.y - a.y) * t, z: a.z + (end.z - a.z) * t }, hit, w: hit ? '' : r ? r.w : '', k: hit || !r ? -1 : r.k, d: t * R };
   }
@@ -355,6 +383,7 @@
   const debtOf = (p, k) => p.debts.find(d => d.k === k);
   const openDebt = (p, k) => { const d = debtOf(p, k); return d && d.st === 'open' ? d : null; };
   const onGround = (S, k) => S.items[k].on && S.items[k].by < 0;
+  const iced = (S, i, k) => { const f = S.frz[1 - i]; return !!f && f.k === k; }; // 對手把這件真貨凍結了：我碰不到
   const platOf = (S, c) => S.M.plat[idx(S.M, c)];
   const near = (S, p, c, r = 1.5) => Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < r && Math.abs(p.pos.y - S.M.fy[idx(S.M, c)]) < LH * .75;
   /* 空間債可以瞬移的格子：有梯口的狙擊高地，但梯口和它周圍 1 格不行（M.warp 在編譯地圖時算好），落地後要自己走過去踢梯 */
@@ -383,7 +412,8 @@
     const p = S.p[i], o = S.p[1 - i], c = p.cell;
     if (!p.alive || p.stun > 0 || p.climb) return null;
     const far = k => Math.hypot(p.pos.x - S.items[k].x, p.pos.z - S.items[k].z), ground = GOODS2.filter(k => onGround(S, k) && near(S, p, S.items[k])).sort((a, b) => far(a) - far(b));
-    for (const k of GOODS2) if (openDebt(p, k)) {
+    { const k = ground.find(k => iced(S, i, k)); if (k) return { act: 'none', m: '這件真貨被凍結，還要 ' + S.frz[1 - i].t.toFixed(1) + ' 秒', ice: true }; }
+    for (const k of GOODS2) if (openDebt(p, k) && !iced(S, i, k)) {
       if (p.carry === k || ground.includes(k)) return { act: 'settle', k, at: S.items[k] };
       if (S.items[k].on && o.alive && o.carry === k && Math.hypot(p.pos.x - o.pos.x, p.pos.z - o.pos.z) < 1.6 && Math.abs(p.pos.y - o.pos.y) < 1) return { act: 'settle', k, at: o.cell, rob: true };
     }
@@ -398,6 +428,7 @@
     { const q = S.scafs.find(q => q && near(S, p, q.foot, .8)); if (q) return { act: 'climb', sc: q, up: true, at: q.foot }; }
     const lock = sealed(S);
     if (ground.length) return { act: 'take', k: ground[0], at: S.items[ground[0]], lock };
+    if (p.carry && iced(S, i, p.carry)) return { act: 'none', m: '你背上的真貨被凍結了', ice: true };
     if (p.carry) return openDebt(o, p.carry) ? { act: 'none', m: '要先放下真貨，才能粉碎做空' } : { act: 'take', k: p.carry, at: c, lock };
     return null;
   }
@@ -457,7 +488,7 @@
     if (p.carry) return { act: 'drop', k: p.carry, at: c };
     let crate = null, cs = -9;
     for (let k = 0; k < 4; k++) {
-      const [a, b] = DIRS[k], x = c.x + a, z = c.z + b; if (!inB(M, x, z) || !S.cr[z * M.W + x] || Math.abs(M.fy[z * M.W + x] - p.pos.y) > .5) continue;
+      const [a, b] = DIRS[k], x = c.x + a, z = c.z + b; if (!inB(M, x, z) || S.cr[z * M.W + x] !== 1 || Math.abs(M.fy[z * M.W + x] - p.pos.y) > .5) continue;
       const s = Math.cos(Math.atan2(b, a) - p.face); if (s > cs) { cs = s; crate = { act: 'push', d: k, at: { x, y: M.lv[z * M.W + x], z }, to: { x: x + a, z: z + b } }; }
     }
     if (crate) {
@@ -465,7 +496,7 @@
       crate.ok = boxSpot(S, t, foe) && M.lv[v] <= crate.at.y && M.lv[v] >= crate.at.y - 1;
     }
     if (crate && cs > .7) return crate;
-    const far = k => Math.hypot(p.pos.x - S.items[k].x, p.pos.z - S.items[k].z), k = GOODS2.filter(k => onGround(S, k) && near(S, p, S.items[k])).sort((a, b) => far(a) - far(b))[0];
+    const far = k => Math.hypot(p.pos.x - S.items[k].x, p.pos.z - S.items[k].z), k = GOODS2.filter(k => onGround(S, k) && !iced(S, i, k) && near(S, p, S.items[k])).sort((a, b) => far(a) - far(b))[0];
     return k ? { act: 'lift', k, at: S.items[k] } : crate;
   }
 
@@ -473,7 +504,7 @@
   function newState(M) {
     const S = {
       M, phase: 'ready', pt: 0, time: 0, round: 0, score: [0, 0], winner: -1, ver: 0, tkey: '',
-      tree: new Uint8Array(M.N), cr: new Uint8Array(M.N), wl: new Uint8Array(M.N), walls: [null, null], scafs: [null, null], fakes: [null, null], crates: [], chopped: [], lad: [], items: {}, p: [], know: [{}, {}], ping: [null, null], rune: { at: -1, k: 0, t: 0, on: false }, traps: [null, null], smokes: [null, null], hooks: [null, null],
+      tree: new Uint8Array(M.N), cr: new Uint8Array(M.N), wl: new Uint8Array(M.N), walls: [null, null], scafs: [null, null], fakes: [null, null], frz: [null, null], pkgs: [null, null], fuses: [null, null], oils: [null, null], crates: [], chopped: [], lad: [], items: {}, p: [], know: [{}, {}], ping: [null, null], rune: { at: -1, k: 0, t: 0, on: false }, traps: [null, null], smokes: [null, null], hooks: [null, null],
       echo: { gun: null, shield: null }, tally: [0, 1].map(() => ({ borrow: 0, settle: 0, short: 0, shot: 0, hit: 0, best: 0, snipe: 0, run: 0 })) // tally：整場的帳本統計，跨回合累計
     };
     resetRound(S);
@@ -501,7 +532,7 @@
   function resetRound(S) {
     const M = S.M, old = S.p || [];
     S.phase = 'ready'; S.pt = 2.1; S.time = 0; S.winner = -1; S.ping = [null, null];
-    for (const k of ['traps', 'smokes', 'hooks', 'walls', 'scafs', 'fakes']) S[k] = [null, null];
+    for (const k of ['traps', 'smokes', 'hooks', 'walls', 'scafs', 'fakes', 'frz', 'pkgs', 'fuses', 'oils']) S[k] = [null, null];
     S.tkey = ''; setTerrain(S, [], M.crates);
     S.lad = M.lads.map(() => ({ down: false, jam: 0 }));
     for (const k of GOODS2) { const q = M.items[k] || { x: 0, y: 0, z: 0 }; S.items[k] = { on: !!M.items[k], x: q.x, y: q.y, z: q.z, by: -1, re: 0 }; S.echo[k] = null; }
@@ -511,7 +542,7 @@
       return {
         i, alive: true, hp: 3, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, jams: 1, axe: 0, rev: 0, carry: null,
         cell: { x: s.x, y: s.y, z: s.z }, pos: cellPos(M, s), vx: 0, vz: 0, vy: 0, kx: 0, kz: 0, air: false, climb: null,
-        ang, pit: 0, face: ang, faceT: 0, debts: [], in: { x: 0, z: 0, f: false }, bk: null, bt: 0, vt: 0, hero: was.nhero === undefined ? was.hero || 0 : was.nhero, nhero: was.nhero, cds: [0, 0], hist: [], slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, hide: 0, back: null, tc: !!was.tc, dash: 0, dx: 0, dz: 0, // bk／bt：身上的符文與剩餘秒數
+        ang, pit: 0, face: ang, faceT: 0, debts: [], in: { x: 0, z: 0, f: false }, bk: null, bt: 0, vt: 0, hero: was.nhero === undefined ? was.hero || 0 : was.nhero, nhero: was.nhero, cds: [0, 0], hist: [], slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, hide: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, back: null, tc: !!was.tc, dash: 0, dx: 0, dz: 0, // bk／bt：身上的符文與剩餘秒數
         ut: 0, gt: 0, ct: 0, ft: 0, fa: 0, fp: 0, warnT: 0,
         net: !!was.net, q: [], ack: was.ack || 0, bank: 0, idle: 0, lag: 0 // 線上玩家：q = 待重播的輸入，ack = 已處理到第幾筆
       };
@@ -563,8 +594,69 @@
       if (q.fake) { const t = p.pos; p.pos = f.pos; f.pos = t; p.cell = f.cell; f.cell = cellAt(S.M, t.x, t.z); p.air = f.air; f.air = false; p.vx = p.vz = p.vy = f.vy = p.kx = p.kz = 0; f.sw++; f.tr = []; }
       else { const c0 = { ...p.cell }; this.warp(p, cellAt(S.M, q.x, q.z)); setTerrain(S, S.chopped, S.crates.map(k => same(k, q) ? { x: c0.x, z: c0.z } : k)); }
       p.dash = 0; p.hide = HIDE; this.trail[p.i] = []; this.emit('swap', { p: p.i, a, b: [r2(p.pos.x), r2(p.pos.y), r2(p.pos.z)], f: q.fake ? 1 : 0 });
-    }
+    },
+    /* 消防員 */
+    surf(S, p) {
+      const o = S.p[1 - p.i], j = 1 - p.i, x = Math.cos(p.ang), z = Math.sin(p.ang), f = S.fakes[j]; let n = 0;
+      const wet = (q, pad = 0) => { const a = q.x - p.pos.x, b = q.z - p.pos.z, l = Math.hypot(a, b); return l < SURFR + pad && (l < 1 || (a * x + b * z) / l > Math.cos(SURFW + pad / Math.max(l, 1))); };
+      if (o.alive && !o.climb && !dodge(S, o) && wet(o.pos) && hookFree(S, p.pos, o.pos)) { n = 1; this.rip(o); const a = o.pos.x - p.pos.x, b = o.pos.z - p.pos.z; startDash(o, a || x, b || z); o.dash = o.shv = PUSH / (SPEED * DASHV); o.rev = Math.max(o.rev, 1); }
+      if (f && wet(f.pos) && hookFree(S, p.pos, f.pos)) this.pop(j, true);
+      for (const i of [0, 1]) { if (S.smokes[i] && wet(S.smokes[i], SMOKE_R)) S.smokes[i] = null; if (S.oils[i] && wet(S.oils[i], OILR)) S.oils[i] = null; }
+      p.rev = Math.max(p.rev, .8); p.face = p.ang; p.faceT = .3; this.emit('surf', { p: p.i, g: r3(p.ang), n });
+    },
+    breach(S, p) {
+      const o = S.p[1 - p.i], f = S.fakes[1 - p.i], M = S.M, near = (q, r) => Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < r && Math.cos(Math.atan2(q.z - p.pos.z, q.x - p.pos.x) - p.ang) > .4; let any = false, n = -1; const cut = [], gone = [], C = [];
+      if (o.alive && !o.climb && !dodge(S, o) && near(o.pos, BREACHR) && Math.abs(o.pos.y - p.pos.y) < 1) { any = true; n = this.gash(o, 'breach'); o.kx += Math.cos(p.ang) * 5; o.kz += Math.sin(p.ang) * 5; }
+      if (f && near(f.pos, BREACHR)) { any = true; this.pop(1 - p.i, true); }
+      for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) {
+        const x = p.cell.x + a, z = p.cell.z + b, k = z * M.W + x; if (!inB(M, x, z) || !near({ x, z }, BREACHR) || Math.abs(M.fy[k] - p.pos.y) > LH * 1.2) continue;
+        if (S.tree[k]) cut.push(k); else if (S.cr[k] === 1) gone.push(k); else if (S.cr[k] === 2) { for (const i of [0, 1]) if (S.pkgs[i] && S.pkgs[i].k === k) S.pkgs[i] = null; } else if (S.wl[k]) { this.crack(k, 9); any = true; continue; } else continue; any = true; C.push(k);
+      }
+      { const q = S.fuses[1 - p.i]; if (q && near(q, BREACHR)) { any = true; S.fuses[1 - p.i] = null; this.emit('fuseEnd', { p: 1 - p.i, c: [q.x, q.y, q.z], h: 1 }); } }
+      if (!any) { this.toast(p, '面前沒有東西可以破拆'); return false; }
+      setTerrain(S, S.chopped.concat(cut), S.crates.map(c => c.x >= 0 && gone.includes(idx(M, c)) ? { x: -9, z: -9 } : c)); // 劈掉的木箱這回合不再出現
+      p.rev = Math.max(p.rev, .8); this.emit('breach', { p: p.i, c: C, t: cut, n });
+    },
+    /* 醫師 */
+    suture(S, p) { if (p.hp >= 3) { this.toast(p, '血是滿的，不用縫'); return false; } if (p.air) return false; p.cast = SEW; p.vx = p.vz = p.dash = 0; this.emit('suture', { p: p.i }); },
+    numb(S, p) { p.dose = DOSE; this.emit('numb', { p: p.i }); },
+    /* 會計師 */
+    audit(S, p) { p.audit = AUDIT; this.emit('audit', { p: p.i }); },
+    freeze(S, p) {
+      const k = freezeTarget(S, p.i); if (!k) { this.toast(p, '場上沒有真貨可以凍結'); return false; } S.frz[p.i] = { k, t: FRZ }; this.emit('freeze', { p: p.i, k });
+    },
+    /* 快遞員 */
+    ontime(S, p) { p.sure = SURE; p.slow = 0; this.emit('ontime', { p: p.i }); },
+    parcel(S, p, c, at) {
+      if (p.carry) { this.toast(p, '手上扛著真貨，丟不了箱子'); return false; } if (p.air) return false; const q = at();
+      if (S.pkgs[p.i]) { S.pkgs[p.i] = null; setTerrain(S, S.chopped, S.crates); } S.pkgs[p.i] = { x: q.x, z: q.z, a: r2(p.pos.x), b: r2(p.pos.z), y: r2(p.pos.y), f: BOXF, t: BOXT, k: -1 }; p.rev = Math.max(p.rev, .8); p.face = Math.atan2(q.z - p.pos.z, q.x - p.pos.x); p.faceT = .3; this.emit('parcel', { p: p.i });
+    },
+    /* 攝影師 */
+    blur(S, p) {
+      const o = S.p[1 - p.i], d = Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z), hit = o.alive && d < BLURD && inFront(o, p.pos) && lineClear(S, o.cell, p.cell, Math.max(S.M.eye[idx(S.M, o.cell)], S.M.lv[idx(S.M, p.cell)])) && !smoked(S, o.pos, p.pos);
+      if (hit) { o.blur = BLUR; o.vt = 0; } p.rev = Math.max(p.rev, .3); this.emit('blur', { p: p.i, n: hit ? 1 : 0 });
+    },
+    zoom(S, p) { p.zoom = ZOOM; this.emit('zoom', { p: p.i }); },
+    /* 電工 */
+    trip(S, p) {
+      const o = S.p[1 - p.i], f = S.fakes[1 - p.i], ok = q => Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < TRIPR && hookFree(S, p.pos, q);
+      if (f && ok(f.pos) && !(o.alive && ok(o.pos))) { this.pop(1 - p.i, true); return; }
+      if (!o.alive || o.climb || !ok(o.pos)) { this.toast(p, '太遠了，要貼到 2 格內'); return false; } if (dodge(S, o)) return;
+      this.rip(o); o.stun = Math.max(o.stun, TRIPT); o.dash = 0; o.vx = o.vz = 0; this.emit('trip', { p: p.i });
+    },
+    fuse(S, p) {
+      if (p.air) return false; let x = p.pos.x + Math.cos(p.ang) * .8, z = p.pos.z + Math.sin(p.ang) * .8; const c = cellAt(S.M, x, z); if (!walkable(S, c.x, c.z) || Math.abs(floorAt(S.M, x, z) - p.pos.y) > .3) { x = p.pos.x; z = p.pos.z; } // 放在身前；前面沒空位就放腳下
+      S.fuses[p.i] = { x: r2(x), y: r2(p.pos.y), z: r2(z), t: FUSET }; this.emit('fuse', { p: p.i }); },
+    /* 廚師 */
+    parry(S, p) { p.par = PARRY; this.emit('parry', { p: p.i }); },
+    oil(S, p, c, at) { const q = at(); S.oils[p.i] = { x: q.x, y: r2(floorAt(S.M, q.x, q.z)), z: q.z, t: OILT }; this.emit('oil', { p: p.i, x: q.x, z: q.z }); }
   };
+
+  /* 凍結哪一件：對手欠著的優先，再來是自己欠著的，最後挑離對手近的 */
+  function freezeTarget(S, i) {
+    const p = S.p[i], o = S.p[1 - i], K = GOODS2.filter(k => S.items[k].on), far = k => Math.hypot(S.items[k].x - o.pos.x, S.items[k].z - o.pos.z);
+    return K.sort((a, b) => (openDebt(o, b) ? 2 : openDebt(p, b) ? 1 : 0) - (openDebt(o, a) ? 2 : openDebt(p, a) ? 1 : 0) || far(a) - far(b))[0] || null;
+  }
 
   /* 鎖鏈鉤貼著地面飛：高低差一階以內不算擋，牆、掩體、箱子、樹才會擋。回傳能飛完全程的幾分之幾（1 = 沒被擋） */
   function hookRun(S, f, a, dx, dz, L) {
@@ -619,7 +711,7 @@
     /* 閃步也可以由線上玩家的輸入序列觸發（player() 裡），這樣本機預測和 Host 走的是同一步 */
     skill(p, c) {
       const S = this.S, s = c.s === 1 ? 1 : 0, id = HEROES[p.hero].k[s], num = v => Number.isFinite(v) ? v : 0;
-      if (S.phase !== 'play' || !p.alive || p.stun > 0 || p.climb || p.cds[s] > 0) return; if (p.root > 0 && (id === 'dash' || id === 'rewind' || id === 'swap' || id === 'scaf')) return this.toast(p, '被絆索套住，還不能位移');
+      if (S.phase !== 'play' || !p.alive || p.stun > 0 || p.climb || p.cast > 0 || p.cds[s] > 0) return; if (hushed(p)) return this.toast(p, p.drow > 0 ? '麻醉還沒退，不能放技能' : '附近有短路箱，先打壞它'); if (p.root > 0 && (id === 'dash' || id === 'rewind' || id === 'swap' || id === 'scaf')) return this.toast(p, '被絆索套住，還不能位移');
       const at = () => { const R = SK[id].r, x = num(c.x) - p.pos.x, z = num(c.z) - p.pos.z, l = Math.hypot(x, z), k = l > R ? R / l : 1; return { x: r2(clamp(p.pos.x + x * k, 0, S.M.W - 1)), z: r2(clamp(p.pos.z + z * k, 0, S.M.D - 1)) }; };
       if (this.cast[id].call(this, S, p, c, at, num) !== false) p.cds[s] = SK[id].cd;
     }
@@ -638,6 +730,10 @@
         { const w = S.walls[i]; if (w && (w.t -= dt) <= 0) { S.walls[i] = null; setTerrain(S, S.chopped, S.crates); this.emit('wallEnd', { c: w.c }); } }
         { const q = S.scafs[i]; if (q && (q.t -= dt) <= 0) { S.scafs[i] = null; this.emit('scafEnd', { c: [q.foot.x, q.foot.z] }); } }
         if (S.fakes[i]) this.fake(S, i, S.fakes[i], dt);
+        { const f = S.frz[i]; if (f && (f.t -= dt) <= 0) { S.frz[i] = null; this.emit('thaw', { k: f.k }); } }
+        { const f = S.oils[i]; if (f && (f.t -= dt) <= 0) S.oils[i] = null; }
+        { const f = S.fuses[i]; if (f && ((f.t -= dt) <= 0 || !S.p[i].alive)) { S.fuses[i] = null; this.emit('fuseEnd', { p: i, c: [f.x, f.y, f.z], h: 0 }); } const g = S.fuses[i]; o.jam = g && Math.hypot(o.pos.x - g.x, o.pos.z - g.z) < FUSER && Math.abs(o.pos.y - g.y) < LH * 1.35 ? 1 : 0; }
+        { const q = S.pkgs[i]; if (q) this.box(S, i, q, o, dt); }
       }
     }
     /* 替身：用同一套移動物理往前跑，撞到東西就轉個彎；時間到或被打中就消失 */
@@ -649,6 +745,18 @@
         const free = (x, z) => { let n = 0; while (n < 6 && walkable(S, Math.round(f.pos.x + x * (n + 1)), Math.round(f.pos.z + z * (n + 1)))) n++; return n; }, l = free(f.dz, -f.dx), r = free(-f.dz, f.dx), w = l > r ? 1 : -1, x = f.dx; f.dx = f.dz * w; f.dz = -x * w; f.st = -.2;
       }
       const t = S.traps[1 - i]; if (t && !t.arm && Math.hypot(f.pos.x - t.x, f.pos.z - t.z) < TRAPR && Math.abs(f.pos.y - t.y) < .6) { S.traps[1 - i] = null; this.pop(i, true); }
+    }
+    /* 快遞箱：飛 0.32 秒落地，砸到人扣 1；落點放得下就留在那裡當掩體 */
+    box(S, i, q, o, dt) {
+      if (q.f > 0) {
+        if ((q.f -= dt) > 0) return; q.f = 0; const f = S.fakes[1 - i], y = floorAt(S.M, q.x, q.z); let n = -1;
+        if (f && Math.hypot(f.pos.x - q.x, f.pos.z - q.z) < BOXR && Math.abs(f.pos.y - y) < 1) this.pop(1 - i, true);
+        if (o.alive && !o.climb && !dodge(S, o) && Math.hypot(o.pos.x - q.x, o.pos.z - q.z) < BOXR && Math.abs(o.pos.y - y) < 1) n = this.gash(o, 'parcel');
+        const c = cellAt(S.M, q.x, q.z), free = c => boxSpot(S, c, o) && Math.hypot(S.p[i].pos.x - c.x, S.p[i].pos.z - c.z) > .85 && !S.scafs.some(s => s && (same(s.foot, c) || same(s.top, c))) && !S.M.lads.some(l => same(l.top, c)), t = free(c) ? c : DIRS.slice(0, 4).map(d => ({ x: c.x + d[0], z: c.z + d[1] })).find(t => walkable(S, t.x, t.z) && S.M.lv[idx(S.M, t)] === c.y && free(t));
+        if (t) { q.k = idx(S.M, t); q.x = t.x; q.z = t.z; q.t = BOXT; setTerrain(S, S.chopped, S.crates); } else S.pkgs[i] = null;
+        this.emit('land', { p: i, x: r2(q.x), z: r2(q.z), n }); return;
+      }
+      if ((q.t -= dt) <= 0) { S.pkgs[i] = null; setTerrain(S, S.chopped, S.crates); this.emit('boxEnd', { c: [q.x, q.z] }); }
     }
     pop(i, hit, heal = hit) { const f = this.S.fakes[i]; if (!f) return; this.S.fakes[i] = null; const p = this.S.p[i], up = heal && p.alive && p.hp < 3 ? 1 : 0; p.hp += up; /* 騙到人就補 1 點血 */ this.emit('pop', { p: i, x: r2(f.pos.x), y: r2(f.pos.y), z: r2(f.pos.z), h: hit ? 1 : 0, up }); }
     /* 灌漿牆中彈：每格撐 2 槍，長弓一箭就穿 */
@@ -664,7 +772,7 @@
     /* 煙散開的那一刻人在煙裡：補 1 點血 */
     mend(p, f) { if (p.alive && p.hp < 3 && Math.hypot(p.pos.x - f.x, p.pos.z - f.z) < SMOKE_R) { p.hp++; this.emit('mend', { p: p.i }); } }
     /* 鉤中扣 1 點，護盾先擋。回傳有沒有扣到血 */
-    gash(o) { if (o.sh) { if (!--o.sh) o.shLoan = false; return 0; } o.hp = Math.max(0, o.hp - 1); if (!o.hp) this.kill(o, 'hook', false); return 1; }
+    gash(o, why = 'hook') { this.rip(o); if (o.sh) { if (!--o.sh) o.shLoan = false; return 0; } o.hp = Math.max(0, o.hp - 1); if (!o.hp) this.kill(o, why, false); return 1; }
     /* 鎖鏈鉤：直線飛出去，碰到牆就停；鉤中扣 1 點血並把人拖過來，他背上的真貨會掉在原地 */
     hooking(S, i, h, o, dt) {
       const p = S.p[i];
@@ -752,7 +860,7 @@
     /* ── 玩家 ── */
     player(p, dt) {
       if (!p.alive) return; const S = this.S, foe = S.p[1 - p.i];
-      for (const k of ['cd', 'stun', 'ut', 'gt', 'ct', 'ft', 'warnT', 'axe', 'rev', 'bt', 'slow', 'root', 'puff', 'boost', 'surge', 'mute', 'hide']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
+      for (const k of ['cd', 'stun', 'ut', 'gt', 'ct', 'ft', 'warnT', 'axe', 'rev', 'bt', 'slow', 'root', 'puff', 'boost', 'surge', 'mute', 'hide', ...TIMERS]) if (k !== 'cast' && p[k] > 0) p[k] = Math.max(0, p[k] - dt);
       p.cds[0] = Math.max(0, p.cds[0] - dt); p.cds[1] = Math.max(0, p.cds[1] - dt);
       { const h = p.hist, l = h[h.length - 1]; if (!p.climb && !p.air && (!l || S.time - l.t >= .1)) h.push({ t: S.time, x: p.pos.x, y: p.pos.y, z: p.pos.z, hp: p.hp }); while (h.length > 1 && h[1].t <= S.time - BACK) h.shift(); p.back = backOf(p); } // 時光倒流用：最近 3 秒走過的地方
       if (p.bk && p.bt <= 0) p.bk = null;
@@ -760,11 +868,12 @@
       if (p.climb) this.climbing(p, dt);
       if (p.net) { // 線上玩家：照順序重播 Client 已經走過的輸入；bank 限制總時間，改時鐘也跑不快
         p.bank = Math.min(.3, p.bank + dt); p.idle += dt;
-        while (p.q.length) { const s = p.q[0]; if (s.k) { p.q.shift(); if (p.stun <= 0 && !p.climb) this[s.k](p); continue; } if (s.t > p.bank + .004) break; p.q.shift(); p.bank -= s.t; p.ack = s.n; p.idle = 0; if (s.d && p.cds[0] <= .12 && canDash(p)) { startDash(p, s.x, s.z); p.cds[0] = SK.dash.cd; this.emit('dash', { p: p.i }); } drive(S, p, s.x, s.z, s.t, foe); }
+        while (p.q.length) { const s = p.q[0]; if (s.k) { p.q.shift(); if (p.stun <= 0 && !p.climb && !(p.cast > 0)) this[s.k](p); continue; } if (s.t > p.bank + .004) break; p.q.shift(); p.bank -= s.t; p.ack = s.n; p.idle = 0; if (s.d && p.cds[0] <= .12 && canDash(p)) { startDash(p, s.x, s.z); p.cds[0] = SK.dash.cd; this.emit('dash', { p: p.i }); } drive(S, p, s.x, s.z, s.t, foe); }
         if (p.idle > .25) drive(S, p, 0, 0, dt, foe);
       } else drive(S, p, p.in.x, p.in.z, dt, foe);
-      for (const k of GOODS2) if (onGround(S, k) && openDebt(p, k) && near(S, p, S.items[k], .8)) this.settle(p, k); // 欠債時「摸到」真貨就平帳
-      if (p.stun > 0 || p.climb) return;
+      for (const k of GOODS2) if (onGround(S, k) && openDebt(p, k) && !iced(S, p.i, k) && near(S, p, S.items[k], .8)) this.settle(p, k); // 欠債時「摸到」真貨就平帳
+      this.sewing(p, dt);
+      if (p.stun > 0 || p.climb || p.cast > 0) return;
       if (p.ct > 0) { p.ct = 0; this.chop(p); }
       if (p.ut > 0) { p.ut = 0; this.use(p); }
       if (p.gt > 0) { p.gt = 0; this.grab(p); }
@@ -881,7 +990,7 @@
           if (path) { d.st = 'settling'; d.gh = { path, i: 0, k: 0, pos: cellPos(S.M, d.o) }; this.emit('ghost', { p: p.i }); continue; }
           if (!d.told) { d.told = true; this.emit('toast', { p: p.i, m: jammed(S, platOf(S, p.cell)) ? '高地被干擾器封住，過去的你上不來' : '過去的你被樹或路障擋住，砍樹開路！' }); }
         }
-        d.t -= dt * (slow ? DRAG : 1); if (d.t > 0) continue; // 殘影趕路時倒數變慢，但不會停
+        d.t -= dt * (slow ? DRAG : d.st === 'open' && iced(S, p.i, d.k) ? .5 : 1); /* 真貨被凍結時，倒數只走一半：還不了不是你的錯 */ if (d.t > 0) continue; // 殘影趕路時倒數變慢，但不會停
         d.t = 0; p.debts.splice(p.debts.indexOf(d), 1);
         if (d.k !== 'space') { this.kill(p, d.k, d.st === 'liq'); continue; }
         let to = d.o; const o = S.p[1 - p.i], at = { ...p.pos };
@@ -917,36 +1026,51 @@
       const S = this.S, o = S.p[1 - p.i], sn = p.ammo > 0, tap = p.ft > 0, ang = tap ? p.fa : p.ang, pit = tap ? p.fp : p.pit, id = ++this.bid, lag = p.net ? p.lag : 0;
       if (p.bk === 'veil') { p.bk = null; p.bt = 0; } // 一出手就現形
       p.ft = p.hide = 0; p.cd = GCD[sn ? 1 : 0]; p.rev = REVEAL; p.puff = PUFF; p.face = ang; p.faceT = .35;
-      const a = chest(p.pos);
+      const a = chest(p.pos), dz = p.dose > 0;
       if (sn) {
-        if (!--p.ammo) p.gunLoan = false; const r = traceShot(S, p.i, ang, pit, true, o.alive && !dodge(S, o) ? this.past(o, lag) : false);
-        this.emit('shot', { p: p.i, w: 1, id, a: r.a, b: r.b, g: r3(ang), v: r3(pit) }); this.impact(p.i, id, r.b, ang, r.hit, r.w, 2); if (r.w === 'w') this.crack(r.k, 2);
+        if (!--p.ammo) p.gunLoan = false; let r = traceShot(S, p.i, ang, pit, true, o.alive && !dodge(S, o) ? this.past(o, lag) : false);
+        const par = r.hit && this.parried(o, ang); if (par) r = { ...r, hit: false, w: 'p' };
+        this.emit('shot', { p: p.i, w: 1, id, a: r.a, b: r.b, g: r3(ang), v: r3(pit) }); this.impact(p.i, id, r.b, ang, r.hit, r.w, 2, dz); if (r.w === 'w') this.crack(r.k, 2); if (par) this.bounce(o, ang, a); this.zap(p.i, r.a, r.b);
         { const f = S.fakes[1 - p.i]; if (f && hitBody(r.a, r.b, this.past(f, lag, f.tr)) !== null) this.pop(1 - p.i, true, !r.hit); } // 長弓貫穿替身；同一箭也打中本人就不補血
       } else {
-        const c = Math.cos(pit); this.bul.push({ id, p: p.i, a, d: { x: Math.cos(ang) * c, y: Math.sin(pit), z: Math.sin(ang) * c }, g: ang, l: 0, feet: p.pos.y, lag });
+        const c = Math.cos(pit); this.bul.push({ id, p: p.i, a, d: { x: Math.cos(ang) * c, y: Math.sin(pit), z: Math.sin(ang) * c }, g: ang, l: 0, L: reach(p, false), feet: p.pos.y, lag, dz });
         this.emit('shot', { p: p.i, w: 0, id, a, g: r3(ang), v: r3(pit) });
       }
     }
     bullets(dt) {
-      const S = this.S; if (!this.bul.length) return;
+      const S = this.S, add = []; if (!this.bul.length) return;
       this.bul = this.bul.filter(b => {
-        const n = Math.min(BSPD * dt, RANGE[0] - b.l), a = b.a, e = { x: a.x + b.d.x * n, y: a.y + b.d.y * n, z: a.z + b.d.z * n }, o = S.p[1 - b.p], r = raycast(S, a, e, b.feet, false, b.l > 0), h = o.alive && S.phase === 'play' && !dodge(S, o) ? hitBody(a, e, this.past(o, b.lag)) : null;
+        const n = Math.min(BSPD * dt, b.L - b.l), a = b.a, e = { x: a.x + b.d.x * n, y: a.y + b.d.y * n, z: a.z + b.d.z * n }, o = S.p[1 - b.p], r = raycast(S, a, e, b.feet, false, b.l > 0), h = o.alive && S.phase === 'play' && !dodge(S, o) ? hitBody(a, e, this.past(o, b.lag)) : null;
         const hit = h !== null && (!r || h <= r.t), t = hit ? h : r ? r.t : 1; b.l += n; b.a = { x: a.x + (e.x - a.x) * t, y: a.y + (e.y - a.y) * t, z: a.z + (e.z - a.z) * t };
         const F = S.fakes[1 - b.p], fh = F ? hitBody(a, e, this.past(F, b.lag, F.tr)) : null; if (fh !== null && fh <= t) { this.impact(b.p, b.id, { x: a.x + (e.x - a.x) * fh, y: a.y + (e.y - a.y) * fh, z: a.z + (e.z - a.z) * fh }, b.g, false, 'f', 1); this.pop(1 - b.p, true); return false; }
-        if (!hit && !r && b.l < RANGE[0] - .001) return true;
-        this.impact(b.p, b.id, b.a, b.g, hit, r && !hit ? r.w : '', 1); if (r && !hit && r.w === 'w') this.crack(r.k, 1); return false;
+        if (this.zap(b.p, a, b.a)) { this.impact(b.p, b.id, b.a, b.g, false, 'x', 1); return false; }
+        if (hit && this.parried(o, b.g)) { this.impact(b.p, b.id, b.a, b.g, false, 'p', 1); add.push([o, b.g, a]); return false; }
+        if (!hit && !r && b.l < b.L - .001) return true;
+        this.impact(b.p, b.id, b.a, b.g, hit, r && !hit ? r.w : '', 1, b.dz); if (r && !hit && r.w === 'w') this.crack(r.k, 1); return false;
       });
+      for (const q of add) this.bounce(...q);
     }
     /* 子彈落點：h 0 沒打中人、1 扣血、2 被護盾擋下；w 打到的材質 */
-    impact(i, id, at, ang, hit, w, dmg) {
+    impact(i, id, at, ang, hit, w, dmg, dz) {
       const o = this.S.p[1 - i]; let n = 0, h = 0;
       if (hit && o.alive) {
-        const ab = Math.min(o.sh, dmg); o.sh -= ab; n = dmg - ab; o.hp = Math.max(0, o.hp - n); h = n ? 1 : 2; if (!o.sh) o.shLoan = false;
-        o.kx += Math.cos(ang) * (dmg > 1 ? 5 : 2.6); o.kz += Math.sin(ang) * (dmg > 1 ? 5 : 2.6); if (this.stop) this.freeze = .04;
+        this.rip(o); const ab = Math.min(o.sh, dmg); o.sh -= ab; n = dmg - ab; o.hp = Math.max(0, o.hp - n); h = n ? 1 : 2; if (!o.sh) o.shLoan = false;
+        o.kx += Math.cos(ang) * (dmg > 1 ? 5 : 2.6); o.kz += Math.sin(ang) * (dmg > 1 ? 5 : 2.6); if (this.stop) this.freeze = .04; if (dz) { this.S.p[i].dose = 0; o.drow = DROW; this.emit('numbed', { p: i }); }
       }
       this.emit('imp', { p: i, id, b: { x: r3(at.x), y: r3(at.y), z: r3(at.z) }, g: r3(ang), h, n, w, s: dmg > 1 ? 1 : 0 });
       if (hit && o.alive && o.hp <= 0) this.kill(o, dmg > 1 ? 'sniper' : 'pistol', false);
     }
+    /* 縫合：站定 1 秒補 1 點；中途被打就斷掉 */
+    sewing(p, dt) { if (!(p.cast > 0)) return; if (p.stun > 0) return this.rip(p); p.cast = Math.max(0, p.cast - dt); if (!p.cast) { p.hp = Math.min(3, p.hp + 1); this.emit('sewn', { p: p.i }); } }
+    rip(o) { if (o.cast > 0) { o.cast = 0; o.cds[0] *= .5; /* 被打斷：冷卻退一半 */ this.emit('ripped', { p: o.i }); } }
+    /* 奉還：只擋正面（左右各 80 度） */
+    parried(o, g) { return o.par > 0 && o.alive && -Math.cos(g - o.ang) > .17; }
+    bounce(o, g, from) {
+      const a = chest(o.pos), q = this.S.p[1 - o.i], t = q.alive ? chest(q.pos) : from, x = t.x - a.x, y = t.y - a.y, z = t.z - a.z, l = Math.hypot(x, y, z) || 1, id = ++this.bid, h = Math.atan2(z, x), v = Math.asin(y / l);
+      this.bul.push({ id, p: o.i, a, d: { x: x / l, y: y / l, z: z / l }, g: h, l: 0, L: RANGE[0], feet: o.pos.y, lag: 0 }); this.emit('parried', { p: o.i }); this.emit('shot', { p: o.i, w: 0, id, a, g: r3(h), v: r3(v), re: 1 });
+    }
+    /* 這段彈道有沒有打到對手的短路箱：打 1 槍就壞 */
+    zap(i, a, b) { const f = this.S.fuses[1 - i]; if (!f || hitBody(a, b, f) === null) return false; this.S.fuses[1 - i] = null; this.emit('fuseEnd', { p: 1 - i, c: [f.x, f.y, f.z], h: 1 }); return true; }
     kill(p, c, sh) { if (!p.alive) return; p.alive = false; p.hp = 0; p.cause = c; p.shorted = sh; this.emit('die', { p: p.i, c, sh }); }
     judge() {
       const S = this.S, [a, b] = S.p;
@@ -960,7 +1084,7 @@
 
   /* 給 ai.js、editor.js、network.js 使用 */
   Object.assign(CD, {
-    SEAL, REFORGE, FORGE_T, BOOST, sealed, jammed, inSmoke, hookFree, GCD, SK, HEROES, SMOKE_R, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
+    SEAL, REFORGE, FORGE_T, BOOST, sealed, jammed, inSmoke, hookFree, GCD, SK, HEROES, SMOKE_R, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
     inFront, setTerrain, walkable, isBush, warpable, canWarp, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
     debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim
   });
@@ -1011,7 +1135,7 @@
       this.emit('toast', { p: 0, m: p.i ? '對手無敵，沒有自爆' : '無敵中：真貨沒還清，正式對戰會自爆' });
     }
     revive(p) {
-      Object.assign(p, { alive: true, hp: 3, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, rev: 0, bk: null, bt: 0, debts: [], cds: [0, 0], cause: '', shorted: false });
+      Object.assign(p, { alive: true, hp: 3, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, stun: 0, slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, rev: 0, bk: null, bt: 0, debts: [], cds: [0, 0], cause: '', shorted: false });
       if (p.i) this.setFoe(); this.place(p, p.i ? this.post() : this.S.M.spawn[0]); this.away = 0; this.emit('back', { p: p.i });
     }
     step(dt) {
@@ -1032,11 +1156,11 @@
 
     /* 命中統計只算自己的子彈；靶子和人共用同一套命中判定 */
     score(hit) { const t = this.S.st; if (hit) { t.hit++; t.run++; t.best = Math.max(t.best, t.run); } else t.run = 0; }
-    impact(i, id, at, ang, hit, w, dmg) {
+    impact(i, id, at, ang, hit, w, dmg, dz) {
       const o = this.S.p[1 - i], g = hit && o.alive && (i ? this.O.god : this.O.fgod), hp = o.hp; if (!i) this.score(hit && o.alive);
-      if (g) o.hp = 99; super.impact(i, id, at, ang, hit, w, dmg); if (g) o.hp = hp;
+      if (g) o.hp = 99; super.impact(i, id, at, ang, hit, w, dmg, dz); if (g) o.hp = hp;
     }
-    gash(o) { const hp = o.hp, g = o.i ? this.O.fgod : this.O.god; if (g) o.hp = 99; const n = super.gash(o); if (g) o.hp = hp; return n; }
+    gash(o, why) { const hp = o.hp, g = o.i ? this.O.fgod : this.O.god; if (g) o.hp = 99; const n = super.gash(o, why); if (g) o.hp = hp; return n; }
     smack(t, g, s) { t.t = TDOWN; const p = this.S.p[0].pos; this.emit('tgt', { i: this.S.tg.indexOf(t), x: r3(t.x), y: r3(t.y + .7), z: r3(t.z), g: r3(g), s, d: Math.round(Math.hypot(t.x - p.x, t.z - p.z)) }); }
     shoot(p) {
       const n = this.out.length, st = this.S.st, h0 = st.hit, r0 = st.run; super.shoot(p); if (p.i) return;
@@ -1047,7 +1171,7 @@
     bullets(dt) {
       const S = this.S;
       this.bul = this.bul.filter(b => {
-        if (b.p) return true; const n = Math.min(BSPD * dt, RANGE[0] - b.l), a = b.a, e = { x: a.x + b.d.x * n, y: a.y + b.d.y * n, z: a.z + b.d.z * n }, w = raycast(S, a, e, b.feet, false, b.l > 0), o = S.p[1]; let T = w ? w.t : 1, t = null;
+        if (b.p) return true; const n = Math.min(BSPD * dt, b.L - b.l), a = b.a, e = { x: a.x + b.d.x * n, y: a.y + b.d.y * n, z: a.z + b.d.z * n }, w = raycast(S, a, e, b.feet, false, b.l > 0), o = S.p[1]; let T = w ? w.t : 1, t = null;
         if (o.alive) { const h = hitBody(a, e, o.pos); if (h !== null) T = Math.min(T, h); }
         for (const q of S.tg) if (!q.t) { const h = hitBody(a, e, q); if (h !== null && h <= T) { T = h; t = q; } }
         if (!t) return true; this.score(true); this.emit('imp', { p: 0, id: b.id, b: { x: r3(a.x + (e.x - a.x) * T), y: r3(a.y + (e.y - a.y) * T), z: r3(a.z + (e.z - a.z) * T) }, g: r3(b.g), h: 0, n: 0, w: '', s: 0 }); this.smack(t, b.g, 0); return false;
@@ -1257,10 +1381,10 @@
       const t = new THREE.DataTexture(this.fogD, W, D, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.uFog.value = t; this.uMS.value.set(W, D);
     },
     fog(S, me, dt, all) {
-      const key = all ? 'all' : [me, idx(S.M, S.p[me].cell), S.ver, S.p[me].alive, S.p[me].tc].join();
+      const key = all ? 'all' : [me, idx(S.M, S.p[me].cell), S.ver, S.p[me].alive, S.p[me].tc, S.p[me].blur > 0 ? 1 : 0].join();
       if (key !== this.fogK) { this.fogK = key; if (all || !S.p[me].alive) this.fogV.fill(1); else visionMap(S, me, this.fogV); }
       // 背後暗下來：和迷霧寫在同一張貼圖，著色器不用多算。每一格各自漸變，轉得再快也是掃過去，不會閃
-      const p = S.p[me], on = !all && p.alive && p.bk !== 'sight', ek = on ? [key, p.pos.x.toFixed(1), p.pos.z.toFixed(1), p.ang.toFixed(2)].join() : key;
+      const p = S.p[me], on = !all && p.alive && !CD.sighted(p), ek = on ? [key, p.pos.x.toFixed(1), p.pos.z.toFixed(1), p.ang.toFixed(2)].join() : key;
       if (ek !== this.eyeK) {
         this.eyeK = ek; const ca = Math.cos(p.ang), sa = Math.sin(p.ang);
         for (let i = 0; i < N; i++) {
@@ -1562,6 +1686,20 @@
       this.ch = [0, 1].map(() => { const m = new THREE.InstancedMesh(part('hlink', () => { const q = new THREE.TorusGeometry(.075, .026, 5, 9); q.scale(1.5, 1, 1); return q; }), new THREE.MeshBasicMaterial({ color: 0xd8c8a8, fog: false }), 60); m.frustumCulled = false; m.count = 0; this.sc.add(m); const h = this.mesh(this.geo('hookG', p => { p.link([-.1, 0, 0], [.2, 0, 0], .05, 0x9a94a0, 0, 'iron'); for (const s of [-1, 1]) p.link([.2, 0, 0], [.1, 0, s * .2], .05, 0xc8c0cc, 0, 'iron').link([.1, 0, s * .2], [-.04, 0, s * .2], .04, 0xc8c0cc, 0, 'iron', cone(4)); }), this.heroMat(), this.sc); h.scale.setScalar(1.5); h.visible = false; return { m, h }; });
       this.rw = [this.flat('clock', 0x9ad8ff, 0, 1.3), this.pillar(0x9ad8ff, .16, 1.6)]; this.rf = [this.flat('clock', 0xff8a5c, 0, 1.3), this.pillar(0xff8a5c, .16, 1.6)]; for (const o of [...this.rw, ...this.rf]) { o.visible = false; this.sc.add(o); }
       this.sb = this.mesh(part('flat', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), this.glow(0xffd8a0, .35), this.sc); this.sb.visible = false;
+      // 後七位的道具，每人各一組：油漬、短路箱、快遞箱、凍結的冰晶、鍋子擋住的正面、縫合的光圈
+      const oilG = part('oilG', () => { const s = new THREE.Shape(); for (let k = 0; k < 44; k++) { const a = k / 44 * 6.2832, r = .9 + .07 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 7); s[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2); });
+      this.gx = [0, 1].map(() => {
+        const add = o => { o.visible = false; this.sc.add(o); return o; }, own = (g, m) => { const o = this.mesh(g, m); return o; };
+        const oil = add(new THREE.Group()), ob = own(oilG, new THREE.MeshBasicMaterial({ color: 0x2a1a06, transparent: true, opacity: .7, depthWrite: false, fog: false })), og = own(oilG, this.glow(0xffb040, .2)), oh = own(oilG, this.glow(0xffe0a0, .3)), or = this.rim(0xffffff); og.scale.set(.72, 1, .66); og.position.set(.1, .012, .08); oh.scale.set(.2, 1, .1); oh.position.set(-.35, .02, -.35); oil.add(ob, og, oh, or);
+        const fuse = add(new THREE.Group()), fm = this.mesh(this.geo('fuseG', g => { g.box(0, .3, 0, .42, .56, .3, 0x3a4a5e, 0, 'iron').box(.215, .32, 0, .02, .44, .22, 0xffcf2a, .35, 'plain').add(octa(), { x: .23, y: .34, sx: .01, sy: .12, sz: .06 }, 0x18181c, 0, 'plain').box(0, .6, 0, .48, .05, .36, 0x5a6c84, 0, 'iron'); for (const s of [-1, 1]) g.link([0, .62, s * .1], [0, .86, s * .13], .035, 0xffa040, .3, 'gold').add(orb(), { x: 0, y: .88, z: s * .13, s: .05 }, 0x9af0ff, 2, 'gem').link([.1, .06, s * .15], [.32, .02, s * .34], .035, 0x222228, 0, 'rope').link([-.1, .06, s * .15], [-.34, .02, s * .3], .035, 0xe03a2a, 0, 'rope'); }), this.wm, fuse), fr = this.rim(0xffffff), fd = this.flat('rune', 0xffffff, .3, CD.FUSER * 2); fm.castShadow = true; fuse.add(fr, fd);
+        const pkg = add(this.mesh(this.geo('pkgG', g => { g.box(0, .42, 0, .86, .84, .86, 0xc8924e, 0, 'plank').box(0, .845, 0, .87, .012, .16, 0xf4e2b8, .15, 'plain'); for (const s of [-1, 1]) g.box(s * .433, .42, 0, .012, .84, .16, 0xf4e2b8, .1, 'plain').box(s * .2, .5, .434, .22, .16, .01, 0xfff8e8, .25, 'plain').box(s * .2, .5, -.434, .22, .16, .01, 0xd82c24, .3, 'plain'); }), this.wm)); pkg.castShadow = pkg.receiveShadow = true;
+        const pr = add(this.rim(0xffa050));
+        const ice = add(this.mesh(this.geo('iceG', g => { for (let k = 0; k < 7; k++) { const a = k * .8976, r = .42, h = .5 + (k % 3) * .22; g.add(octa(), { x: Math.cos(a) * r, y: h * .5, z: Math.sin(a) * r, sx: .13, sy: h, sz: .13, rz: Math.cos(a) * -.25, rx: Math.sin(a) * .25 }, k & 1 ? 0xbfeaff : 0x7cc8ff, .55, 'gem'); } }), this.heroMat({ transparent: true, opacity: .62 })));
+        const par = add(this.mesh(part('parG', () => new THREE.RingGeometry(.78, 1, 30, 1, -1.4, 2.8).rotateX(-Math.PI / 2)), this.glow(0xffc060, .9)));
+        const sew = add(this.flat('rune', 0x7affc0, .8, 2));
+        const wv = [0, 1, 2].map(k => { const o = add(this.mesh(part('wvG' + k, () => new THREE.CylinderGeometry(1, .93, 1, 18, 1, true, Math.PI / 2 - CD.SURFW, CD.SURFW * 2).translate(0, .5, 0)), new THREE.MeshBasicMaterial({ color: [0xe8faff, 0x7cc8f4, 0x3c8cd8][k], transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, fog: false }))); o.renderOrder = 5; return o; });
+        return { wv, wt: 0, wa: null, oil, or, ok: 0, fuse, fr, fd, pkg, pr, ice, par, sew };
+      });
       this.sa = this.rim(0xffe9a0); this.sa.visible = false; this.sc.add(this.sa); // 拖曳瞄準煙幕時的範圍圈
     },
     rim(c) { const o = this.mesh(part('rim', () => new THREE.RingGeometry(.98, 1, 72).rotateX(-Math.PI / 2)), this.glow(c, 0)); o.renderOrder = 1; return o; },
@@ -1581,9 +1719,27 @@
         if (vis) { const ax = o.x, ay = o.y + .7, az = o.z, L = Math.hypot(h.x - ax, h.z - az), an = Math.atan2(h.z - az, h.x - ax); c.h.position.set(h.x, h.y - .1, h.z); c.h.rotation.y = -an; for (let d = .35; d < L && n < 60; d += .2, n++) { const k = d / L; this.eu.set(n & 1 ? 1.571 : 0, -an, 0, 'YZX'); c.m.setMatrixAt(n, this.m4.compose(this.v.set(ax + (h.x - ax) * k, ay + (h.y - .1 - ay) * k + Math.sin(k * 9 + this.t * 22) * .05 * (h.hit ? 0 : 1), az + (h.z - az) * k), this.qt.setFromEuler(this.eu), this.v2.set(1, 1, 1))); } }
         c.m.count = n; if (n) c.m.instanceMatrix.needsUpdate = true;
       }
+      this.syncGear2(S, me, dt, all);
       /* 倒流落點：自己的藍色，對手的橘色（要看得到那個位置） */ this.fb = !all && S.phase === 'play' ? CD.foeBack(S, me) : null; for (const [w, b] of [[this.rw, ui && ui.back], [this.rf, this.fb]]) { for (const o of w) o.visible = !!b; if (b) { this.lie(w[0], b.x, b.z, b.y, -this.t * 1.2, .06); w[0].material.opacity = .75; w[1].position.set(b.x, b.y + .8, b.z); w[1].material.opacity = .3; } }
-      this.sa.visible = !!aim && aim.k === 'smoke'; if (this.sa.visible) { const r = CD.SMOKE_R; this.sa.scale.set(r, 1, r); this.sa.position.set(aim.x, gy(aim.x, aim.z) + .08, aim.z); this.sa.material.opacity = .7; }
+      const AR = aim && { smoke: CD.SMOKE_R, oil: CD.OILR, parcel: CD.BOXR }[aim.k]; this.sa.visible = !!AR; if (AR) { const r = AR; this.sa.scale.set(r, 1, r); this.sa.position.set(aim.x, gy(aim.x, aim.z) + .08, aim.z); this.sa.material.opacity = .7; }
       this.sb.visible = !!aim && aim.k === 'hook'; if (this.sb.visible) { const x = aim.x - P.pos.x, z = aim.z - P.pos.z, l = Math.hypot(x, z) || 1, R = CD.SK.hook.r; this.sb.position.set(P.pos.x + x / l * R / 2, P.pos.y + .1, P.pos.z + z / l * R / 2); this.sb.scale.set(R, 1, CD.HOOK_R * 2); this.sb.rotation.y = -Math.atan2(z, x); }
+    },
+    /* 水浪：三層弧形水牆往前推 */
+    splash(i, p, a) { const G = this.gx[i]; G.wt = .5; G.wa = { x: p.x, z: p.z, y: gy(p.x, p.z), a }; },
+    /* 後七位的道具與狀態 */
+    syncGear2(S, me, dt, all) {
+      const t = this.t, P = S.p[me].pos, see = q => all || Math.hypot(q.x - P.x, q.z - P.z) < 3 || !!this.fogV[Math.round(q.z) * W + Math.round(q.x)];
+      for (const i of [0, 1]) {
+        const G = this.gx[i], p = S.p[i], v = this.pl[i], c = i === me ? 0x8fe07a : 0xff6a4a, live = p.alive && v.seen, f = S.fuses[i], q = S.pkgs[i], z = S.frz[i], o = S.oils[i];
+        G.wt = Math.max(0, G.wt - dt); G.wv.forEach((m, k) => { const u = clamp(1 - G.wt / .5 - k * .07, 0, 1), on = m.visible = G.wt > 0 && u > 0; if (!on) return; const r = .7 + (CD.SURFR - .7 - k * .35) * (1 - (1 - u) * (1 - u)), w = G.wa; m.position.set(w.x, w.y + .02, w.z); m.rotation.y = -w.a; m.scale.set(r, (1.05 - k * .18) * Math.sin(Math.min(1, u * 1.5 + .25) * 2.6), r); m.material.opacity = (.75 - k * .1) * (1 - u * u); });
+        G.ok += ((o ? Math.min(1, o.t * 2) : 0) - G.ok) * (1 - Math.exp(-dt * 12)); G.oil.visible = !!o && G.ok > .02 && (i === me || see(o)); if (G.oil.visible) { const r = CD.OILR * G.ok; G.oil.position.set(o.x, o.y + .05, o.z); G.oil.scale.set(r, 1, r); G.or.material.color.setHex(c); G.or.material.opacity = .75; }
+        G.fuse.visible = !!f && (i === me || see(f)); if (f) { const k = CD.FUSER, u = .5 + .5 * Math.sin(t * 9); G.fuse.position.set(f.x, f.y, f.z); G.fr.scale.set(k, 1, k); G.fr.position.y = .07; G.fr.material.color.setHex(c); G.fr.material.opacity = .55 + .35 * u; G.fd.position.y = .05; G.fd.rotation.y = t * .5; G.fd.material.color.setHex(c); G.fd.material.opacity = .13 + .1 * u; if (G.fuse.visible && dt && Math.random() < .35) this.spark(f.x, f.y + .85, f.z, 0x9af0ff, 1, 1.4, 2, .3, .5); }
+        G.pkg.visible = !!q && (i === me || see(q)); G.pr.visible = !!q && q.k < 0 && G.pkg.visible; if (q) { const fly = q.k < 0, k = fly ? 1 - q.f / CD.BOXF : 1, y = gy(q.x, q.z); G.pkg.position.set(q.a + (q.x - q.a) * k, fly ? q.y + .6 + (y - q.y - .6) * k + 4 * k * (1 - k) * 1.1 : y, q.b + (q.z - q.b) * k); G.pkg.rotation.set(fly ? k * 6.28 : 0, fly ? k * 3 : 0, 0); G.pkg.scale.setScalar(fly ? .55 + .45 * k : q.t < .4 ? Math.max(.05, q.t / .4) : 1); if (fly) { G.pr.position.set(q.x, y + .06, q.z); G.pr.scale.set(CD.BOXR, 1, CD.BOXR); G.pr.material.color.setHex(c); G.pr.material.opacity = .4 + .6 * k; } }
+        const h = z && S.items[z.k], kn = z && S.know[me][z.k]; G.ice.visible = !!z && h.on && (all || (kn && kn.st === 'at')); if (G.ice.visible) { const s = Math.min(1, z.t * 3, (CD.FRZ - z.t) * 6 + .1); G.ice.position.set(h.x, gy(h.x, h.z), h.z); G.ice.scale.set(1.25 * s, 1.25 * s, 1.25 * s); if (dt && Math.random() < .25) this.spark(h.x, G.ice.position.y + .8, h.z, 0xbfeaff, 1, .5, 1, .6, .5); }
+        G.par.visible = live && p.par > 0; if (G.par.visible) { G.par.position.set(v.pos.x, v.pos.y + .62, v.pos.z); G.par.rotation.y = v.ang; const s = 1.05 + .06 * Math.sin(t * 40); G.par.scale.set(s, 1, s); G.par.material.opacity = .95; }
+        G.sew.visible = live && p.cast > 0; if (G.sew.visible) { this.lie(G.sew, v.pos.x, v.pos.z, v.pos.y, t * 3, .08); const s = 1 + 1.6 * p.cast / CD.SEW; G.sew.scale.set(s, 1, s); if (dt && Math.random() < .5) this.spark(v.pos.x, v.pos.y + .3, v.pos.z, 0x7affc0, 1, .5, -1, .6, .8); }
+        if (live && dt) { const F = (c, n) => { if (Math.random() < n) this.spark(v.pos.x + rand(-.3, .3), v.pos.y + rand(.2, 1.1), v.pos.z + rand(-.3, .3), c, 1, .3, -.8, .5, .6); }; if (p.drow > 0) F(0xb0a0ff, .4); if (p.jam) F(0x9af0ff, .3); if (p.dose > 0) F(0x74f0b0, .2); if (p.sure > 0) F(0xffc040, .45); if (p.zoom > 0) F(0xc0a8ff, .25); if (p.audit > 0 && i === me) F(0xffe27a, .25); if (p.blur > 0) F(0xffffff, .4); }
+      }
     },
     syncRune(S, dt) {
       const r = S.rune, q = this.runeO, c = r && S.M.rs && S.M.rs[r.at], soon = c && !r.on && r.t < 4, live = S.phase === 'play' && c && (r.on || soon), t = this.t;
@@ -1648,6 +1804,79 @@
         leg: G('leg', g => { g.add(cyl(1, .75, 6), { y: -.17, sx: .068, sy: .34, sz: .07 }, 0x2c2038, 0, 'cloth').box(.05, -.385, 0, .2, .07, .095, 0x18101e, 0, 'hide').box(.03, -.34, 0, .12, .05, .1, 0xfff8ee, 0, 'cloth'); }),
         arm: G('arm', g => { for (const s of [-1, 1]) { g.link([-.02, .08, s * .23], [.14, -.05, s * .2], .088, 0x5c3484, 0, 'cloth').link([.13, -.05, s * .2], [.26, -.03, s * .1], .082, 0x5c3484, 0, 'cloth').add(cyl(1, 1, 8, 1), { x: .25, y: -.03, z: s * .11, sx: .055, sy: .035, sz: .055, rz: 1.4 }, 0xffd870, .2, 'gold'); g.add(orb(), { x: .31, y: -.03, z: s * .085, s: .056 }, 0xfffaf0, .15, 'plain'); } }),
         wand: G('wand', g => { g.link([-.06, -.2, .09], [.27, .5, .09], .034, 0x2a1c34, 0, 'plank', cyl(1, 1, 7)).link([.25, .458, .09], [.31, .585, .09], .04, 0xfffaf0, .35, 'plain', cyl(1, 1, 7)).link([-.1, -.285, .09], [-.05, -.18, .09], .04, 0xfffaf0, .35, 'plain', cyl(1, 1, 7)); for (let k = 0; k < 5; k++) { const a = k * 1.2566; g.add(cone(3), { x: .345 + Math.cos(a) * .055, y: .66 + Math.sin(a) * .055, z: .09, sx: .034, sy: .09, sz: .02, rz: a - Math.PI / 2 }, 0xffd0ff, 1.5, 'gem'); } })
+      });
+      /* —— 後七位共用：腿、手、頭 —— */
+      const LEG = (c, b, m = 'cloth', w = .078) => G('leg', g => { g.add(cyl(1, .8, 6), { y: -.17, sx: w, sy: .34, sz: w * 1.05 }, c, 0, m).box(.04, -.38, 0, .2, .085, .115, b, 0, 'hide'); });
+      const ARM = (c, h, cuff, w = .098, f) => G('arm', g => { for (const s of [-1, 1]) { g.link([-.02, .09, s * .255], [.14, -.05, s * .22], w, c, 0, 'cloth').link([.13, -.05, s * .22], [.26, -.03, s * .11], w * .9, c, 0, 'cloth').add(cyl(1, 1, 8, 1), { x: .25, y: -.03, z: s * .115, sx: .06, sy: .035, sz: .06, rz: 1.4 }, cuff, .1, 'cloth'); g.add(orb(), { x: .305, y: -.03, z: s * .087, s: .06 }, h, 0, 'plain'); } if (f) f(g); });
+      const HEAD = (g, skin, eye = 0x2a2018, k = 0) => { g.add(cyl(1, 1, 7), { x: .01, y: .88, sx: .065, sy: .1, sz: .065 }, skin, 0, 'plain').add(orb(), { x: .03, y: 1.0, sx: .125, sy: .145, sz: .122 }, skin, 0, 'plain'); for (const s of [-1, 1]) g.box(.148, 1.015, s * .046, .016, .03, .03, eye, k, 'plain'); };
+      const TRUNK = (g, lo, hi, belt, w = 1) => { g.add(cyl(.86, 1, 8), { y: .47, sx: .2 * w, sy: .22, sz: .24 * w }, lo, 0, 'cloth').add(cyl(1, .82, 8), { y: .7, sx: .21 * w, sy: .34, sz: .275 * w }, hi, 0, 'cloth').add(cyl(1, 1, 8), { y: .55, sx: .215 * w, sy: .055, sz: .262 * w }, belt, 0, 'hide'); for (const s of [-1, 1]) g.add(orb(), { x: -.01, y: .84, z: s * .262, sx: .13, sy: .1, sz: .12 }, hi, 0, 'cloth'); };
+      const DOME = part('helm', () => new THREE.SphereGeometry(1, 10, 5, 0, 6.2832, 0, 1.5708));
+      if (i === 6) return Object.assign(cp, { // 消防員：紅頭盔、深藍防火衣加反光條、背兩支氣瓶，拿消防斧
+        body: G('body', g => {
+          TRUNK(g, 0x26304e, 0x2e3a5e, 0x14161e, 1.06); for (const y of [.47, .66, .78]) g.add(cyl(1, 1, 8, 1), { y, sx: .226, sy: .036, sz: .29 }, 0xf6ff70, .7, 'plain'); g.box(.215, .67, 0, .02, .34, .04, 0xffd23a, .3, 'plain').box(.225, .55, 0, .03, .07, .08, 0xd8dce4, .1, 'iron');
+          for (const s of [-1, 1]) g.add(cyl(1, 1, 8), { x: -.27, y: .7, z: s * .085, sx: .075, sy: .36, sz: .075 }, 0xffb01e, .12, 'iron').add(orb(), { x: -.27, y: .88, z: s * .085, s: .075 }, 0xffc840, .12, 'iron').box(.12, .74, s * .15, .19, .05, .045, 0x14161e, 0, 'hide', { rz: -.5 }); g.box(-.27, .97, 0, .05, .05, .2, 0x8a8e98, 0, 'iron').link([-.25, .95, .1], [.12, .86, .2], .022, 0x14161e, 0, 'hide');
+          HEAD(g, 0xd8a078); g.box(.12, .925, 0, .07, .035, .1, 0x4a3024, 0, 'hide').add(cyl(1, 1, 8, 1), { x: 0, y: .9, sx: .13, sy: .08, sz: .13 }, 0x1c2238, 0, 'cloth');
+          g.add(DOME, { x: -.005, y: 1.06, sx: .195, sy: .19, sz: .18 }, 0xe02a20, .2, 'plain').add(cyl(1, 1, 14), { x: -.035, y: 1.065, sx: .27, sy: .026, sz: .215 }, 0xc82018, .15, 'plain').box(-.01, 1.235, 0, .3, .07, .04, 0xff4a38, .2, 'plain').box(.18, 1.16, 0, .03, .15, .12, 0xffd860, .6, 'gold', { rz: .25 }).add(octa(), { x: .2, y: 1.165, sx: .015, sy: .045, sz: .035 }, 0xe02a20, .8, 'gem');
+        }),
+        leg: LEG(0x26304e, 0x18181c, 'cloth', .09), arm: ARM(0x2e3a5e, 0x2a2a30, 0xf6ff70, .115),
+        wand: G('wand', g => { g.link([-.18, -.34, .1], [.26, .58, .1], .034, 0xd83a28, 0, 'plank', cyl(1, 1, 6)).link([-.2, -.4, .1], [-.16, -.31, .1], .045, 0x1c1c22, 0, 'hide'); g.box(.33, .52, .1, .13, .2, .035, 0xe0e4ec, .2, 'iron', { rz: -.45 }).box(.41, .485, .1, .03, .27, .025, 0xffffff, .5, 'iron', { rz: -.45 }).add(cone(5), { x: .13, y: .62, z: .1, sx: .04, sy: .2, sz: .035, rz: 1.1 }, 0xc8ccd8, .1, 'iron').add(octa(), { x: .285, y: .65, z: .1, s: .05 }, 0x8fe4ff, 1.4, 'gem'); })
+      });
+      if (i === 7) return Object.assign(cp, { // 醫師：手術帽、口罩、青綠刷手服罩白袍，掛聽診器，拿大針筒
+        body: G('body', g => {
+          TRUNK(g, 0x2f9a90, 0xf2f6f4, 0xdfe8e6, .96); g.box(.19, .7, 0, .04, .3, .13, 0x36aca0, 0, 'cloth'); for (const s of [-1, 1]) g.box(.03, .42, s * .235, .3, .36, .035, 0xe8efec, 0, 'cloth', { rx: s * .12 }).box(.2, .72, s * .085, .03, .27, .05, 0xffffff, .05, 'cloth', { rx: s * .25 }).link([-.02, .9, s * .12], [.2, .78, s * .07], .022, 0x2a3440, 0, 'hide'); g.box(-.2, .42, 0, .035, .36, .4, 0xe8efec, 0, 'cloth', { rz: -.1 });
+          g.link([.2, .78, -.07], [.225, .66, 0], .02, 0x2a3440, 0, 'hide').link([.2, .78, .07], [.225, .66, 0], .02, 0x2a3440, 0, 'hide').add(cyl(1, 1, 10), { x: .235, y: .635, sx: .04, sy: .025, sz: .04, rz: 1.57 }, 0xd8e0ea, .3, 'iron').box(.215, .76, .15, .02, .09, .02, 0xff4a5a, .9, 'plain').box(.215, .76, .15, .02, .02, .09, 0xff4a5a, .9, 'plain');
+          HEAD(g, 0xe8bc98, 0x20384a, .2); g.add(orb(), { x: .06, y: .955, sx: .11, sy: .075, sz: .112 }, 0x9fe4dc, .08, 'cloth').add(DOME, { x: 0, y: 1.05, sx: .15, sy: .13, sz: .148 }, 0x2f9a90, .06, 'cloth').add(cyl(1, 1, 12, 1), { x: 0, y: 1.06, sx: .153, sy: .045, sz: .15 }, 0x48c4b6, .1, 'cloth').add(cyl(1, 1, 12), { x: .15, y: 1.115, sx: .055, sy: .02, sz: .055, rz: 1.4 }, 0xf4fbff, 1.1, 'iron');
+        }),
+        leg: LEG(0x2f9a90, 0xf0f4f2), arm: ARM(0xf2f6f4, 0x9fe4dc, 0xffffff, .092),
+        wand: G('wand', g => { g.link([-.12, -.24, .1], [-.02, -.03, .1], .022, 0xc8d4dc, 0, 'iron', cyl(1, 1, 6)).add(cyl(1, 1, 8), { x: -.125, y: -.25, z: .1, sx: .07, sy: .025, sz: .07, rz: -.445 }, 0xe8eef2, .1, 'iron').add(cyl(1, 1, 8), { x: -.02, y: -.03, z: .1, sx: .085, sy: .025, sz: .085, rz: -.445 }, 0xe8eef2, .1, 'iron').link([-.02, -.03, .1], [.17, .37, .1], .062, 0x74f0b0, .9, 'gem', cyl(1, 1, 9)).link([.17, .37, .1], [.2, .43, .1], .045, 0xe8eef2, .1, 'iron', cyl(1, 1, 8)).link([.2, .43, .1], [.31, .67, .1], .012, 0xffffff, .6, 'iron'); for (const t of [.25, .5, .75]) g.add(cyl(1, 1, 9, 1), { x: -.02 + .19 * t, y: -.03 + .4 * t, z: .1, sx: .066, sy: .012, sz: .066, rz: -.445 }, 0xf4fffa, .3, 'plain'); })
+      });
+      if (i === 8) return Object.assign(cp, { // 會計師：綠色遮光帽簷、圓眼鏡、背心配袖套，腰間掛帳簿，拿大鋼筆
+        body: G('body', g => {
+          TRUNK(g, 0x4c4238, 0x6a5444, 0x2c241c, .92); g.box(.175, .72, 0, .04, .3, .11, 0xf4ecd8, 0, 'cloth').box(.2, .7, 0, .02, .25, .04, 0x2a7a56, .1, 'cloth').add(octa(), { x: .205, y: .565, sx: .015, sy: .045, sz: .035 }, 0x2a7a56, .1, 'cloth'); for (const s of [-1, 1]) g.box(.19, .7, s * .09, .03, .3, .06, 0x7c6450, 0, 'cloth', { rx: s * .2 }).add(orb(), { x: -.01, y: .84, z: s * .24, sx: .115, sy: .09, sz: .11 }, 0xf0e6d0, 0, 'cloth'); g.link([.2, .63, -.08], [.2, .6, .08], .012, 0xffd860, .6, 'gold');
+          g.box(.02, .47, .28, .2, .25, .07, 0x7a2430, 0, 'hide', { rz: .1 }).box(.02, .47, .28, .185, .23, .052, 0xf4ead0, .05, 'plain', { rz: .1 }).box(.02, .47, .318, .1, .1, .006, 0xffd860, .5, 'gold', { rz: .1 });
+          HEAD(g, 0xe0b490); g.add(orb(), { x: -.02, y: 1.06, sx: .135, sy: .11, sz: .135 }, 0x5a5048, 0, 'hide'); for (const s of [-1, 1]) g.add(cyl(1, 1, 12), { x: .163, y: 1.012, z: s * .056, sx: .046, sy: .012, sz: .046, rz: 1.571 }, 0xd8f4ff, 1.1, 'plain').add(cyl(1, 1, 12), { x: .158, y: 1.012, z: s * .056, sx: .055, sy: .012, sz: .055, rz: 1.571 }, 0x2a2018, 0, 'iron'); g.box(.165, 1.012, 0, .012, .012, .03, 0x2a2018, 0, 'iron').box(.14, .945, 0, .03, .022, .08, 0x5a5048, 0, 'hide');
+          g.add(cyl(1, 1, 12, 1), { x: 0, y: 1.085, sx: .148, sy: .05, sz: .145, rz: .05 }, 0x2c241c, 0, 'hide').add(cyl(1, 1, 14), { x: .115, y: 1.085, sx: .165, sy: .02, sz: .16, rz: -.2 }, 0x3cc878, .55, 'gem');
+        }),
+        leg: LEG(0x4c4238, 0x2a1c14), arm: ARM(0xf0e6d0, 0xe0b490, 0x2c241c, .09),
+        wand: G('wand', g => { g.link([-.14, -.3, .1], [.17, .36, .1], .052, 0x1e2a4a, .05, 'iron', cyl(1, 1, 9)).add(cyl(1, 1, 9), { x: -.15, y: -.31, z: .1, sx: .056, sy: .04, sz: .056, rz: -.44 }, 0xffd860, .4, 'gold').add(cyl(1, 1, 9), { x: .16, y: .335, z: .1, sx: .058, sy: .045, sz: .058, rz: -.44 }, 0xffd860, .4, 'gold').link([.17, .36, .1], [.22, .46, .1], .042, 0x2c3a64, 0, 'iron', cyl(.7, 1, 8)).add(cone(4), { x: .27, y: .57, z: .1, sx: .03, sy: .27, sz: .075, rz: -.44 }, 0xffe27a, .7, 'gold').add(octa(), { x: .325, y: .69, z: .1, s: .028 }, 0x5ab4ff, 1.8, 'gem').link([-.02, -.1, .155], [.1, .16, .155], .014, 0xffd860, .4, 'gold'); })
+      });
+      if (i === 9) return Object.assign(cp, { // 快遞員：鴨舌帽、黃紅外套，背一個大紙箱，拿掃碼棒
+        body: G('body', g => {
+          TRUNK(g, 0x3c3a44, 0xf2b41e, 0x2a2420, .95); g.add(cyl(1, 1, 8, 1), { y: .665, sx: .206, sy: .06, sz: .27 }, 0xd82c24, .12, 'cloth').box(.2, .74, 0, .015, .24, .02, 0x6a4a18, 0, 'iron').box(.205, .78, .09, .015, .06, .08, 0xfff4d8, .2, 'plain'); for (const s of [-1, 1]) g.box(.11, .77, s * .14, .2, .26, .045, 0x5a4030, 0, 'hide', { rz: .15 }).box(.06, .52, s * .235, .12, .1, .05, 0x3c3a44, 0, 'hide');
+          g.box(-.35, .82, 0, .32, .44, .46, 0xc8924e, 0, 'plank').box(-.35, 1.045, 0, .33, .012, .07, 0xf0dcb0, .1, 'plain').box(-.515, .86, 0, .012, .36, .07, 0xf0dcb0, .1, 'plain').box(-.35, .82, .234, .13, .1, .008, 0xfff8e8, .2, 'plain').box(-.35, .82, -.234, .13, .1, .008, 0xfff8e8, .2, 'plain').box(-.33, 1.1, .05, .2, .12, .24, 0xb47c3c, 0, 'plank', { ry: .3 }).box(-.33, 1.163, .05, .2, .01, .04, 0xd82c24, .3, 'plain', { ry: .3 });
+          HEAD(g, 0xc88c60); g.add(cyl(1, 1, 8, 1), { x: 0, y: .895, sx: .12, sy: .07, sz: .12 }, 0xd82c24, .05, 'cloth').add(orb(), { x: -.03, y: 1.03, sx: .13, sy: .12, sz: .132 }, 0x2c1c14, 0, 'hide').add(DOME, { x: 0, y: 1.065, sx: .16, sy: .13, sz: .155 }, 0xd82c24, .12, 'cloth').box(.18, 1.075, 0, .16, .022, .21, 0xb81e18, .1, 'cloth', { rz: -.12 }).box(.145, 1.12, 0, .03, .07, .1, 0xffd23a, .4, 'plain', { rz: .35 }).add(orb(), { x: 0, y: 1.2, s: .02 }, 0xffd23a, .3, 'plain');
+        }),
+        leg: LEG(0x3c3a44, 0xe8e0d0), arm: ARM(0xf2b41e, 0x3a3230, 0xd82c24, .094),
+        wand: G('wand', g => { g.link([-.1, -.2, .1], [.12, .28, .1], .042, 0x33363e, 0, 'hide', cyl(1, 1, 7)).link([.1, .23, .1], [.13, .3, .1], .052, 0xf2b41e, .2, 'plain', cyl(1, 1, 7)); g.box(.2, .43, .1, .12, .28, .13, 0x3e424c, 0, 'iron', { rz: -.44 }).box(.275, .56, .1, .13, .06, .16, 0xf2b41e, .2, 'plain', { rz: -.44 }).box(.295, .605, .1, .1, .03, .12, 0xff3020, 2, 'plain', { rz: -.44 }).box(.145, .465, .1, .012, .15, .09, 0x8affc0, 1, 'plain', { rz: -.44 }); })
+      });
+      if (i === 10) return Object.assign(cp, { // 攝影師：貝雷帽、多口袋背心、胸前掛大相機，扛三腳架
+        body: G('body', g => {
+          TRUNK(g, 0x5a4a3a, 0x6f7a4a, 0x3a2c20, .96); g.box(.185, .7, 0, .03, .3, .12, 0xd8d0c0, 0, 'cloth'); for (const s of [-1, 1]) { for (const y of [.62, .77]) g.box(.185, y, s * .125, .05, .1, .09, 0x86925c, 0, 'cloth', { ry: s * -.35 }); g.add(orb(), { x: -.01, y: .84, z: s * .25, sx: .12, sy: .095, sz: .115 }, 0xd8d0c0, 0, 'cloth').link([-.03, .9, s * .11], [.2, .74, s * .06], .022, 0x9a4a2a, 0, 'hide').box(-.2, .55, s * .1, .1, .13, .13, 0x3a2c20, 0, 'hide'); }
+          g.box(.25, .68, 0, .09, .13, .2, 0x24262c, 0, 'iron').box(.25, .755, 0, .06, .04, .08, 0x9aa0aa, .1, 'iron').add(cyl(1, 1, 12), { x: .32, y: .68, sx: .06, sy: .08, sz: .06, rz: 1.571 }, 0x3a3e48, 0, 'iron').add(cyl(1, 1, 12), { x: .365, y: .68, sx: .048, sy: .012, sz: .048, rz: 1.571 }, 0x9a7cff, 1.4, 'gem').add(orb(), { x: .26, y: .765, z: .075, s: .014 }, 0xff3a30, 1.4, 'plain');
+          HEAD(g, 0xe4b898); g.box(.13, .93, 0, .045, .05, .07, 0x4a3426, 0, 'hide').add(orb(), { x: -.03, y: 1.03, sx: .135, sy: .13, sz: .137 }, 0x4a3426, 0, 'hide').add(cyl(1, 1, 12, 1), { x: 0, y: 1.095, sx: .142, sy: .035, sz: .142 }, 0x2a2a32, 0, 'cloth').add(orb(), { x: -.035, y: 1.14, z: .045, sx: .2, sy: .062, sz: .2, rx: .22 }, 0x3a3a48, 0, 'cloth').add(cyl(1, .6, 5), { x: -.035, y: 1.21, z: .05, sx: .012, sy: .04, sz: .012 }, 0x3a3a48, 0, 'cloth');
+        }),
+        leg: LEG(0x5a4a3a, 0x7a4a2a), arm: ARM(0xd8d0c0, 0xe4b898, 0x6f7a4a, .092),
+        wand: G('wand', g => { for (const [a, b] of [[-.05, 0], [.04, .06], [.04, -.06]]) g.link([-.17 + a, -.34 - a * .4, .1 + b], [.15, .32, .1], .02, 0x3a3c44, 0, 'iron'); g.link([.15, .32, .1], [.2, .43, .1], .035, 0x8a8e98, .1, 'iron', cyl(1, 1, 7)).box(.24, .53, .1, .13, .17, .2, 0x2a2c34, 0, 'iron', { rz: -.44 }).add(cyl(1, .8, 10), { x: .325, y: .49, z: .1, sx: .065, sy: .11, sz: .065, rz: -2.0 }, 0x4a4e5a, 0, 'iron').add(cyl(1, 1, 10), { x: .375, y: .467, z: .1, sx: .052, sy: .012, sz: .052, rz: -2.0 }, 0x9a7cff, 1.5, 'gem').box(.285, .665, .1, .05, .07, .15, 0xfffbe8, 1.7, 'plain', { rz: -.44 }); })
+      });
+      if (i === 11) return Object.assign(cp, { // 電工：白藍工程帽加頭燈、護目鏡、藍色連身服，斜背電線圈，拿驗電棒
+        body: G('body', g => {
+          TRUNK(g, 0x2458a8, 0x2c68c4, 0x4a3020, 1); g.box(.2, .69, 0, .035, .3, .2, 0x1c4688, 0, 'cloth').box(.225, .74, 0, .015, .09, .08, 0xffe03a, .7, 'plain').add(octa(), { x: .235, y: .74, sx: .01, sy: .04, sz: .022 }, 0x1a1a20, 0, 'plain'); for (const s of [-1, 1]) g.box(.15, .82, s * .1, .13, .05, .045, 0xffa020, .2, 'cloth', { rz: -.5 }).box(.05, .48, s * .255, .14, .15, .06, 0x6a4428, 0, 'hide'); g.link([.06, .54, .27], [.08, .66, .28], .03, 0xe03030, .1, 'plain').link([.02, .54, .28], [.01, .64, .3], .028, 0x30b050, .1, 'plain');
+          for (let k = 0; k < 14; k++) for (const r of [.21, .25]) { const a = k * .4488, b = a + .4488, P = t => [-.225 - (r > .22 ? .03 : 0), .7 + Math.sin(t) * r, Math.cos(t) * r]; g.link(P(a), P(b), .04, r > .22 ? 0xff7a1a : 0x2a2a30, r > .22 ? .15 : 0, 'rope'); }
+          HEAD(g, 0xd0986c); g.box(.13, .925, 0, .05, .035, .1, 0x2a2018, 0, 'hide').box(.145, 1.02, 0, .035, .065, .2, 0x6ae4ff, 1, 'gem').box(.02, 1.02, 0, .27, .03, .27, 0x22242c, 0, 'hide');
+          g.add(DOME, { x: 0, y: 1.075, sx: .185, sy: .165, sz: .17 }, 0xf4f8ff, .15, 'plain').add(cyl(1, 1, 14), { x: .03, y: 1.077, sx: .225, sy: .022, sz: .19 }, 0x3a80e0, .15, 'plain').box(-.01, 1.225, 0, .26, .045, .045, 0x3a80e0, .2, 'plain').add(cyl(1, .8, 9), { x: .195, y: 1.15, sx: .055, sy: .05, sz: .055, rz: 1.3 }, 0x3a3e48, 0, 'iron').add(cyl(1, 1, 9), { x: .222, y: 1.157, sx: .046, sy: .012, sz: .046, rz: 1.3 }, 0xfff4b0, 2.2, 'plain');
+        }),
+        leg: LEG(0x2458a8, 0x3a2a20, 'cloth', .085), arm: ARM(0x2c68c4, 0xffa020, 0x1c4688, .104),
+        wand: G('wand', g => { g.link([-.14, -.3, .1], [.08, .18, .1], .04, 0xe84a1a, .1, 'hide', cyl(1, 1, 7)).link([.08, .18, .1], [.2, .43, .1], .028, 0xb8c0cc, .1, 'iron', cyl(1, 1, 7)); for (const t of [.1, .4, .7]) g.add(cyl(1, 1, 9), { x: .08 + .12 * t, y: .18 + .25 * t, z: .1, sx: .062, sy: .022, sz: .062, rz: -.44 }, 0x8a5030, 0, 'plain'); for (const s of [-1, 1]) g.link([.2, .43, .1], [.23, .54, .1 + s * .1], .024, 0xffc060, .4, 'gold').link([.23, .54, .1 + s * .1], [.3, .67, .1 + s * .06], .022, 0xffc060, .4, 'gold'); const Z = [[.27, .58, .02], [.3, .62, .08], [.27, .6, .12], [.31, .65, .18]]; for (let k = 0; k < 3; k++) g.link(Z[k], Z[k + 1], .02, 0x7ae8ff, 2.4, 'gem'); g.add(octa(), { x: .29, y: .615, z: .1, s: .045 }, 0xc8f6ff, 2.2, 'gem'); })
+      });
+      if (i === 12) return Object.assign(cp, { // 廚師：高白帽、八字鬍、雙排扣白衣、紅領巾、深色圍裙，拿平底鍋
+        body: G('body', g => {
+          TRUNK(g, 0x3a3e48, 0xf6f0e4, 0x2a2a30, 1.12); g.box(.21, .42, 0, .04, .4, .32, 0x34455c, 0, 'cloth').box(.235, .52, 0, .02, .09, .18, 0x44587a, 0, 'cloth'); for (const y of [.64, .71, .78]) for (const s of [-1, 1]) g.add(orb(), { x: .222, y, z: s * .06, s: .017 }, 0x2a2a30, 0, 'plain'); g.box(.23, .56, 0, .02, .035, .5, 0xe8ddc8, 0, 'cloth').box(.03, .45, .3, .03, .24, .1, 0xf0e2d0, 0, 'cloth', { rz: .1 }).box(.03, .4, .3, .032, .03, .102, 0xe03a30, .1, 'cloth', { rz: .1 });
+          g.add(cyl(.7, 1, 9), { x: .01, y: .885, sx: .15, sy: .06, sz: .16 }, 0xe03a30, .12, 'cloth').add(octa(), { x: .17, y: .84, sx: .025, sy: .07, sz: .05 }, 0xe03a30, .12, 'cloth');
+          HEAD(g, 0xe0a884); g.add(orb(), { x: .15, y: .985, sx: .032, sy: .03, sz: .03 }, 0xe89878, .05, 'plain'); for (const s of [-1, 1]) g.link([.155, .955, s * .01], [.14, .95, s * .075], .034, 0x3a2418, 0, 'hide').link([.14, .95, s * .075], [.125, .98, s * .105], .022, 0x3a2418, 0, 'hide').box(.15, 1.055, s * .046, .018, .014, .045, 0x3a2418, 0, 'hide', { rx: s * -.25 });
+          g.add(cyl(1, 1, 12), { x: 0, y: 1.13, sx: .142, sy: .11, sz: .142 }, 0xffffff, .12, 'cloth').add(cyl(1.25, .95, 10), { x: -.01, y: 1.27, sx: .145, sy: .2, sz: .145 }, 0xfaf6ee, .08, 'cloth'); for (let k = 0; k < 7; k++) { const a = k * .8976; g.add(orb(), { x: -.01 + Math.cos(a) * .115, y: 1.38, z: Math.sin(a) * .115, sx: .085, sy: .08, sz: .085 }, 0xffffff, .1, 'cloth'); } g.add(orb(), { x: -.01, y: 1.41, sx: .11, sy: .07, sz: .11 }, 0xffffff, .1, 'cloth');
+        }),
+        leg: LEG(0x4a4e58, 0x1c1c22, 'cloth', .085), arm: ARM(0xf6f0e4, 0xe0a884, 0xe8ddc8, .108),
+        wand: G('wand', g => { g.link([-.12, -.24, .1], [.1, .24, .1], .034, 0x4a3022, 0, 'plank', cyl(1, 1, 7)).link([.09, .22, .1], [.15, .35, .1], .03, 0x9aa0aa, 0, 'iron').add(cyl(1, .84, 14), { x: .26, y: .55, z: .1, sx: .22, sy: .07, sz: .2, rz: 1.13 }, 0x3a3e48, 0, 'iron').add(cyl(1, 1, 14), { x: .29, y: .537, z: .1, sx: .185, sy: .012, sz: .17, rz: 1.13 }, 0x1e2026, 0, 'iron').add(cyl(1, 1, 14, 1), { x: .29, y: .535, z: .1, sx: .222, sy: .022, sz: .203, rz: 1.13 }, 0xffa040, .7, 'gold').add(orb(), { x: .305, y: .55, z: .09, sx: .02, sy: .06, sz: .055, rz: -.44 }, 0xffb020, 1.2, 'plain'); })
       });
       return i ? {
         body: G('body', g => {
@@ -1888,7 +2117,7 @@
     },
     /* 能量彈：地形會擋在哪裡先算好，打中人由事件提早收掉 */
     shoot(id, p, a, ang, pit, col, feet) {
-      const o = this.bu[this.bun = (this.bun + 1) % this.bu.length], c = Math.cos(pit), R = RANGE[0], d = { x: Math.cos(ang) * c, y: Math.sin(pit), z: Math.sin(ang) * c }, S = CD.Game.state, r = S && raycast(S, a, { x: a.x + d.x * R, y: a.y + d.y * R, z: a.z + d.z * R }, feet);
+      const o = this.bu[this.bun = (this.bun + 1) % this.bu.length], c = Math.cos(pit), R = RANGE[0] + 5, d = { x: Math.cos(ang) * c, y: Math.sin(pit), z: Math.sin(ang) * c }, S = CD.Game.state, r = S && raycast(S, a, { x: a.x + d.x * R, y: a.y + d.y * R, z: a.z + d.z * R }, feet);
       o.id = id; o.p = p; o.d = d; o.l = r ? r.t * R : R; o.run = .35; o.col = col; o.g.position.set(a.x + d.x * .35, a.y + d.y * .35, a.z + d.z * .35); o.g.rotation.set(0, -ang, pit, 'YZX'); const K = DART[p]; o.a.material.color.set(K[0]); o.b.material.color.set(K[1]); o.c.material.color.set(K[2]); o.d2.material.color.set(K[1]); o.c.scale.x = o.d2.scale.x = .1; o.g.visible = true;
     },
     unshoot(id, p) { for (const o of this.bu) if (o.g.visible && o.p === p && (o.id === id || o.id === -1)) { o.g.visible = false; return; } },
@@ -1936,7 +2165,7 @@
     terrain(S, dt, all) {
       this.treeAt.forEach((l, s) => l.forEach(([x, z], i) => { const up = !!S.tree[z * W + x]; if (up !== this.treeUp[s][i]) { this.treeUp[s][i] = up; this.trees[s].setMatrixAt(i, up ? this.trees[s].base[i] : this.m4.makeScale(0, 0, 0)); this.trees[s].instanceMatrix.needsUpdate = true; } }));
       // 路障畫在「我最後看到它的地方」：迷霧裡被推走的不會洩漏
-      S.crates.forEach((c, i) => { const o = this.crates[i]; if (!o) return; const a = o.userData.at; if ((a.x !== c.x || a.z !== c.z) && (all || this.fogV[idx(S.M, c)] || this.fogV[idx(S.M, a)])) { if (cheb(a, c) > 1) o.position.set(c.x, gy(c.x, c.z), c.z); a.x = c.x; a.z = c.z; } const k = 1 - Math.exp(-dt * 14); o.position.x += (a.x - o.position.x) * k; o.position.z += (a.z - o.position.z) * k; o.position.y += (gy(a.x, a.z) - o.position.y) * k; });
+      S.crates.forEach((c, i) => { const o = this.crates[i]; if (!o) return; const a = o.userData.at; if ((a.x !== c.x || a.z !== c.z) && (all || (c.x >= 0 && this.fogV[idx(S.M, c)]) || a.x < 0 || this.fogV[idx(S.M, a)])) { if (cheb(a, c) > 1) o.position.set(c.x, c.x < 0 ? 0 : gy(c.x, c.z), c.z); a.x = c.x; a.z = c.z; } const k = 1 - Math.exp(-dt * 14); o.position.x += (a.x - o.position.x) * k; o.position.z += (a.z - o.position.z) * k; o.position.y += ((a.x < 0 ? 0 : gy(a.x, a.z)) - o.position.y) * k; o.visible = a.x >= 0; }); // 被破拆的木箱收起來
       for (const f of this.falls) if (f.o.visible) {
         const b = f.t; f.t += dt; const q = Math.min(1, f.t / .55), a = q * q * 1.5; f.o.quaternion.setFromAxisAngle(f.ax, a);
         if (b < .55 && f.t >= .55) { this.bump(.28); const p = f.o.position; for (let i = 0; i < 3; i++) { const X = p.x + f.d[0] * (.4 + i * .5), Z = p.z + f.d[1] * (.4 + i * .5); this.spark(X, p.y + .15, Z, 0xc8a878, 7, 2); this.leaves(X, p.y + .4, Z, f.lf, 7, .35); } }
@@ -2123,7 +2352,7 @@
       this.pend.push(s); this.out.push(s); if (this.pend.length > 240) this.pend.shift(); drive(V, q, s[2], s[3], t / 1000, V.p[1 - me]);
       for (const s of [0, 1]) q.cds[s] = Math.max(0, q.cds[s] - dt);
       const k = Math.exp(-dt * 13); q.ex = (q.ex || 0) * k; q.ez = (q.ez || 0) * k;
-      for (const n of ['cd', 'axe', 'stun', 'rev', 'bt', 'slow', 'root', 'puff', 'boost', 'surge', 'mute', 'hide']) if (q[n] > 0) q[n] = Math.max(0, q[n] - dt); for (const p of V.p) for (const d of p.debts) d.t = Math.max(0, d.t - dt * (d.st === 'settling' ? .35 : 1)); for (const k of GOODS2) V.items[k].re = Math.max(0, V.items[k].re - dt); // 倒數在兩次快照之間照走
+      for (const n of ['cd', 'axe', 'stun', 'rev', 'bt', 'slow', 'root', 'puff', 'boost', 'surge', 'mute', 'hide', ...CD.TIMERS]) if (q[n] > 0) q[n] = Math.max(0, q[n] - dt); for (const b of V.pkgs) if (b && b.k < 0) b.f = Math.max(0, b.f - dt); for (const b of V.frz) if (b) b.t = Math.max(.01, b.t - dt); for (const p of V.p) for (const d of p.debts) d.t = Math.max(0, d.t - dt * (d.st === 'settling' ? .35 : 1)); for (const k of GOODS2) V.items[k].re = Math.max(0, V.items[k].re - dt); // 倒數在兩次快照之間照走
     }
   };
   const Buf = {
@@ -2258,7 +2487,7 @@
   }
   function skillBtn(S, p, live) {
     CD.HEROES[p.hero].k.forEach((k, s) => {
-      const id = 'bSk' + s, cd = p.cds[s], r = live && cd <= 0 && p.stun <= 0 && !p.climb && !(p.root > 0 && (k === 'dash' || k === 'rewind' || k === 'swap' || k === 'scaf')) && !(p.carry && (k === 'dash' || k === 'hook' || k === 'rewind' || k === 'swap')) && (k !== 'swap' || !!In.swp) && (k !== 'scaf' || !!In.scf) && (k !== 'stay' || p.debts.length > 0) && (k !== 'mute' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.HUSHR));
+      const id = 'bSk' + s, cd = p.cds[s], r = live && cd <= 0 && p.stun <= 0 && !p.climb && !CD.hushed(p) && !(p.cast > 0) && (k !== 'suture' || p.hp < 3) && (k !== 'trip' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.TRIPR)) && !(p.carry && k === 'parcel') && (k !== 'freeze' || S.items.gun.on || S.items.shield.on) && !(p.root > 0 && (k === 'dash' || k === 'rewind' || k === 'swap' || k === 'scaf')) && !(p.carry && (k === 'dash' || k === 'hook' || k === 'rewind' || k === 'swap')) && (k !== 'swap' || !!In.swp) && (k !== 'scaf' || !!In.scf) && (k !== 'stay' || p.debts.length > 0) && (k !== 'mute' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.HUSHR));
       btn(id, k, (document.body.classList.contains('touch') || innerWidth < 1480) && CD.SK[k].m || CD.SK[k].n, r ? 'glow' : '', s ? '#d8a8ff' : '#8fd8ff'); put(id + 'C', cd > 0 ? Math.ceil(cd) : '');
       const c = (cd / CD.SK[k].cd * 100).toFixed(0) + '%'; if (memo.get(id + 'k') !== c) { memo.set(id + 'k', c); $(id).style.setProperty('--cd', c); }
     });
@@ -2276,8 +2505,8 @@
     if (S.phase === 'ready') { c.hidden = false; const n = String(Math.min(3, Math.ceil(S.pt / .7) || 1)); if (memo.get('cnt') !== n + S.round) { memo.set('cnt', n + S.round); c.innerHTML = n + '<small>第 ' + S.round + ' 回合</small>'; Snd.tick(); } } else if (!c.hidden) c.hidden = true;
     // 躲藏狀態：在樹林裡而且對手看不到你
     const fog = CD.inSmoke(S, p.pos), hid = S.phase === 'play' && p.alive && (fog || isBush(S, p.cell)); cls($('hide'), 'on', hid); if (hid) { const e = o.alive && seesFoe(S, 1 - me); put('hide', CD.icon(e ? 'eye' : 'leaf') + (e ? '被看見了' : fog ? '煙幕隱身中' : '隱身中'), 'innerHTML'); }
-    const sl = p.alive && p.slow > 0, mu = p.alive && p.mute > 0; cls($('snare'), 'on', sl || mu); if (mu) put('snare', '當庭緘默：' + p.mute.toFixed(1) + ' 秒不能借債、做空'); else if (sl) put('snare', p.root > 0 ? '被絆住：' + p.root.toFixed(1) + ' 秒內不能位移' : '被絆住：速度減半');
-    const bk = p.alive && p.bk ? CD.RUNES.indexOf(p.bk) : -1; const bo = bk < 0 && p.alive && (p.boost > 0 || p.surge > 0), sg = p.surge > p.boost; cls($('buff'), 'on', bk >= 0 || bo); if (bo) { put('buff', sg ? CD.icon('surge') + '反應失衡 ' + p.surge.toFixed(1) : CD.icon('haste') + '平帳加速 ' + p.boost.toFixed(1), 'innerHTML'); if (memo.get('bkc') !== (sg ? 8 : 9)) { memo.set('bkc', sg ? 8 : 9); $('buff').style.setProperty('--c', sg ? '#9ad8ff' : TINT.shield); } } if (bk >= 0) { put('buff', CD.icon(RIC[bk]) + (bk === 1 ? '下一筆預支 +5 秒' : ['疾走', '', '隱身', '洞察'][bk] + ' ' + p.bt.toFixed(1)), 'innerHTML'); if (memo.get('bkc') !== bk) { memo.set('bkc', bk); $('buff').style.setProperty('--c', RCS[bk]); } }
+    const sl = p.alive && p.slow > 0, mu = p.alive && p.mute > 0; const ot = !p.alive ? '' : p.stun > 0 && S.phase === 'play' ? '動不了：' + p.stun.toFixed(1) + ' 秒' : p.blur > 0 ? '失焦：' + p.blur.toFixed(1) + ' 秒內只看得到 2 格' : p.drow > 0 ? '麻醉中：' + p.drow.toFixed(1) + ' 秒不能放技能' : p.jam ? '短路範圍：不能放技能，打壞那個箱子' : CD.oiled(S, p) && !(p.sure > 0) ? '踩到油了：很難轉向' : ''; cls($('snare'), 'on', sl || mu || !!ot); if (ot) put('snare', ot); else if (mu) put('snare', '當庭緘默：' + p.mute.toFixed(1) + ' 秒不能借債、做空'); else if (sl) put('snare', p.root > 0 ? '被絆住：' + p.root.toFixed(1) + ' 秒內不能位移' : '被絆住：速度減半');
+    const bk = p.alive && p.bk ? CD.RUNES.indexOf(p.bk) : -1; const OB = [['cast', 'suture', '縫合中，別動', '#7affc0'], ['par', 'parry', '舉鍋', '#ffb060'], ['sure', 'ontime', '負重如期', '#ffc040'], ['audit', 'audit', '盤點中', '#ffe27a'], ['zoom', 'zoom', '射程 +5', '#c0a8ff'], ['dose', 'numb', '下一發帶麻醉', '#74f0b0']].find(q => bk < 0 && p.alive && p[q[0]] > 0); if (OB) { cls($('buff'), 'on', true); put('buff', CD.icon(OB[1]) + OB[2] + ' ' + p[OB[0]].toFixed(1), 'innerHTML'); if (memo.get('bkc') !== OB[1]) { memo.set('bkc', OB[1]); $('buff').style.setProperty('--c', OB[3]); } } const bo = !OB && bk < 0 && p.alive && (p.boost > 0 || p.surge > 0), sg = p.surge > p.boost; cls($('buff'), 'on', bk >= 0 || bo || !!OB); if (bo) { put('buff', sg ? CD.icon('surge') + '反應失衡 ' + p.surge.toFixed(1) : CD.icon('haste') + '平帳加速 ' + p.boost.toFixed(1), 'innerHTML'); if (memo.get('bkc') !== (sg ? 8 : 9)) { memo.set('bkc', sg ? 8 : 9); $('buff').style.setProperty('--c', sg ? '#9ad8ff' : TINT.shield); } } if (bk >= 0) { put('buff', CD.icon(RIC[bk]) + (bk === 1 ? '下一筆預支 +5 秒' : ['疾走', '', '隱身', '洞察'][bk] + ' ' + p.bt.toFixed(1)), 'innerHTML'); if (memo.get('bkc') !== bk) { memo.set('bkc', bk); $('buff').style.setProperty('--c', RCS[bk]); } }
     // 自己的債剩 4 秒內：紅框＋心跳加速
     let low = 9; for (const d of p.debts) if (d.st !== 'settling') low = Math.min(low, d.t);
     const hot = S.phase === 'play' && p.alive && low < 4; if (hot !== In.hot) { In.hot = hot; $('edge').style.display = hot ? 'block' : 'none'; } if (hot) $('edge').style.opacity = ((.25 + .5 * (1 - low / 4)) * (.7 + .3 * Math.sin(performance.now() / 90))).toFixed(2);
@@ -2321,6 +2550,7 @@
         const m = S.know[me][k], re = S.items[k], h = S.M.items[k]; if (!re.on && h && re.re > 0 && re.re <= CD.FORGE_T && S.phase === 'play') { tag('f' + k, h.x, gy(h.x, h.z) + 1.7, h.z, SHORT[k] + '重鑄 ' + Math.ceil(re.re), TINT[k]); pointer('i' + k, h.x, h.z, k === 'gun' ? 'bow' : 'shield', TINT[k], false); }
         if (!m || m.st !== 'at' || !S.items[k].on) continue; const lock = CD.sealed(S) || S.phase === 'ready' ? '・封印 ' + Math.ceil(CD.SEAL - S.time) : '';
         const my = openDebt(p, k), his = openDebt(o, k); if (p.alive && (my || his || !small)) pointer('i' + k, m.x, m.z, k === 'gun' ? 'bow' : 'shield', TINT[k], !!(my || his)); if (small && !my && !his && S.time > CD.SEAL) continue;
+        { const z = S.frz.find(z => z && z.k === k); if (z) { tag('i' + k, m.x, gy(m.x, m.z) + 1.8, m.z, (S.frz[me] === z ? '已凍結 ' : '凍結中，還不了 ') + z.t.toFixed(1), '#bfeaff', 'hot'); continue; } }
         tag('i' + k, m.x, gy(m.x, m.z) + 1.8, m.z, my ? '還債：' + SHORT[k] : his ? '可做空！' + SHORT[k] : SHORT[k] + lock, TINT[k], my || his ? 'hot' : '');
       }
       S.lad.forEach((L, l) => {
@@ -2334,7 +2564,7 @@
       for (let i = 0; i < 2; i++) {
         const q = S.p[i], v = View.pl[i].pos, fk = View.fk[i]; if (!q.alive || !(View.pl[i].seen || (fk.on && fk.seen))) continue;
         let d = null; q.debts.forEach(e => { if (!d || e.t < d.t) d = e; }); const n = i === me ? Id.me || '你' : foe();
-        const nm = n + (d && d.st !== 'liq' ? '・債 ' + d.t.toFixed(1) : '') + (q.mute > 0 ? '・緘默 ' + q.mute.toFixed(1) : '');
+        const nm = n + (d && d.st !== 'liq' ? '・債 ' + d.t.toFixed(1) : '') + (q.mute > 0 ? '・緘默 ' + q.mute.toFixed(1) : '') + (q.drow > 0 ? '・麻醉 ' + q.drow.toFixed(1) : q.blur > 0 ? '・失焦 ' + q.blur.toFixed(1) : q.jam ? '・短路' : q.cast > 0 ? '・縫合中' : '');
         for (const [w, a, on] of [[v, i, View.pl[i].seen], [fk.pos, i + 2, fk.on && fk.seen]]) if (on) { lifeBar(a, w, q, a > 1 && i === me ? '替身' : nm, i === me); if (d && d.st === 'liq' && (a < 2 || i !== me)) tag('p' + a, w.x, w.y + 2.35, w.z, '清算 ' + d.t.toFixed(1), '', 'hot'); }
       }
     }
@@ -2426,7 +2656,7 @@
       }
       case 'over': {
         if (e.w < 0) { B('雙方同歸於盡', '這回合不計分', '#fff', { pri: 4, d: 3 }); break; }
-        const L = who(1 - e.w), w = { sniper: L + '被奧術箭貫穿', pistol: L + '被奧術飛彈擊倒', hook: L + '被鎖鏈鉤擊倒', gun: L + (e.sh ? '的長弓被做空，當場自爆' : '逾期沒還長弓，當場自爆'), shield: L + (e.sh ? '的神盾被做空，當場自爆' : '逾期沒還神盾，當場自爆') }[c];
+        const L = who(1 - e.w), w = { sniper: L + '被奧術箭貫穿', pistol: L + '被奧術飛彈擊倒', hook: L + '被鎖鏈鉤擊倒', breach: L + '被破拆斧劈倒', parcel: L + '被快遞箱砸倒', gun: L + (e.sh ? '的長弓被做空，當場自爆' : '逾期沒還長弓，當場自爆'), shield: L + (e.sh ? '的神盾被做空，當場自爆' : '逾期沒還神盾，當場自爆') }[c];
         B(e.w === me ? '這回合你拿下！' : ai() + '拿下這回合', w, e.w === me ? A : R, { pri: 4, d: 3.1 }); break;
       }
       case 'match': if (!quiet) setTimeout(() => { if (mode !== 'menu' && mode !== 'edit' && G() && G().phase === 'match') showEnd(e.w); }, 350); break;
@@ -2466,6 +2696,32 @@
         const vis = quiet || mine || Math.hypot(e.x - S.p[me].pos.x, e.z - S.p[me].pos.z) < 14; if (!vis) break; X.pop(); if (fx) { for (const h of [0xff5a90, 0xffd860, 0x6ad8ff, 0xb478ff]) View.shard(e.x, e.y + .8, e.z, h, 9, 3.4, .5); View.ring(e.x, e.y, e.z, 0xff9ae0, 1.3, .35, .9); if (e.up && (mine || seen)) View.spark(P.x, P.y + .5, P.z, 0x9aff7a, 20, 2.4); }
         if (quiet) break; if (mine) toast(e.h ? '他上當了' + (e.up ? '，你補 1 點血' : '') : '替身消失了', 1.6); else if (e.h) { B('那是替身！', e.up ? '他補了 1 點血，本人還在附近' : '本人還在附近', R, { d: 1.5 }); } break;
       }
+      /* —— 後七位 —— */
+      case 'surf': if (!(seen || mine)) break; X.splash(); if (fx) { View.splash(e.p, P, e.g); View.pl[e.p].kick = 1; for (let k = -3; k < 4; k++) View.jet(P.x + Math.cos(e.g) * .5, P.y + .6, P.z + Math.sin(e.g) * .5, e.g + k * .17, k & 1 ? 0xd8f4ff : 0x5ab8ff, 22, 14 - Math.abs(k), 5, .42, .35); for (const d of [1.4, 2.8, 4.2]) View.ring(P.x + Math.cos(e.g) * d, gy(P.x, P.z), P.z + Math.sin(e.g) * d, 0x8fd8ff, .5 + d * .3, .4, .7); }
+        if (e.n) { View.pl[1 - e.p].flash = .08; if (mine) { if (!quiet) toast('推開他了', 1); } else { B('被水柱沖開！', '重新站位再打', R, { d: 1.1 }); buzz(40); } } break;
+      case 'breach': { const L = e.c.map(k => ({ x: k % W, z: (k / W) | 0, k })); if (seen || mine) { X.breach(); View.pl[e.p].swing = 1; } if (fx) for (const q of L) if (quiet || mine || View.fogV[q.k]) { if (e.t.includes(q.k)) View.fell(q.x, q.z, P); else { View.shard(q.x, gy(q.x, q.z) + .5, q.z, 0xa8743c, 26, 3.6, .8); View.spark(q.x, gy(q.x, q.z) + .4, q.z, 0xd8b070, 12, 2.6); } }
+        if (e.n >= 0) { if (e.n) X.hit(); else X.guard(); View.pl[1 - e.p].flash = .12; View.bump(.4); const q = S.p[1 - e.p].pos; if (fx) View.spark(q.x, q.y + .7, q.z, 0xffd0a0, 26, 4); if (mine) B('劈中了！', e.n ? '他扣 1 點血' : '被護盾擋下', A, { d: 1.2 }); else { B('被斧頭劈中！', '別讓消防員貼身', R, { d: 1.3 }); buzz(60); } } break; }
+      case 'suture': if (seen || mine) { X.sew(); if (!mine && !quiet) toast('醫師在縫合，打他就會中斷！', 1.3); } break;
+      case 'sewn': if (seen || mine) { X.mend(); if (fx) { View.ring(P.x, P.y - .1, P.z, 0x7affc0, 1.5, .45, .9); View.spark(P.x, P.y + .5, P.z, 0x9affc8, 24, 2.4); } } if (mine && !quiet) toast('縫好了，補回 1 點血', 1.4); break;
+      case 'ripped': if (seen || mine) { X.rip(); if (fx) View.spark(P.x, P.y + .7, P.z, 0xff6a7a, 16, 3); } if (!quiet) toast(mine ? '縫合被打斷，冷卻退一半' : '打斷縫合了', 1.4); break;
+      case 'numb': if (mine || seen) X.needle(); if (mine && !quiet) toast('下一發帶麻醉，6 秒內有效', 1.3); break;
+      case 'numbed': { const q = S.p[1 - e.p].pos; X.sleepy(); if (fx && (mine || e.p !== me)) { View.ring(q.x, q.y, q.z, 0xb0a0ff, 1.4, .5, .9); View.spark(q.x, q.y + .8, q.z, 0xc8b8ff, 22, 2.2); } if (mine) B('麻醉命中', '他 2.5 秒跑不快、不能放技能', A, { d: 1.4 }); else { B('中麻醉了！', '2.5 秒跑不快、不能放技能', R, { d: 1.4 }); buzz(50); } break; }
+      case 'audit': if (mine || seen) X.ledger(); if (mine) { if (fx) View.wave(P.x, P.z, 0x8a7a30, 14); if (!quiet) toast('翻開帳簿：4 秒看得見對手和真貨', 1.6); } else if (!quiet) B('你被盤點了', '4 秒內躲不起來', R, { d: 1.4 }); break;
+      case 'freeze': { const q = S.items[e.k], kn = S.know[me][e.k]; X.ice(); if (fx && (mine || (kn && kn.st === 'at'))) { View.shard(q.x, gy(q.x, q.z) + .7, q.z, 0xbfeaff, 26, 2.6, .6); View.ring(q.x, gy(q.x, q.z), q.z, 0x9adcff, 1.6, .5, .9); } if (mine) B('凍結' + SHORT[e.k], '他 2.5 秒碰不到', A, { d: 1.5 }); else { B(SHORT[e.k] + '被凍結！', openDebt(S.p[me], e.k) ? '2.5 秒還不了，倒數也放慢一半' : '2.5 秒碰不到', R, { pri: 1, d: 1.7 }); buzz(40); } break; }
+      case 'thaw': { const q = S.items[e.k], kn = S.know[me][e.k]; if (fx && q.on && kn && kn.st === 'at') { X.guard(); View.shard(q.x, gy(q.x, q.z) + .6, q.z, 0xbfeaff, 16, 2.4, .4); } break; }
+      case 'ontime': if (mine || seen) { X.surge(); if (fx) View.ring(P.x, P.y - .1, P.z, 0xffc040, 1.4, .4, .9); } break;
+      case 'parcel': if (mine || seen) { X.toss(); View.pl[e.p].swing = .6; if (!mine && !quiet) toast('箱子飛過來了，閃開！', 1); } break;
+      case 'land': { const y = gy(e.x, e.z), nr = Math.hypot(e.x - S.p[me].pos.x, e.z - S.p[me].pos.z) < 11; if (nr) { X.thud(); View.bump(e.n >= 0 ? .4 : .2); } if (fx && (nr || quiet)) { View.spark(e.x, y + .1, e.z, 0xc8a878, 18, 3, 5, .45); View.ring(e.x, y, e.z, 0xd8a860, 1.2, .3, .8); }
+        if (e.n >= 0) { if (e.n) X.hit(); else X.guard(); View.pl[1 - e.p].flash = .12; if (mine) B('簽收成功！', e.n ? '他扣 1 點血' : '被護盾擋下', A, { d: 1.2 }); else { B('被箱子砸中！', '看到地上的圈就閃開', R, { d: 1.3 }); buzz(60); } } break; }
+      case 'boxEnd': if (fx && (quiet || View.fogV[Math.round(e.c[1]) * W + Math.round(e.c[0])])) { X.drop(); View.shard(e.c[0], gy(e.c[0], e.c[1]) + .4, e.c[1], 0xc8924e, 12, 2.2, .5); } break;
+      case 'blur': if (seen || mine) { X.shutter(); if (fx) { View.ring(P.x, P.y + .4, P.z, 0xffffff, 2.4, .3, 1); View.spark(P.x, P.y + .9, P.z, 0xffffff, 26, 5); } } if (mine && !quiet) toast(e.n ? '他失焦了，1.8 秒內只看得到 2 格' : '他沒有正面看你，閃光落空', 1.5); else if (e.n && !quiet) { View.tint(0xffffff, .55); B('失焦！', '1.8 秒內只看得到 2 格', R, { d: 1.3 }); buzz(50); } break;
+      case 'zoom': if (mine || seen) X.focus(); break;
+      case 'trip': { const q = S.p[1 - e.p].pos; X.zap(); if (fx) { const a = { x: P.x, y: P.y + .7, z: P.z }, b = { x: q.x, y: q.y + .7, z: q.z }; View.bolt(a, b, 0x9af0ff, .05, .35, .35, 8); View.bolt(a, b, 0xffffff, .025, .25, .5, 8); View.spark(q.x, q.y + .7, q.z, 0x9af0ff, 34, 4); View.ring(q.x, q.y, q.z, 0x9af0ff, 1.3, .4, .9); } View.pl[1 - e.p].flash = .12; if (mine) B('跳閘！', '他 1 秒動不了，快開槍', A, { d: 1.1 }); else { B('被電到了！', '1 秒動不了', R, { d: 1.2 }); buzz(80); } break; }
+      case 'fuse': if (mine || seen) { X.zap(1); if (fx) View.ring(P.x, P.y, P.z, 0x9af0ff, CD.FUSER, .5, .8); if (!mine && !quiet) toast('短路箱：3 格內不能放技能，打 1 槍就壞', 2); } break;
+      case 'fuseEnd': if (quiet || mine || View.fogV[Math.round(e.c[2]) * W + Math.round(e.c[0])]) { X.rubble(1); if (fx) { View.shard(e.c[0], e.c[1] + .4, e.c[2], 0x5a6c84, 18, 3, .5); View.spark(e.c[0], e.c[1] + .6, e.c[2], 0x9af0ff, 22, 4); } if (e.h && !quiet) toast(mine ? '短路箱被打壞了' : '短路箱打壞了', 1.2); } break;
+      case 'parry': if (mine || seen) X.pan(); break;
+      case 'parried': X.clang(); if (fx) { View.pl[e.p].kick = 1; View.spark(P.x + Math.cos(S.p[e.p].ang) * .6, P.y + .8, P.z + Math.sin(S.p[e.p].ang) * .6, 0xffd070, 26, 5); View.ring(P.x, P.y + .5, P.z, 0xffc060, 1.3, .25, 1); View.bump(.25); } if (mine) B('原味奉還！', '飛彈彈回去了', A, { d: 1.1 }); else B('被彈回來了！', '他舉鍋時先別開槍', R, { d: 1.2 }); break;
+      case 'oil': { const vis = quiet || mine || View.fogV[Math.round(e.z) * W + Math.round(e.x)]; if (vis) { X.sizzle(); if (fx) { View.spark(e.x, gy(e.x, e.z) + .2, e.z, 0xffb040, 24, 2.8, 6, .5); View.ring(e.x, gy(e.x, e.z), e.z, 0xd89030, CD.OILR, .35, .7); } if (!mine && !quiet) toast('地上有油，繞過去', 1.2); } break; }
       case 'swap': { // 和替身換位時，對手看不出來；和木箱換位看得到
         if (mine && !quiet) { X.swap(); In.hist.length = 0; if (ds2({ x: e.a[0], z: e.a[2] }, { x: e.b[0], z: e.b[2] }) > 9) View.cut = true; } else if (e.f && !quiet) break; else X.swap();
         if (fx) for (const q of [e.a, e.b]) if (quiet || mine || View.fogV[Math.round(q[2]) * W + Math.round(q[0])]) { RU('rune', { x: q[0], z: q[2] }, 0xff70d0, 1.5, .4, .5, 3); View.spark(q[0], q[1] + .6, q[2], 0xff90e0, 18, 2.6); } break;
@@ -2515,6 +2771,7 @@
     if (id === 'dash') { const m = Math.hypot(In.x, In.z) > .1, d = m ? { x: In.x, z: In.z } : { x: Math.cos(p.face), z: Math.sin(p.face) }; if (p.carry) return toast('扛著真貨不能閃步'); if (mode === 'client') In.dash = d; else order({ a: 'skill', s, x: d.x, z: d.z }); return; }
     if (id === 'smoke' && !t && !In.mouse && p.hp < 3) t = { x: p.pos.x + p.vx * .4, z: p.pos.z + p.vz * .4 }; // 手機受傷時輕點：直接丟在腳下補血
     if (id === 'swap') { const q = CD.swapTarget(S, me, t || (In.mouse && In.aim ? In.aim : null)); return order(q ? { a: 'skill', s, x: r2(q.x), z: r2(q.z) } : { a: 'skill', s }); }
+    if ((id === 'parcel' || id === 'oil') && !t && !In.mouse) { const o = S.p[1 - me], fk = View.fk[1 - me], q = View.pl[1 - me].seen && o.alive ? o.pos : fk.on && fk.seen ? fk.pos : null; if (q && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < K.r + 1) t = { x: q.x + (q === o.pos ? o.vx * .3 : 0), z: q.z + (q === o.pos ? o.vz * .3 : 0) }; } // 手機輕點：對手夠近就丟向他
     if (K.r && !t) t = In.mouse && In.aim ? In.aim : { x: p.pos.x + Math.cos(In.ang) * Math.min(6, K.r), z: p.pos.z + Math.sin(In.ang) * Math.min(6, K.r) };
     order({ a: 'skill', s, x: r2(t ? t.x : 0), z: r2(t ? t.z : 0) });
   }
@@ -2745,6 +3002,9 @@
       const rn = S.rune, rc = M.rs && M.rs[rn.at]; if (rc && (rn.on || rn.t < 4)) { const u = (now / 900) % 1; dot(rc, (rn.on ? .75 : .4) * Z, RCS[rn.k], '#0b0e11'); if (rn.on) { x.beginPath(); x.arc(rc.x, rc.z, (.8 + u * 1.6) * Z, 0, 7); x.globalAlpha = 1 - u; x.lineWidth = .3; x.strokeStyle = RCS[rn.k]; x.stroke(); x.globalAlpha = 1; } }
       // 灌漿牆、鷹架、替身：看得到的才畫
       S.walls.forEach((w, i) => { if (w) for (const k of w.c) if (i === me || View.fogV[k]) { x.fillStyle = '#e8c878'; x.fillRect(k % W - .5, ((k / W) | 0) - .5, 1, 1); } });
+      S.pkgs.forEach((q, i) => { if (q && q.k >= 0 && (i === me || View.fogV[q.k])) { x.fillStyle = '#d8a058'; x.fillRect(q.x - .5, q.z - .5, 1, 1); } });
+      S.oils.forEach((q, i) => { if (q && (i === me || View.fogV[Math.round(q.z) * M.W + Math.round(q.x)])) { x.globalAlpha = .6; dot(q, CD.OILR, '#a8701c'); x.globalAlpha = 1; } });
+      S.fuses.forEach((q, i) => { if (q && (i === me || View.fogV[Math.round(q.z) * M.W + Math.round(q.x)])) { ring(q, CD.FUSER, i === me ? '#8fe07a' : '#ff6a4a', .3); dot(q, .5 * Z, '#9af0ff'); } });
       S.scafs.forEach((q, i) => { if (!q || !(i === me || View.fogV[q.foot.z * W + q.foot.x])) return; x.lineWidth = .3 * Z; x.strokeStyle = '#ffc040'; x.beginPath(); x.moveTo(q.foot.x, q.foot.z); x.lineTo(q.top.x, q.top.z); x.stroke(); });
       { const f = View.fk[me], g = View.fk[1 - me]; if (f.on) { x.globalAlpha = .55; dot(f.pos, .6 * Z, '#ff90e0'); x.globalAlpha = 1; } if (o.alive && g.on && g.seen) dot(g.pos, .85 * Z, '#e0453a', '#ffe9d0'); }
       if (o.alive && View.pl[1 - me].seen) dot(o.pos, .85 * Z, '#e0453a', '#ffe9d0');
@@ -2913,7 +3173,7 @@
     document.querySelectorAll('[data-opt=ori]').forEach(b => { b.textContent = '手機方向：' + (Opt.ori === 'land' ? '橫向' : '直向'); b.hidden = !mq('(pointer:coarse)'); }); document.querySelectorAll('[data-opt=keys]').forEach(b => { b.hidden = !document.body.classList.contains('touch'); });
     const t = { auto: '自動', on: '開', off: '關' }[Opt.touch];
     document.querySelectorAll('[data-opt=touch]').forEach(b => { b.textContent = '觸控按鈕：' + t; });
-    document.querySelectorAll('[data-opt=mute]').forEach(b => { b.textContent = '音效：' + (Snd.mute ? '關' : '開'); }); $('sM').innerHTML = CD.icon(Snd.mute ? 'mute' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? '開啟音效' : '關閉音效');
+    document.querySelectorAll('[data-opt=mute]').forEach(b => { b.textContent = '音效：' + (Snd.mute ? '關' : '開'); }); $('sM').innerHTML = CD.icon(Snd.mute ? 'soff' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? '開啟音效' : '關閉音效');
   }
   function reset() {
     memo.clear(); Ban.clear(); for (const k in K) K[k] = false; Object.assign(In, { x: 0, z: 0, f: false, sel: false, arc: null, aim: null, path: null, cut: null, lock: false, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, dash: null, skd: null, skA: null, hist: [], ht: 0, back: null, look: { x: 0, z: 0 } }); $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';

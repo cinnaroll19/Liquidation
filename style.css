@@ -356,3 +356,5 @@ input.code::placeholder { color: #5a4a2c; }
 #layT.mv { opacity: 0; } #layT.np, #layT.mv { pointer-events: none; } #layN { width: 100%; padding: 6px 0 4px; cursor: move; touch-action: none; font: 700 14px/1.3 var(--sans); color: var(--gdl); font-variant-numeric: tabular-nums; text-align: center; }
 #layT .z, #layT .a { display: flex; align-items: center; gap: 6px; } #layT .tb { height: 42px; } #layR { width: 180px; height: 42px; accent-color: var(--gd); touch-action: none; } #layR:disabled { opacity: .4; }
 .laying #hud > :not(#pad):not(#mm):not(#sys):not(#stick):not(#top) { visibility: hidden; } .laying #tags { visibility: hidden; } .laying.touch #pad #bChop { display: flex; }
+#trP .pk:has([data-trs=fhero]) { margin-top: 12px; }
+@media (orientation: landscape) { .train.touch #trP { width: min(456px, calc(100vw - 330px)); } .train.touch #trP .seg.hl { grid-template-columns: repeat(7, 1fr); } }
