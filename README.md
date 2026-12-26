@@ -195,13 +195,16 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 |---|---|
 | `index.html`、`style.css` | 頁面結構、HUD、觸控按鈕、編輯器介面 |
 | `manifest.json` | 加入主畫面時的名稱、圖示與全螢幕設定 |
-| `icons/` | 主畫面與分頁圖示（取自 LIQUIDATION 字標裡被紅線切開的 L） |
+| `icons/` | 主畫面與分頁圖示（沙漏） |
 | `js/map_data.js` | 三層地圖格式、範本、舊版轉換、存檔、匯入匯出 |
 | `js/textures.js` | 程序化手繪貼圖（草地、焦土、石磚、岩壁、河水、樹皮、法陣）與介面圖示，全部用 canvas 畫，沒有外部圖片 |
 | `js/audio.js` | Web Audio 合成音效 |
 | `js/network.js` | PeerJS 房號連線、狀態快照（兩邊要用同一版網頁） |
 | `js/ai.js` | AI 對手 |
 | `js/editor.js` | 地圖編輯器 |
+| `js/stage.js` | 選角與勝負畫面的 3D 展示台；開打時整個釋放，載不到模型就改用對戰中的模型 |
+| `js/models/` | Blender 製作的展示模型（glTF 包成 .js，用到才下載；雙擊開啟也能用）。目前有：魔術師 |
+| `blender/` | 展示模型的產生程式：`base_rig.py`（共用素體與骨架）、`magician.py`、`shrink_glb.py`。需要 Python 3.11 與 `bpy` 4.5 |
 | `js/game.js` | 規則模擬、迷霧、`findPath3D`、3D 場景、輸入、主循環 |
 
 節奏與數值集中在 `js/game.js` 開頭的常數，AI 的反應速度與準度在 `js/ai.js` 的 `aim()`。

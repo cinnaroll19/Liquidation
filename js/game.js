@@ -3132,7 +3132,9 @@
 
   /* ════════ 11. 選單、開局流程與啟動 ════════ */
   const VIEWS = ['vMain', 'vHost', 'vJoin', 'vEnd', 'vPause', 'vFatal', 'vTurn', 'vFull'];
-  function view(id) { for (const v of VIEWS) $(v).hidden = v !== id; $('menu').hidden = !id; if (id && Lay.on) Lay.close(true, true); if (id) { $('menu').scrollTop = 0; $(id).querySelectorAll('.seg.hc').forEach(s => { const b = s.children[Opt.hero]; if (b) slide(s, b); }); } In.f = false; if (id && In.shot) { In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = ''; } if (setMove(0, 0) && G()) order(inCmd()); }
+  /* 展示台：主選單放自己選的英雄，結算放贏的那位；其他畫面與對戰中一律關掉 */
+  function stage(id) { const Q = CD.Stage; if (!Q) return; if (id === 'vMain') Q.show($('stMain'), Opt.hero); else if (id === 'vEnd' && G()) Q.show($('stWin'), G().p[G().winner].hero, true); else Q.free(); }
+  function view(id) { for (const v of VIEWS) $(v).hidden = v !== id; $('menu').hidden = !id; if (id && Lay.on) Lay.close(true, true); if (id) { $('menu').scrollTop = 0; $(id).querySelectorAll('.seg.hc').forEach(s => { const b = s.children[Opt.hero]; if (b) slide(s, b); }); } In.f = false; if (id && In.shot) { In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = ''; } if (setMove(0, 0) && G()) order(inCmd()); stage(id); }
   function status(id, k, m) { const el = $(id); el.hidden = false; el.className = 'st ' + (k === 'bad' || k === 'warn' ? 'bad' : k === 'ok' ? 'ok' : ''); el.textContent = m; }
 
   const Opt = { touch: 'auto', seen: false, ori: 'land' };
@@ -3165,6 +3167,7 @@
   function syncPicks() {
     document.querySelectorAll('.seg[data-pick]').forEach(s => { const k = s.dataset.pick; [...s.children].forEach((b, i) => { const on = i === Opt[k]; cls(b, 'sel', on); b.setAttribute('aria-pressed', on); if (on && s.classList.contains('hc')) slide(s, b); }); });
     document.querySelectorAll('[data-desc=hero]').forEach(e => { const H = CD.HEROES[Opt.hero]; e.innerHTML = '<strong>' + H.n + '</strong>' + H.k.map(k => { const s = CD.SK[k]; return '<span>' + CD.icon(k) + '<b>' + s.n + '</b>' + s.d + '<i>' + s.cd + ' 秒</i></span>'; }).join('') + (H.w ? '<q>' + H.w + '</q>' : '') + (e.dataset.next !== undefined ? '<em>改選後下一回合換上</em>' : ''); });
+    if (!$('vMain').hidden && !$('menu').hidden) stage('vMain');
   }
   function bindPicks() {
     document.querySelectorAll('.seg[data-pick]').forEach(s => { const k = s.dataset.pick; PICKS[k].forEach((n, i) => { const b = document.createElement('button'); b.className = 'tb'; if (k === 'hero' && !s.classList.contains('hc')) b.textContent = CD.HEROES[i].s; else b.innerHTML = n; b.addEventListener('click', () => { Opt[k] = i; Maps.write('cdj-' + k, i); syncPicks(); if (k === 'hero') sendHero(); }); s.appendChild(b); }); }); syncPicks();

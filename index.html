@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>清算 / LIQUIDATION</title>
 <meta name="description" content="《清算》LIQUIDATION：暗黑奇幻 3D 等角 1v1 競技場。在迷霧樹林裡預支大招、偷藏真貨、做空對手的未來。手機與電腦都能玩，附訓練場與地圖編輯器。">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="清算">
 <link rel="stylesheet" href="style.css">
@@ -153,6 +153,7 @@
       <div><b id="mapN"></b><small id="mapT"></small></div>
       <button id="mapX" class="tb" data-i="next" aria-label="下一張地圖"></button>
     </div>
+    <div class="stg" id="stMain"></div>
     <div id="picks"><div class="pk"><span>英雄</span><div class="seg hc" data-pick="hero" role="group" aria-label="選擇英雄"></div></div><p class="note pd" data-desc="hero"></p></div>
     <div class="pk" id="lvRow"><span>AI</span><div class="seg" data-pick="lv" role="group" aria-label="AI 難度"></div></div>
     <div class="btns">
@@ -219,6 +220,7 @@
   </div>
 
   <div class="card" id="vEnd" hidden>
+    <div class="stg" id="stWin"></div>
     <h2 id="endT"></h2>
     <div class="fin" id="endS"></div>
     <p id="endP"></p>
@@ -251,6 +253,7 @@
 <script src="js/network.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/stage.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
