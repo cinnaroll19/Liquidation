@@ -114,7 +114,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 #toast { position: fixed; left: 50%; bottom: calc(132px + var(--sb)); transform: translateX(-50%); width: max-content; max-width: 88vw; background: rgba(13, 16, 19, .94); border: 1px solid var(--gd); border-radius: 3px; box-shadow: var(--frame); padding: 7px 16px; font-size: 14px; opacity: 0; transition: opacity .15s; pointer-events: none; z-index: 5; }
 #toast.on { opacity: 1; }
 #prompt { position: absolute; left: 50%; bottom: calc(104px + var(--sb)); transform: translateX(-50%); padding: 6px 18px; font-size: 15px; font-weight: 700; background: rgba(13, 16, 19, .92); border: 1px solid var(--gd); border-radius: 3px; box-shadow: var(--frame); color: var(--pc, var(--gdl)); white-space: nowrap; }
-#hide { position: absolute; left: 50%; top: calc(112px + var(--st)); transform: translateX(-50%); font: 700 13px/1 var(--sans); color: #cdeea0; background: rgba(20, 30, 16, .88); border: 1px solid #7c9a4a; border-radius: 3px; padding: 5px 11px 5px 8px; opacity: 0; transition: opacity .15s; } #hide .ic { margin-right: 5px; }
+#hide { position: absolute; left: 50%; top: calc(142px + var(--st)); transform: translateX(-50%); font: 700 13px/1 var(--sans); color: #cdeea0; background: rgba(20, 30, 16, .88); border: 1px solid #7c9a4a; border-radius: 3px; padding: 5px 11px 5px 8px; opacity: 0; transition: opacity .15s; } #hide .ic { margin-right: 5px; }
 #hide.on { opacity: 1; }
 #buff { position: absolute; left: 50%; top: calc(142px + var(--st)); transform: translateX(-50%); font: 700 13px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--c); background: rgba(13, 16, 19, .9); border: 1px solid var(--c); border-radius: 3px; padding: 5px 11px 5px 8px; opacity: 0; transition: opacity .15s; white-space: nowrap; } #buff .ic { margin-right: 5px; }
 #buff.on { opacity: 1; }
@@ -439,3 +439,12 @@ input.code::placeholder { color: #5a4a2c; }
 @media (min-width: 1101px) { #menu { background: linear-gradient(90deg, rgba(9, 11, 14, .86) 34%, rgba(9, 11, 14, .1) 74%); } }
 @media (min-width: 1101px) { #menu .card .stg { background: linear-gradient(90deg, rgba(9, 11, 14, 0), rgba(9, 11, 14, .82) 34%, rgba(9, 11, 14, .92)); } }
 @media (prefers-reduced-motion: reduce) { #menu .btn, #menu .tb { transition: none; } }
+
+/* 手機的後製：暗角＋顆粒，直接疊在畫面上，不佔 GPU 的一趟繪製 */
+#post { position: fixed; inset: 0; pointer-events: none; display: none; background: radial-gradient(ellipse 74% 78% at 50% 50%, transparent 58%, rgba(5, 11, 18, .30) 84%, rgba(4, 9, 15, .58) 100%); }
+#post::after { content: ''; position: absolute; inset: 0; opacity: .05; background: var(--grain) 0 0 / 128px 128px; }
+.csspost #post { display: block; }
+#pfl { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+#dbg { position: fixed; left: 8px; bottom: 8px; z-index: 90; margin: 0; padding: 8px 10px; background: rgba(8, 12, 16, .92); color: #cfe8d8; font: 600 11px/1.5 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; border-left: 2px solid #c8a253; white-space: pre; }
+/* 編輯器在橫屏手機：工具列縮成一排，提示移到左下角 */
+@media (orientation: landscape) and (max-height: 500px) { #edTools { gap: 4px; align-items: flex-start; } #edTools .tb { min-width: 0; padding: 0 7px; font-size: 13px; } #edTools .tb.wide .ic { display: none; } #edTools > .tb:not(.wide) { min-width: 36px; } #edMsg { position: fixed; left: calc(10px + var(--sl)); bottom: calc(12px + var(--sb)); max-width: 60vw; } }

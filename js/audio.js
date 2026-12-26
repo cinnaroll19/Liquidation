@@ -68,6 +68,14 @@
     guard() { S.tone('sine', 1500, 2300, .16, .25); S.tone('triangle', 760, 1140, .2, .2); },
     die() { S.tone('sine', 150, 26, .7, .8); S.noise('lowpass', 4200, 90, .6, .7, .7); for (let i = 0; i < 7; i++) S.tone('triangle', 2600 - i * 240, 1200 - i * 100, .13, .08, .03 + i * .035); },
 
+    /* ── 地形機制 ── */
+    bell(k) { for (let i = 0; i < 3; i++) { S.tone('sine', k ? 988 : 740, k ? 988 : 740, .34, .2, i * .26); S.tone('triangle', k ? 740 : 555, k ? 740 : 555, .3, .1, i * .26 + .12); } },
+    surfy() { S.noise('lowpass', 500, 1700, .5, 1.5, .45, 0, .5); S.noise('bandpass', 1800, 500, .8, 1.2, .2, .4, .3); },
+    wade(far) { S.noise('bandpass', far ? 700 : 1100, far ? 300 : 500, 2, .16, far ? .16 : .12); S.tone('sine', far ? 260 : 340, 130, .12, far ? .1 : .06); },
+    train() { S.noise('lowpass', 260, 900, .6, 1.5, .8, 0, .35); S.tone('sawtooth', 311, 296, .8, .12, 0, .03, 1400); S.tone('sawtooth', 370, 352, .8, .12, 0, .03, 1400); for (let i = 0; i < 7; i++) S.noise('lowpass', 900, 200, 1, .07, .4, .2 + i * .17); },
+    power(on) { if (on) { S.tone('sawtooth', 220, 32, .7, .25, 0, .01, 700); S.noise('highpass', 3000, 6000, 1, .08, .3); } else { S.tone('sine', 60, 120, .5, .3, 0, .1); S.tone('square', 990, 990, .05, .06, .3); } },
+    zip() { S.noise('bandpass', 900, 3200, 5, .55, .3, 0, .05); S.tone('sawtooth', 180, 420, .5, .06, 0, .05, 1500); },
+
     /* ── 因果債 ── */
     borrow() {
       S.tone('sawtooth', 55, 41, 1.15, .5, 0, .05, 320); S.tone('sawtooth', 55.9, 41.7, 1.15, .45, 0, .05, 320);

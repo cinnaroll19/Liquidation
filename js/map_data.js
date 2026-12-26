@@ -8,6 +8,10 @@
      g: [h 列 × w 字]  物件  . 空地  # 實心牆  c 低掩體  T 擋路大樹（可砍）  b 躲人樹林
                              x 可推箱  R 斜坡（畫在低的那格，自動朝向高一階的鄰格）
                              H 梯口（畫在高地邊緣，自動往低的鄰格掛梯子）
+                             s 踏石淺灘  = 斷橋（畫在河道）  < > ^ v 水流（往箭頭推）  w 深水（漲潮不能走）
+                             p 臨時牆（砍 1 次或打 2 槍就拆）  G 關著的閘門  O 開著的閘門  S 閘門開關
+                             Z 滑索起點（高地）  z 滑索終點  P 抵押祭壇  X 沙漏祭壇  n 招牌燈  t 列車軌道
+     theme, dry, tide, dark                 可省略。主題名、0 階是乾地不是河、漲退潮、每 30 秒跳電
      p1, p2, gun, shield: [x, z]            出生點、真長弓、真神盾
      alts: [[弓x, 弓z, 盾x, 盾z], …]        可省略。真貨每回合照順序換一組位置
      shards: [[x, z], …]                    可省略。碎片點，單數個是弓片、雙數個是盾片
@@ -19,14 +23,227 @@
   const CD = root.CD = root.CD || {};
   const LH = 1.15;                                   // 一階的高度（一格 = 1）
   const SIZES = [[15, 11], [21, 15], [25, 19], [37, 27], [63, 45]], DEF = 2;
-  const OBJ = '.#cTbxRH', MARKS = ['p1', 'p2', 'gun', 'shield'];
+  const OBJ = '.#cTbxRHs=<>^vwpGOSZzPXnt', NOMARK = '#cTxRpwGOSPX=', THEMES = ['harbor', 'site', 'market', 'metro'], FLOW = '><v^', MARKS = ['p1', 'p2', 'gun', 'shield'];
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const KEY_MAPS = 'cdj-maps', KEY_DRAFT = 'cdj-draft';
 
-  /* 範本左右、上下都對稱：只寫左半邊＋中線（63 寬 32 字、37 寬 19 字、25 寬 13 字），右半邊自動鏡射。
+  /* 範本左右、上下都對稱：只寫左半邊＋中線（63 寬 32 字、37 寬 19 字、25 寬 13 字、21 寬 11 字），右半邊自動鏡射。
      中央開闊好對槍；四個角落是上不去的崖壁（沒有梯口的 2 階），不留用不到的空地 */
   const mir = rows => rows.map(r => r + Array.from(r.slice(0, -1)).reverse().join(''));
   const TEMPLATES = [
+    {
+      v: 2, name: '退潮港口', w: 25, h: 19, theme: 'harbor', tide: 1, // 招牌：漲退潮。兩座木橋會斷，中間踏石永遠能走
+      t: mir([
+        '1111111110011',
+        '1111111110011',
+        '1111111110011',
+        '1111222110011',
+        '1111222110000',
+        '1111222110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111222110000',
+        '1111222110000',
+        '1111222110011',
+        '1111111110011',
+        '1111111110011',
+        '1111111110011']),
+      g: mir([
+        '##........v.c',
+        '#..bbc...Rv..',
+        '.........==..',
+        'b......b..v..',
+        '..........vww',
+        '.....H..#.vww',
+        '......... vww',
+        '...##.... vww',
+        '.....b.c.Rvww',
+        '.......b.RssX',
+        '.....b.c.Rvww',
+        '...##.... vww',
+        '......... vww',
+        '.....H..#.vww',
+        '..........vww',
+        'b......b..v..',
+        '.........==..',
+        '#..bbc...Rv..',
+        '##........v.c'].map(r => r.replace(/ /g, '.'))),
+      p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
+    },
+    {
+      v: 2, name: '爛尾樓工地', w: 25, h: 19, theme: 'site', dry: 1, // 招牌：滑索。滿地的臨時牆可以拆
+      t: mir([
+        '1111111111111',
+        '1122221111111',
+        '1122221111111',
+        '1122221111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111110000',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1122221111111',
+        '1122221111111',
+        '1122221111111',
+        '1111111111111']),
+      g: mir([
+        'b......p.....',
+        'b......p.....',
+        '.....Z.p.....',
+        '...H......z..',
+        '..R....pp.ppc',
+        '..b.......b..',
+        '....pp.c.....',
+        '....p..c.....',
+        '.......p.....',
+        '...c...p.R.x.',
+        '.......p.....',
+        '....p..c.....',
+        '....pp.c.....',
+        '..b.......b..',
+        '..R....pp.ppc',
+        '...H......z..',
+        '.....Z.p.....',
+        'b......p.....',
+        'b......p.....']),
+      p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
+    },
+    {
+      v: 2, name: '打烊的夜市', w: 21, h: 15, theme: 'market', dark: 1, // 招牌：每 30 秒全場跳電 5 秒，只剩招牌燈
+      t: mir([
+        '11112221111',
+        '11112221111',
+        '11112221111',
+        '11111111111',
+        '11111111111',
+        '11111111111',
+        '11111111111',
+        '11111111111',
+        '11111111111',
+        '11111111111',
+        '11111111111',
+        '11111111111',
+        '11112221111',
+        '11112221111',
+        '11112221111']),
+      g: mir([
+        'bb......#..',
+        'b.......#..',
+        '.....H..#n.',
+        '...........',
+        '..cc..cc...',
+        '..n........',
+        '.....c...cc',
+        '...b.b.n..P',
+        '.....c...cc',
+        '..n........',
+        '..cc..cc...',
+        '...........',
+        '.....H..#n.',
+        'b.......#..',
+        'bb......#..']),
+      p1: [1, 7], p2: [19, 7], gun: [10, 0], shield: [10, 14]
+    },
+    {
+      v: 2, name: '末班地鐵站', w: 25, h: 19, theme: 'metro', // 招牌：每 20 秒有列車從中央軌道衝過去
+      t: mir([
+        '1111111111111',
+        '1112221111111',
+        '1112221111111',
+        '1112221111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1112221111111',
+        '1112221111111',
+        '1112221111111',
+        '1111111111111']),
+      g: mir([
+        'bb......#..tt',
+        'b..........tt',
+        '...........tt',
+        '....H...c..tt',
+        '...........tt',
+        '..b...##...tt',
+        '......#..c.tt',
+        '...c..#....tt',
+        '......G....tt',
+        '..b...G.S..tt',
+        '......G....tt',
+        '...c..#....tt',
+        '......#..c.tt',
+        '..b...##...tt',
+        '...........tt',
+        '....H...c..tt',
+        '...........tt',
+        'b..........tt',
+        'bb......#..tt']),
+      p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
+    },
+    {
+      v: 2, name: '雙月深林・小', w: 25, h: 19, // 原版縮小，拿掉外圍的厚樹林和崖壁
+      t: mir([
+        '1111111100000',
+        '1111111100000',
+        '1112221100000',
+        '1112221100000',
+        '1112221100000',
+        '1111111100000',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111100000',
+        '1112221100000',
+        '1112221100000',
+        '1112221100000',
+        '1111111100000',
+        '1111111100000']),
+      g: mir([
+        'bb...b.......',
+        'b......b.....',
+        '.......bRR...',
+        '........RR.c.',
+        '....H........',
+        '...b......RRR',
+        '......#......',
+        '..b.........c',
+        '......bb.....',
+        '........x....',
+        '......bb.....',
+        '..b.........c',
+        '......#......',
+        '...b......RRR',
+        '....H........',
+        '........RR.c.',
+        '.......bRR...',
+        'b......b.....',
+        'bb...b.......']),
+      p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
+    },
+    /* ── 以下是之前的經典地圖，原封不動 ── */
     {
       v: 2, name: '雙月深林', w: 37, h: 27,
       t: mir([
@@ -354,6 +571,7 @@
     m.p1 = [3, 9]; m.p2 = [8, 9]; m.gun = [4, 15]; m.shield = [2, 5]; return m;
   })();
 
+  const flags = (a, b) => { if (THEMES.includes(a.theme)) b.theme = a.theme; for (const k of ['dry', 'tide', 'dark']) if (a[k]) b[k] = 1; return b; };
   /* 換尺寸：內容置中，超出範圍的裁掉，標記點拉回場內 */
   function resize(map, w, h) {
     const m = { v: 2, name: map.name, w, h, t: fill(w, h, '1'), g: fill(w, h, '.') };
@@ -362,7 +580,7 @@
       const a = x - ox, b = z - oz; if (a < 0 || b < 0 || a >= map.w || b >= map.h) continue;
       put(m.t, x, z, map.t[b][a]); put(m.g, x, z, map.g[b][a]);
     }
-    const c = (v, n) => Math.max(0, Math.min(n - 1, v)), used = new Set();
+    flags(map, m); const c = (v, n) => Math.max(0, Math.min(n - 1, v)), used = new Set();
     for (const k of MARKS) {
       m[k] = null; if (!map[k]) continue;
       let x = c(map[k][0] + ox, w), z = c(map[k][1] + oz, h);
@@ -399,15 +617,16 @@
     if (!SIZES.some(s => s[0] === w && s[1] === h)) throw new Error('地圖尺寸只支援 ' + SIZES.map(s => s.join('×')).join('、'));
     const m = {
       v: 2, name: String(raw.name || '未命名地圖').replace(/[<>&"'\\]/g, '').slice(0, 20) || '未命名地圖', w, h,
-      t: rows(raw.t, '102', w, h, '高度圖層'), g: rows(raw.g, OBJ, w, h, '物件圖層')
-    };
+      t: rows(raw.t, '102', w, h, '高度圖層'), g: rows(Array.isArray(raw.g) ? raw.g.map(r => typeof r === 'string' ? r.replace(/~/g, 'v') : r) : raw.g, OBJ, w, h, '物件圖層')
+    }; flags(raw, m);
+    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const c = m.g[z][x], L = m.t[z][x]; if (('s=<>^vw'.includes(c) && L !== '0') || (c === 'Z' && L !== '2') || (c === 'z' && L === '2')) put(m.g, x, z, '.'); } // 河道的東西只能放在河道，滑索要從高往低
     for (const k of MARKS) {
       const v = raw[k], ok = Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 0 && v[1] >= 0 && v[0] < w && v[1] < h;
       m[k] = ok ? [v[0], v[1]] : null;
-      if (ok && '#cTxR'.includes(m.g[v[1]][v[0]])) put(m.g, v[0], v[1], '.'); // 標記點一定要能站人
+      if (ok && NOMARK.includes(m.g[v[1]][v[0]])) put(m.g, v[0], v[1], '.'); // 標記點一定要能站人
     }
     /* 換位點和碎片點：不合法的那一個直接略過 */
-    const spot = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < w && z < h && !'#cTxRH'.includes(m.g[z][x]);
+    const spot = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < w && z < h && !(NOMARK + 'H').includes(m.g[z][x]);
     const A = (Array.isArray(raw.alts) ? raw.alts : []).slice(0, 12).filter(a => Array.isArray(a) && spot(a[0], a[1]) && spot(a[2], a[3]) && !(a[0] === a[2] && a[1] === a[3])).map(a => a.slice(0, 4)); if (A.length > 1 && m.gun && m.shield) m.alts = A;
     const F = (Array.isArray(raw.shards) ? raw.shards : []).slice(0, 8).filter(a => Array.isArray(a) && spot(a[0], a[1])).map(a => a.slice(0, 2)); if (F.length) m.shards = F;
     return m;
@@ -432,6 +651,11 @@
   function compile(map) {
     const W = map.w, D = map.h, N = W * D, g = map.g.join('').split(''), lv = Int8Array.from(map.t.join(''), Number);
     const fy = new Float32Array(N), rd = new Int8Array(N).fill(-1), r0 = new Float32Array(N), r1 = new Float32Array(N), eye = new Int8Array(N), badR = [];
+    const lv0 = lv.slice(), wet = new Uint8Array(N), fl = new Int8Array(N).fill(-1), brg = new Int16Array(N).fill(-1), brs = [];
+    for (let k = 0; k < N; k++) { if (!lv[k] && !map.dry && '.=<>^vwbz'.includes(g[k])) wet[k] = 1; fl[k] = FLOW.indexOf(g[k]); if (g[k] === '=') lv[k] = 1; } // 橋面和岸邊一樣高
+    for (let k = 0; k < N; k++) if (g[k] === '=' && brg[k] < 0) { const q = [k], c = []; brg[k] = brs.length; while (q.length) { const u = q.pop(); c.push(u); for (const [a, b] of DIR4) { const x = u % W + a, z = ((u / W) | 0) + b, v = z * W + x; if (x >= 0 && z >= 0 && x < W && z < D && g[v] === '=' && brg[v] < 0) { brg[v] = brs.length; q.push(v); } } } brs.push(c); }
+    const list = c => g.reduce((a, q, i) => (q === c && a.push({ x: i % W, y: lv[i], z: (i / W) | 0 }), a), []), ends = list('z'), rail = list('t').map(c => c.x);
+    const zips = list('Z').map(a => { const b = ends.slice().sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0]; return b ? { a, b, len: Math.hypot(b.x - a.x, b.z - a.z) } : null; }).filter(Boolean);
     for (let k = 0; k < N; k++) {
       fy[k] = lv[k] * LH; eye[k] = lv[k];
       if (g[k] !== 'R') continue;
@@ -451,7 +675,7 @@
       id++;
     }
     for (let k = 0; k < N; k++) if (g[k] === 'H') {
-      const x = k % W, z = (k / W) | 0, foot = ([a, b]) => { const u = x + a, v = z + b, i = v * W + u; return u >= 0 && v >= 0 && u < W && v < D && lv[i] < lv[k] ? '.bxT'.indexOf(g[i]) : -1; };
+      const x = k % W, z = (k / W) | 0, foot = ([a, b]) => { const u = x + a, v = z + b, i = v * W + u; return u >= 0 && v >= 0 && u < W && v < D && lv[i] < lv[k] ? '.bxTstnz'.indexOf(g[i]) : -1; };
       // 梯腳優先選空地；四面都沒有空地，才退回樹林、箱子、大樹那一格
       const dir = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(d => ({ d, r: foot(d) })).filter(o => o.r >= 0).sort((a, b) => a.r - b.r).map(o => o.d)[0];
       if (!dir) { badH.push(k); continue; }
@@ -460,10 +684,11 @@
     }
     // 空間債能瞬移的格子：附梯口的高地，扣掉每個梯口和它周圍 1 格
     const warp = new Uint8Array(N); let canWarp = false;
-    for (let k = 0; k < N; k++) { const x = k % W, z = (k / W) | 0; if (lv[k] === 2 && rd[k] < 0 && hasLad[plat[k]] && !'#cH'.includes(g[k]) && !lads.some(l => Math.max(Math.abs(l.x - x), Math.abs(l.z - z)) <= 1)) { warp[k] = 1; canWarp = true; } }
+    for (let k = 0; k < N; k++) { const x = k % W, z = (k / W) | 0; if (lv[k] === 2 && rd[k] < 0 && hasLad[plat[k]] && !'#cHpZ'.includes(g[k]) && !lads.some(l => Math.max(Math.abs(l.x - x), Math.abs(l.z - z)) <= 1)) { warp[k] = 1; canWarp = true; } }
     const P = p => p ? { x: p[0], y: lv[p[1] * W + p[0]], z: p[1] } : null;
     return {
-      map, W, D, N, g, lv, fy, rd, r0, r1, eye, plat, lads, hasLad, warp, canWarp, badR, badH,
+      map, W, D, N, g, lv, lv0, wet, fl, brg, brs, zips, fy, theme: map.theme || '', dry: !!map.dry, tide: !!map.tide && g.includes('w'), dark: !!map.dark, train: rail.length ? { x0: Math.min(...rail), x1: Math.max(...rail) } : null,
+      gates: g.reduce((a, c, i) => ('GO'.includes(c) && a.push(i), a), []), sw: list('S'), pawn: list('P'), glass: list('X')[0] || null, signs: list('n'), water: wet.includes(1), rd, r0, r1, eye, plat, lads, hasLad, warp, canWarp, badR, badH,
       crates: g.reduce((a, c, i) => (c === 'x' && a.push({ x: i % W, z: (i / W) | 0 }), a), []),
       spawn: [P(map.p1), P(map.p2)], items: { gun: P(map.gun), shield: P(map.shield) },
       alts: map.alts ? map.alts.map(a => ({ gun: P([a[0], a[1]]), shield: P([a[2], a[3]]) })) : null, // 有這項時，items 每回合會換成其中一組
@@ -483,6 +708,9 @@
     const f = [0, 1].map(i => CD.flood3D(S, M.spawn[i], null, { chop: 1 }).dist), id = p => p.z * M.W + p.x;
     if (f[0][id(c('p2'))] > 1e8 && f[1][id(c('p1'))] > 1e8) errors.push('兩個出生點完全不相通');
     for (const k of ['gun', 'shield']) for (const i of [0, 1]) if (f[i][id(c(k))] > 1e8) { warns.push('P' + (i + 1) + ' 走不到' + names[k] + '，要瞬移或踢梯'); break; }
+    if (M.tide) { S.hi = true; CD.setTerrain(S, [], []); if (CD.flood3D(S, M.spawn[0], null, { chop: 1 }).dist[id(c('p2'))] > 1e8) warns.push('漲潮時兩邊會完全隔開，留一條踏石或橋'); S.hi = false; }
+    if (map.tide && !M.tide) warns.push('開了漲退潮，但沒有深水格'); if (M.gates.length && !M.sw.length) warns.push('有閘門但沒有開關');
+    if (M.g.filter(c => c === 'Z').length !== M.zips.length) warns.push('滑索沒有終點');
     if (M.badR.length) warns.push('有斜坡沒接到高一階的地形');
     if (M.badH.length) warns.push('有梯口不在高地邊緣');
     if (!M.lads.some(l => M.lv[l.z * M.W + l.x] === 2)) warns.push('沒有附梯口的高地，空間債無法使用');
@@ -511,7 +739,7 @@
   }
 
   CD.Maps = {
-    LH, SIZES, DIR4, MARKS, TEMPLATES, TRAIN, clone, at, put, blank, resize, normalize, compile, validate, rampAt, saved, save, remove,
+    LH, SIZES, DIR4, MARKS, NOMARK, FLOW, THEMES, TEMPLATES, TRAIN, clone, at, put, blank, resize, normalize, compile, validate, rampAt, saved, save, remove,
     base, pure, label, keep, draft: () => label(safe(read(KEY_DRAFT, null))), setDraft: m => write(KEY_DRAFT, m),
     read, write, encode: m => JSON.stringify(normalize(m))
   };

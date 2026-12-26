@@ -21,6 +21,9 @@
 <div id="tags" aria-hidden="true"></div>
 
 <!-- ════════ 對戰 HUD ════════ -->
+<div id="post" aria-hidden="true"></div>
+<div id="pfl" aria-hidden="true"></div>
+<pre id="dbg" hidden></pre>
 <div id="hud" hidden>
   <div id="edge"></div>
   <div id="arc" aria-hidden="true"></div>
@@ -121,6 +124,10 @@
   <div id="edTools">
     <div class="seg" id="edSize" role="group" aria-label="地圖尺寸"></div>
     <button id="edM" class="tb wide" data-i="mirror">對稱</button>
+    <button id="edTh" class="tb wide"></button>
+    <button id="edTide" class="tb wide">漲退潮</button>
+    <button id="edDark" class="tb wide">跳電</button>
+    <button id="edDry" class="tb wide">乾地</button>
     <button id="edDef" class="tb wide">還原預設</button>
     <span id="edMsg" role="status"></span>
     <button id="edZ" class="tb" data-i="fit" aria-label="重設縮放"></button>
@@ -171,6 +178,10 @@
         <li><b>藏匿</b>按「搬／放」把真貨扛走，藏進樹林再預支；或扛著它鑽樹林，讓欠債的人追著你跑。真貨離開神壇又有人欠債時，每 3 秒會閃一次「共鳴波紋」，指出大概位置。</li>
         <li><b>真貨登場與重鑄</b>每回合前 8 秒純對槍：場上沒有真貨，也不能預支長弓和神盾（瞬移可以）。最後 3 秒神壇亮光柱，第 8 秒兩件同時出現。真貨用掉後，20 秒會在原本的神壇重鑄，最後 4 秒有光柱預告。</li>
         <li><b>大地圖「四野荒城」</b>長弓和神盾每回合換位置，開場先看小地圖的菱形。四個角落有碎片（小地圖的三角形）：撿 1 片，欠的債多 3 秒；湊滿 2 片，最後撿到弓片就換 1 發長弓，盾片就換 1 層護盾。撿走後 12 秒再生。</li>
+        <li><b>河道</b>涉水慢 15%，留下的水紋在迷霧裡也看得到；走踏石就不會。水流會推人，也會把丟在水裡的真貨往下游帶。橋可以用長弓射斷，或砍兩下。</li>
+        <li><b>會動的地圖</b>港口會漲潮，深水會沖走人；地鐵有列車衝過中央軌道；夜市會跳電，視野變短；工地有滑索和一砍就拆的臨時牆。發生前幾秒都有預告。</li>
+        <li><b>祭壇</b>抵押祭壇扣 1 血並暴露 4 秒，換一次不用還的預支。沙漏祭壇站滿 3 秒，你的債多 3 秒，對手的債少 3 秒。</li>
+        <li><b>查封縮圈</b>60 秒後每 8 秒從最外圈封一圈。站在封鎖區會一直暴露，真貨困在裡面會傳回神壇。</li>
         <li><b>樹林</b>走得進去，進去就隱身。對手要貼身、從高處俯視，或也在樹林裡 3 格內才看得到你。開槍會暴露。牆擋視線也擋子彈，樹林不擋。</li>
         <li><b>高低差</b>河道、平地、高地三層。高處看得遠、能看穿樹林；低處看不到高處的人，除非他開槍或背債。走斜坡或爬梯上去，走到邊緣就能跳下來。</li>
         <li><b>前方視野</b>只看得到面向的前半圓，背後的對手要轉身才看得到。貼身，或對手開槍時例外；背後有人開槍，畫面邊緣會亮起紅色弧光指方向。</li>

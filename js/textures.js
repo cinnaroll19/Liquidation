@@ -91,6 +91,13 @@
       }
       return b.c;
     },
+    /* 水面法線：由波紋的明暗推出斜率 */
+    waterN() {
+      const s = DRAW.water().getContext('2d').getImageData(0, 0, 256, 256).data, c = canvas(256), x = c.getContext('2d'), I = x.createImageData(256, 256), h = (a, b) => { const k = ((b & 255) * 256 + (a & 255)) * 4; return s[k + 1]; };
+      const H = new Float32Array(65536); for (let b = 0; b < 256; b++) for (let a = 0; a < 256; a++) { let v = 0; for (let i = -2; i < 3; i++) v += h(a + i, b) + h(a, b + i); H[b * 256 + a] = v / 10; }
+      for (let b = 0; b < 256; b++) for (let a = 0; a < 256; a++) { const k = (b * 256 + a) * 4, g = (p, q) => H[(q & 255) * 256 + (p & 255)]; I.data[k] = Math.max(0, Math.min(255, 128 - (g(a + 2, b) - g(a - 2, b)) * 2.2)); I.data[k + 1] = Math.max(0, Math.min(255, 128 - (g(a, b + 2) - g(a, b - 2)) * 2.2)); I.data[k + 2] = 255; I.data[k + 3] = 255; }
+      x.putImageData(I, 0, 0); return c;
+    },
     /* 側邊岩壁：上緣草皮、深色土層、下方層層岩塊。一張剛好一階高 */
     cliff() {
       const b = new Brush(256).fill('#5f564a'); masonry(b, 4, [.8, 2.1], { gap: '#2d261f', gaps: ['#3a3026', '#231d18'], base: ['#756a5b', '#6a6054', '#80745f', '#5f574d'], hi: '#a59779', lo: '#3a332b', spot: ['#8d8069', '#4f473e'], moss: ['#3a3126', '#4d4632'], mk: .4 });
@@ -186,7 +193,7 @@
     for (let i = 0; i < 4; i++) { x.save(); x.rotate(i * Math.PI / 2); x.fillStyle = trim; x.beginPath(); x.moveTo(0, -124); x.lineTo(13, -101); x.lineTo(0, -80); x.lineTo(-13, -101); x.closePath(); x.fill(); x.fillStyle = main; x.beginPath(); x.moveTo(0, -114); x.lineTo(6, -101); x.lineTo(0, -90); x.lineTo(-6, -101); x.closePath(); x.fill(); x.restore(); } return c;
   }
 
-  const TILED = ['grass', 'ash', 'stone', 'obsid', 'water', 'cliff'], cache = {}, SEEDS = { grass: 11, ash: 23, stone: 5, obsid: 41, water: 77, cliff: 13, pact: 3, clock: 8, rune: 21, scorch: 9 };
+  const TILED = ['grass', 'ash', 'stone', 'obsid', 'water', 'waterN', 'cliff'], cache = {}, SEEDS = { grass: 11, ash: 23, stone: 5, obsid: 41, water: 77, waterN: 77, cliff: 13, pact: 3, clock: 8, rune: 21, scorch: 9 };
   /* 圖集裡每一格的編號 */
   const TILE = { bark: 0, needle: 1, wither: 2, leaf: 3, plank: 4, stone: 5, obsid: 6, gold: 7, iron: 8, cloth: 9, hide: 10, rope: 11, gem: 12, rock: 13, plain: 14, bone: 15 };
   function paint(k) { seed = SEEDS[k] || 1; return DRAW[k](); }
@@ -197,6 +204,7 @@
 
   /* ── 介面圖示 ── */
   const I = {
+    zip: 'M2 4l20 9M9 7.200v4M6.500 11.200h5v4h-5zM7.500 15.200l-1.500 5M10.500 15.200l1.500 5', cut: 'M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM8.500 7.500L21 17M8.500 16.500L21 7', gate: 'M3 21V4h18v17M6 8h12M6 11.500h12M6 15h12M12 18.500v3M9.500 19.500L12 17l2.500 2.500', pawn: 'M4 21h16M6 21l1.500-8h9L18 21M12 2c3 4 1 5 0 8-1-3-3-4 0-8zM7 10h10', glass: 'M6 3h12M6 21h12M7.500 3c0 5 4.500 6 4.500 9s-4.500 4-4.500 9M16.500 3c0 5-4.500 6-4.500 9s4.500 4 4.500 9', stone: 'M3 9c2-3 7-3 8 0s-7 4-8 0zM12 16c2-4 9-3 9 0s-8 4-9 0zM15 6c1-2 5-2 5.500 0s-5 2-5.500 0z', bridge: 'M2 9h20M2 14h20M5 9v5M9 9v5M13 9v5M17 9v5M4 14v6M20 14v6', flow: 'M3 8h13l-3.500-3.500M3 12h9M8 16h13l-3.500-3.500M3 16h2', deep: 'M2 5c3-2 5 2 8 0s5 2 8 0 3-1 4-.500M12 9v11M8 16l4 4 4-4', ply: 'M4 4h16v16H4zM4 8.500h16M4 15.500h16M8 4v16M16 4v16', sw: 'M6 13h12v8H6zM12 13l5-9M17 4.500a1.500 1.500 0 100-.100', sign: 'M5 2v20M5 4h15v9H5M9 7h7M9 10h5', rail: 'M7 2v20M17 2v20M4 5h16M4 10h16M4 15h16M4 20h16',
     stay: 'M12 8v5l3 2M12 4a9 9 0 108.500 6M15 2h6v5', mute: 'M4 5h16v11H11l-4 4v-4H4zM8 8.500l8 4.500M16 8.500L8 13', wall: 'M3 5h18v14H3zM3 9.700h18M3 14.400h18M9 5v4.700M15 9.700v4.700M9 14.400V19', scaf: 'M5 22V8M13 22V8M5 12h8M5 16h8M5 20h8M13 8h8M17 5V1M17 1l-2.500 2.500M17 1l2.500 2.500',
     surf: 'M2 8c3-4 6-4 9 0s6 4 11 0M2 14c3-4 6-4 9 0s6 4 11 0M2 20c3-4 6-4 9 0s6 4 11 0', breach: 'M5 21L15 7M13 4c3-1 6 0 8 3l-6 4.500-4-5zM11 6.500L8 5', suture: 'M3 12h18M6 8l3 8M10.500 8l3 8M15 8l3 8', numb: 'M14 3l7 7M17.500 6.500L20 4M12 5l7 7-8 8H7v-4zM7 17l-4 4M11.500 10.500l2 2M9 13l2 2',
     audit: 'M12 6c-2-2-5-2.500-9-2v14c4-.5 7 0 9 2 2-2 5-2.500 9-2V4c-4-.5-7 0-9 2zM12 6v14M15 9.500h3.500M15 13h3.500M5.500 9.500H9', freeze: 'M12 2v20M3.500 7l17 10M20.500 7l-17 10M9.500 3.500L12 6l2.500-2.500M9.500 20.500L12 18l2.500 2.500', ontime: 'M9 5h11v11H9zM13 5v4h3V5M2 8h4M1 12h5M3 16h3M6 20h15', parcel: 'M3 11l7-3 7 3v8l-7 3-7-3zM3 11l7 3 7-3M10 14v8M13 5c2-3 5-3 8-1M21 4l-.5-3M21 4l-3 .5',
