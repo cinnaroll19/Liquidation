@@ -11,6 +11,7 @@
                              s 踏石淺灘  = 斷橋（畫在河道）  < > ^ v 水流（往箭頭推）  w 深水（漲潮不能走）
                              p 臨時牆（砍 1 次或打 2 槍就拆）  G 關著的閘門  O 開著的閘門  S 閘門開關
                              Z 滑索起點（高地）  z 滑索終點  P 抵押祭壇  X 沙漏祭壇  n 招牌燈  t 列車軌道
+                             M 傳送艙入口  m 傳送艙出口（單向；每個入口連到離它最遠的出口，只能放在乾燥的平地）
      theme, dry, tide, dark                 可省略。主題名、0 階是乾地不是河、漲退潮、每 30 秒跳電
      p1, p2, gun, shield: [x, z]            出生點、真長弓、真神盾
      alts: [[弓x, 弓z, 盾x, 盾z], …]        可省略。真貨每回合照順序換一組位置
@@ -23,7 +24,7 @@
   const CD = root.CD = root.CD || {}, MX = CD.TX.map;
   const LH = 1.15;                                   // 一階的高度（一格 = 1）
   const SIZES = [[15, 11], [21, 15], [25, 19], [37, 27], [63, 45]], DEF = 2;
-  const OBJ = '.#cTbxRHs=<>^vwpGOSZzPXnt', NOMARK = '#cTxRpwGOSPX=', THEMES = ['harbor', 'site', 'market', 'metro'], FLOW = '><v^', MARKS = ['p1', 'p2', 'gun', 'shield'];
+  const OBJ = '.#cTbxRHs=<>^vwpGOSZzPXntMm', NOMARK = '#cTxRpwGOSPX=Mm', THEMES = ['harbor', 'site', 'market', 'metro', 'vault'], FLOW = '><v^', MARKS = ['p1', 'p2', 'gun', 'shield'];
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const KEY_MAPS = 'cdj-maps', KEY_DRAFT = 'cdj-draft';
 
@@ -31,6 +32,50 @@
      中央開闊好對槍；四個角落是上不去的崖壁（沒有梯口的 2 階），不留用不到的空地 */
   const mir = rows => rows.map(r => r + Array.from(r.slice(0, -1)).reverse().join(''));
   const TEMPLATES = [
+    {
+      v: 2, name: '零號清算所', w: 25, h: 19, theme: 'vault', dry: 1, // 招牌：單向傳送艙。側門進、對面側翼出。數值門檻見 README「地圖規格」
+      t: mir([
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111222111111',
+        '1111222111111',
+        '1111222111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111']),
+      g: mir([
+        '.......M..m..',
+        '.......#.....',
+        '.......#.....',
+        '....bb.......',
+        '..........b..',
+        '.............',
+        '.cc......c...',
+        '.............',
+        '...R.........',
+        '...R..H.....X',
+        '...R.........',
+        '.............',
+        '.cc......c...',
+        '.............',
+        '..........b..',
+        '....bb.......',
+        '.......#.....',
+        '.......#.....',
+        '.......M..m..']),
+      p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
+    },
     {
       v: 2, name: '退潮港口', w: 25, h: 19, theme: 'harbor', tide: 1, // 招牌：漲退潮。兩座木橋會斷，中間踏石永遠能走
       t: mir([
@@ -590,6 +635,7 @@
     return m;
   }
 
+  const padOK = (m, L) => L === '1' || (L === '0' && !!m.dry); // 傳送艙放得下的地方
   function rows(src, set, w, h, label) {
     if (!Array.isArray(src) || src.length !== h) throw new Error(MX.rows(label, h));
     return src.map(r => {
@@ -619,7 +665,7 @@
       v: 2, name: String(raw.name || MX.noname).replace(/[<>&"'\\]/g, '').slice(0, 20) || MX.noname, w, h,
       t: rows(raw.t, '102', w, h, MX.lh), g: rows(Array.isArray(raw.g) ? raw.g.map(r => typeof r === 'string' ? r.replace(/~/g, 'v') : r) : raw.g, OBJ, w, h, MX.lg)
     }; flags(raw, m);
-    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const c = m.g[z][x], L = m.t[z][x]; if (('s=<>^vw'.includes(c) && L !== '0') || (c === 'Z' && L !== '2') || (c === 'z' && L === '2')) put(m.g, x, z, '.'); } // 河道的東西只能放在河道，滑索要從高往低
+    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const c = m.g[z][x], L = m.t[z][x]; if (('s=<>^vw'.includes(c) && L !== '0') || (c === 'Z' && L !== '2') || (c === 'z' && L === '2') || ('Mm'.includes(c) && !padOK(m, L))) put(m.g, x, z, '.'); } // 河道的東西只能放在河道，滑索要從高往低，傳送艙要在乾燥平地
     for (const k of MARKS) {
       const v = raw[k], ok = Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 0 && v[1] >= 0 && v[0] < w && v[1] < h;
       m[k] = ok ? [v[0], v[1]] : null;
@@ -656,6 +702,8 @@
     for (let k = 0; k < N; k++) if (g[k] === '=' && brg[k] < 0) { const q = [k], c = []; brg[k] = brs.length; while (q.length) { const u = q.pop(); c.push(u); for (const [a, b] of DIR4) { const x = u % W + a, z = ((u / W) | 0) + b, v = z * W + x; if (x >= 0 && z >= 0 && x < W && z < D && g[v] === '=' && brg[v] < 0) { brg[v] = brs.length; q.push(v); } } } brs.push(c); }
     const list = c => g.reduce((a, q, i) => (q === c && a.push({ x: i % W, y: lv[i], z: (i / W) | 0 }), a), []), ends = list('z'), rail = list('t').map(c => c.x);
     const zips = list('Z').map(a => { const b = ends.slice().sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0]; return b ? { a, b, len: Math.hypot(b.x - a.x, b.z - a.z) } : null; }).filter(Boolean);
+    /* 傳送艙：每個入口配離它最遠的出口。左右、上下對稱的地圖，配出來也一定對稱 */
+    const outs = list('m'), tpAt = new Int16Array(N).fill(-1), tps = list('M').map(a => { let b = null, d = -1; for (const o of outs) { const l = Math.hypot(o.x - a.x, o.z - a.z); if (l > d + 1e-6) { d = l; b = o; } } return b ? { a, b } : null; }).filter(Boolean); tps.forEach((q, i) => { tpAt[q.a.z * W + q.a.x] = i; q.by = tps.map((r, j) => j).filter(j => j !== i && Math.hypot(tps[j].a.x - q.b.x, tps[j].a.z - q.b.z) < 8); }); // by：出口附近的回程入口，跟著一起冷卻，免得一出來又被送回去
     for (let k = 0; k < N; k++) {
       fy[k] = lv[k] * LH; eye[k] = lv[k];
       if (g[k] !== 'R') continue;
@@ -687,7 +735,7 @@
     for (let k = 0; k < N; k++) { const x = k % W, z = (k / W) | 0; if (lv[k] === 2 && rd[k] < 0 && hasLad[plat[k]] && !'#cHpZ'.includes(g[k]) && !lads.some(l => Math.max(Math.abs(l.x - x), Math.abs(l.z - z)) <= 1)) { warp[k] = 1; canWarp = true; } }
     const P = p => p ? { x: p[0], y: lv[p[1] * W + p[0]], z: p[1] } : null;
     return {
-      map, W, D, N, g, lv, lv0, wet, fl, brg, brs, zips, fy, theme: map.theme || '', dry: !!map.dry, tide: !!map.tide && g.includes('w'), dark: !!map.dark, train: rail.length ? { x0: Math.min(...rail), x1: Math.max(...rail) } : null,
+      map, W, D, N, g, lv, lv0, wet, fl, brg, brs, zips, tps, tpAt, outs, fy, theme: map.theme || '', dry: !!map.dry, tide: !!map.tide && g.includes('w'), dark: !!map.dark, train: rail.length ? { x0: Math.min(...rail), x1: Math.max(...rail) } : null,
       gates: g.reduce((a, c, i) => ('GO'.includes(c) && a.push(i), a), []), sw: list('S'), pawn: list('P'), glass: list('X')[0] || null, signs: list('n'), water: wet.includes(1), rd, r0, r1, eye, plat, lads, hasLad, warp, canWarp, badR, badH,
       crates: g.reduce((a, c, i) => (c === 'x' && a.push({ x: i % W, z: (i / W) | 0 }), a), []),
       spawn: [P(map.p1), P(map.p2)], items: { gun: P(map.gun), shield: P(map.shield) },
@@ -711,6 +759,7 @@
     if (M.tide) { S.hi = true; CD.setTerrain(S, [], []); if (CD.flood3D(S, M.spawn[0], null, { chop: 1 }).dist[id(c('p2'))] > 1e8) warns.push(MX.tideCut); S.hi = false; }
     if (map.tide && !M.tide) warns.push(MX.tideNo); if (M.gates.length && !M.sw.length) warns.push(MX.gateNo);
     if (M.g.filter(c => c === 'Z').length !== M.zips.length) warns.push(MX.zipNo);
+    { const n = M.g.filter(c => c === 'M').length; if (n && !M.outs.length) errors.push(MX.teleNo); if (!n && M.outs.length) warns.push(MX.teleIdle); }
     if (M.badR.length) warns.push(MX.ramp);
     if (M.badH.length) warns.push(MX.lad);
     if (!M.lads.some(l => M.lv[l.z * M.W + l.x] === 2)) warns.push(MX.noHigh);
@@ -739,7 +788,7 @@
   }
 
   CD.Maps = {
-    LH, SIZES, DIR4, MARKS, NOMARK, FLOW, THEMES, TEMPLATES, TRAIN, clone, at, put, blank, resize, normalize, compile, validate, rampAt, saved, save, remove,
+    padOK, LH, SIZES, DIR4, MARKS, NOMARK, FLOW, THEMES, TEMPLATES, TRAIN, clone, at, put, blank, resize, normalize, compile, validate, rampAt, saved, save, remove,
     base, pure, label, keep, draft: () => label(safe(read(KEY_DRAFT, null))), setDraft: m => write(KEY_DRAFT, m),
     read, write, encode: m => JSON.stringify(normalize(m))
   };

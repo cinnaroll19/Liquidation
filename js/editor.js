@@ -16,7 +16,7 @@
     ['wall', 'wall', X.br.wall, '#'], ['cover', 'cover', X.br.cover, 'c'], ['tree', 'tree', X.br.tree, 'T'], ['bush', 'bush', X.br.bush, 'b'], ['crate', 'carry', X.br.crate, 'x'],
     ['s', 'stone', X.br.s, 's'], ['fr', 'flow', X.br.fr, '>'], ['fl', 'flow', X.br.fl, '<'], ['fd', 'flow', X.br.fd, 'v'], ['fu', 'flow', X.br.fu, '^'], ['w', 'deep', X.br.w, 'w'], ['br', 'bridge', X.br.br, '='],
     ['p', 'ply', X.br.p, 'p'], ['G', 'gate', X.br.G, 'G'], ['O', 'gate', X.br.O, 'O'], ['S', 'sw', X.br.S, 'S'], ['Z', 'zip', X.br.Z, 'Z'], ['z', 'zip', X.br.z, 'z'],
-    ['P', 'pawn', X.br.P, 'P'], ['X', 'glass', X.br.X, 'X'], ['n', 'sign', X.br.n, 'n'], ['t', 'rail', X.br.t, 't'],
+    ['P', 'pawn', X.br.P, 'P'], ['X', 'glass', X.br.X, 'X'], ['n', 'sign', X.br.n, 'n'], ['t', 'rail', X.br.t, 't'], ['M', 'padIn', X.br.M, 'M'], ['m', 'padOut', X.br.m, 'm'],
     ['gun', 'bow', X.br.gun, ''], ['shield', 'shield', X.br.shield, ''], ['p1', 'flag1', X.br.p1, ''], ['p2', 'flag2', X.br.p2, ''], ['erase', 'erase', X.br.erase, '.']
   ];
 
@@ -109,7 +109,7 @@
     /* 回傳字串 = 不能這樣畫的原因 */
     cell(x, z, k) {
       const m = Ed.map, g = Maps.at(m.g, x, z), L = +Maps.at(m.t, x, z), G = c => Maps.put(m.g, x, z, c), is = n => m[n] && m[n][0] === x && m[n][1] === z, mark = Maps.MARKS.find(is);
-      if (k[0] === 'L') { Maps.put(m.t, x, z, k[1]); if ((g === 'R' && k === 'L2') || (g === 'H' && k === 'L0') || (k !== 'L0' && 's=<>^vw'.includes(g)) || (g === 'Z' && k !== 'L2') || (g === 'z' && k === 'L2')) G('.'); return; }
+      if (k[0] === 'L') { Maps.put(m.t, x, z, k[1]); if ((g === 'R' && k === 'L2') || (g === 'H' && k === 'L0') || (k !== 'L0' && 's=<>^vw'.includes(g)) || (g === 'Z' && k !== 'L2') || (g === 'z' && k === 'L2') || ('Mm'.includes(g) && !Maps.padOK(m, k[1]))) G('.'); return; }
       if (k === 'erase') { if (g === '.' && mark) return X.noErase; G('.'); return; }
       if (Maps.MARKS.includes(k)) {
         if (mark && mark !== k && (k[0] === 'p') === (mark[0] === 'p')) return k[0] === 'p' ? X.overP : X.overG; if (NM.includes(g)) G('.'); m[k] = [x, z]; if (k[0] !== 'p' && m.alts) { delete m.alts; Ed.say(X.fixed); } return;
@@ -117,6 +117,7 @@
       const c = BRUSH.find(b => b[0] === k)[3]; if (mark && NM.includes(c)) return X.onMark;
       if ('s=<>^vw'.includes(c)) Maps.put(m.t, x, z, '0'); // 水裡的東西：順便把這格挖成河道
       if (c === 'Z' && L !== 2) return X.zipA; if (c === 'z' && L === 2) return X.zipB; if (c === 'X') for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.g[j][i] === 'X') Maps.put(m.g, i, j, '.'); // 沙漏只能有一座
+      if (c && 'Mm'.includes(c) && !Maps.padOK(m, String(L))) return X.pad; if (c === 'M' && m.g.some(r => r.includes('m'))) Ed.say(X.padTo);
       if (c === 'R' && L === 2) return X.ramp;
       if (c === 'H' && !Maps.DIR4.some(([a, b]) => { const u = x + a, v = z + b; return u >= 0 && v >= 0 && u < m.w && v < m.h && +m.t[v][u] < L; })) return X.lad;
       G(c);

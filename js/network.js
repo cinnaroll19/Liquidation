@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   const CD = root.CD = root.CD || {}, NX = CD.TX.net;
-  const PROTO = 21, PREFIX = 'causality-jungle-pvp-v21-';
+  const PROTO = 22, PREFIX = 'causality-jungle-pvp-v22-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
@@ -185,7 +185,7 @@
     S.fakes.map(f => f ? [r3(f.pos.x), r3(f.pos.y), r3(f.pos.z), r3(f.vx), r3(f.vz), r3(f.ang), r3(f.t), f.air ? 1 : 0] : 0),
     S.frz.map(f => f ? [KI.indexOf(f.k), r3(f.t)] : 0), S.pkgs.map(q => q ? [r3(q.x), r3(q.z), q.a, q.b, q.y, r3(Math.max(0, q.f)), r3(q.t), q.k] : 0), S.fuses.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0), S.oils.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0),
     S.alt === undefined ? -1 : S.alt, S.frag.map(f => f.on ? 0 : r3(Math.max(.001, f.t))),
-    [S.hi ? 1 : 0, S.brk.slice(), S.pk.slice(), S.gt, S.zp.slice(), S.pw.map(q => [r3(q.cd), r3(q.g)]), [r3(S.gl.t), S.gl.by, r3(S.gl.cd)]] // 潮位、斷橋、拆掉的臨時牆、閘門、滑索、抵押祭壇、沙漏祭壇
+    [S.hi ? 1 : 0, S.brk.slice(), S.pk.slice(), S.gt, S.zp.slice(), S.pw.map(q => [r3(q.cd), r3(q.g)]), [r3(S.gl.t), S.gl.by, r3(S.gl.cd)], S.tp.map(r3)] // 潮位、斷橋、拆掉的臨時牆、閘門、滑索、抵押祭壇、沙漏祭壇、傳送艙冷卻
   ];
 
   /* 就地寫回 Client 的狀態物件（保留地圖與物品記憶） */
@@ -197,7 +197,7 @@
     S.walls = a[17].map(w => w ? { t: w[0], c: w[1], h: w[2] } : null); S.scafs = a[18].map(q => q ? { foot: C(q[0], q[1]), top: C(q[2], q[3]), t: q[4] } : null);
     S.fakes = a[19].map(f => f ? { pos: { x: f[0], y: f[1], z: f[2] }, cell: CD.cellAt(M, f[0], f[2]), vx: f[3], vz: f[4], ang: f[5], t: f[6], air: !!f[7], pit: 0 } : null);
     const F4 = f => f ? { x: f[0], y: f[1], z: f[2], t: f[3] } : null; S.frz = a[20].map(f => f ? { k: KI[f[0]], t: f[1] } : null); S.pkgs = a[21].map(q => q ? { x: q[0], z: q[1], a: q[2], b: q[3], y: q[4], f: q[5], t: q[6], k: q[7] } : null); S.fuses = a[22].map(F4); S.oils = a[23].map(F4);
-    { const w = a[26]; S.hi = !!w[0]; S.brk = w[1]; S.pk = w[2]; S.gt = w[3]; S.zp = w[4]; S.pw = w[5].map(q => ({ cd: q[0], g: q[1] })); S.gl = { t: w[6][0], by: w[6][1], cd: w[6][2] }; }
+    { const w = a[26]; S.hi = !!w[0]; S.brk = w[1]; S.pk = w[2]; S.gt = w[3]; S.zp = w[4]; S.pw = w[5].map(q => ({ cd: q[0], g: q[1] })); S.gl = { t: w[6][0], by: w[6][1], cd: w[6][2] }; S.tp = w[7]; }
     CD.setTerrain(S, a[9], a[10].map(i => i < 0 ? { x: -9, z: -9 } : { x: i % W, z: (i / W) | 0 }));
     S.p = a[11].map((q, i) => ({
       i, pos: { x: q[0], y: q[1], z: q[2] }, cell: CD.cellAt(M, q[0], q[2]), vx: q[3], vz: q[4], vy: q[5], kx: q[6], kz: q[7], ang: q[8], pit: q[9], face: q[10], faceT: 0,

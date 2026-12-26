@@ -33,6 +33,7 @@
   const SEAL0 = 60, SEALT = 8, SEALK = .6;           // 查封：第幾秒開始、每幾秒一圈、最後剩下的面積
   const TIDE = 25, TIDEW = 4, TIDE1 = 12, DARK1 = 12, TRAIN1 = 10, DARK0 = 30, DARKT = 5, DARKR = 3, SIGNR = 3.2, TRAIN = 20, TRAINW = 3, TRAINT = 1.5, TRAINL = 9;
   const WADE = .85, FLOWV = .9, ZIPV = 13, GLASST = 3, GLASSX = 3, GLASSCD = 20, PAWNCD = 20, PAWNG = 4, RIPT = 2;
+  const TELECD = 5, TELER = .46, TELEC = 3, TELESTOP = .25, TELEREV = .8; // 傳送艙：每座各自冷卻幾秒、踩多近才算、尋路當成幾格、扛著原契出來停多久、暴露多久
   const FRT = 12, FRX = 3, FRN = 2;      // 碎片：撿走後幾秒再生、債多幾秒、幾片換一份
   const RFIRST = 9, RNEXT = 14, EXT = 5, HASTE = 1.35;
 
@@ -206,7 +207,7 @@
 
   /* ════════ 2. 統一 3D 尋路 ════════
      還債驗算、過去殘影、AI、HUD 路線提示全部走這裡。邊是有方向的：高處可以跳下低一階，低處不能走上去。
-     opt.avoid：避開某格；opt.chop：允許穿過樹木並加上這個代價（回傳路徑會包含樹格）；opt.risk：每格額外代價；opt.seal：這塊高地從外面進不去（干擾器） */
+     opt.avoid：避開某格；opt.chop：允許穿過樹木並加上這個代價（回傳路徑會包含樹格）；opt.risk：每格額外代價；opt.seal：這塊高地從外面進不去（干擾器）；opt.nt：不搭傳送艙（過去殘影只會用走的） */
   function edgeH(M, k, d) { const r = M.rd[k]; if (r < 0 || (r >> 1) !== (d >> 1)) return M.fy[k]; return r === d ? M.r1[k] : M.r0[k]; }
   /* 鄰接表：地形沒變就重複使用。0 = 不通，1 = 走，1.25 = 跳下 */
   function links(S) {
@@ -222,10 +223,12 @@
     }
     return a;
   }
+  /* 傳送艙：這一格現在是不是能用的入口（冷卻好了、出口沒被擋住）。回傳第幾座，不是就 -1 */
+  const teleAt = (S, k) => { const M = S.M, n = M.tps.length ? M.tpAt[k] : -1; return n >= 0 && S.tp[n] <= 0 && !solid(S, idx(M, M.tps[n].b)) ? n : -1; };
   const HEAP = 16000, heapN = new Int16Array(HEAP), heapD = new Float32Array(HEAP);
   function flood3D(S, from, to, opt) {
     const M = S.M, N = M.N, W = M.W, dist = new Float32Array(N).fill(1e9), prev = new Int16Array(N).fill(-1), done = new Uint8Array(N), adj = links(S), tree = S.tree;
-    const s = idx(M, from), goal = to ? idx(M, to) : -1, bad = opt && opt.avoid ? idx(M, opt.avoid) : -1, chop = opt && opt.chop || 0, risk = opt && opt.risk, lads = M.lads, seal = opt && opt.seal !== undefined ? opt.seal : -9;
+    const s = idx(M, from), goal = to ? idx(M, to) : -1, bad = opt && opt.avoid ? idx(M, opt.avoid) : -1, chop = opt && opt.chop || 0, risk = opt && opt.risk, lads = M.lads, seal = opt && opt.seal !== undefined ? opt.seal : -9, tele = M.tps.length > 0 && !(opt && opt.nt);
     let n = 0;
     const wc = M.water, relax = (u, v, c) => {
       if (wc && M.wet[v] && !M.lv[v]) { const f = M.fl[v]; c *= f < 0 ? 1 / WADE : v - u === DIRS[f][1] * W + DIRS[f][0] ? 1 / (WADE + FLOWV / SPEED) : u - v === DIRS[f][1] * W + DIRS[f][0] ? 1 / (WADE - FLOWV / SPEED) : 1 / WADE; } // 涉水較慢，順流快、逆流慢
@@ -241,6 +244,7 @@
       for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && heapD[c + 1] < heapD[c]) c++; if (heapD[c] >= ld) break; heapD[i] = heapD[c]; heapN[i] = heapN[c]; i = c; }
       heapD[i] = ld; heapN[i] = ln;
       if (done[u]) continue; done[u] = 1; if (u === goal) break;
+      if (tele) { const q = teleAt(S, u); if (q >= 0) { relax(u, idx(M, M.tps[q].b), TELEC); if (u !== s) continue; } } // 踩進去就會被送走，所以不能只是路過
       for (let d = 0; d < 8; d++) {
         const c = adj[u * 8 + d]; if (!c) continue; const v = u + DIRS[d][1] * W + DIRS[d][0]; if (M.plat[v] === seal && M.plat[u] !== seal) continue;
         if (tree[v]) { if (chop && d < 4) relax(u, v, c + chop); continue; }
@@ -263,8 +267,9 @@
     return out.reverse();
   }
   const pathCost = (S, a, b, opt) => flood3D(S, a, b, opt).dist[idx(S.M, b)];
-  /* 相鄰兩格現在怎麼走：1 走、1.25 跳下、2 梯子、0 不通 */
+  /* 相鄰兩格現在怎麼走：1 走、1.25 跳下、2 梯子、3 傳送艙、0 不通 */
   function stepKind(S, a, b) {
+    { const q = teleAt(S, idx(S.M, a)); if (q >= 0 && same(S.M.tps[q].b, b)) return 3; }
     const M = S.M, d = DIRS.findIndex(q => q[0] === b.x - a.x && q[1] === b.z - a.z);
     if (d >= 0 && walkable(S, b.x, b.z)) { const c = links(S)[idx(M, a) * 8 + d]; if (c && (d < 4 || (!S.tree[a.z * M.W + b.x] && !S.tree[b.z * M.W + a.x]))) return c > 1.2 && d < 4 ? 1.25 : 1; }
     if (S.scafs.some(q => q && same(q.foot, a) && same(q.top, b)) && walkable(S, b.x, b.z) && !jammed(S, platOf(S, b))) return 2;
@@ -421,7 +426,7 @@
   /* 干擾器封住的是整塊高地：斜坡和其他梯子也一起封 */
   const jammed = (S, plat) => S.M.lads.some((L, l) => L.plat === plat && S.lad[l].jam > 0);
   /* 過去殘影的路：目標高地被干擾時，從哪邊都進不去 */
-  function ghostPath(S, a, b) { const q = platOf(S, b); return findPath3D(S, a, b, jammed(S, q) ? { seal: q } : null); }
+  function ghostPath(S, a, b) { const q = platOf(S, b); return findPath3D(S, a, b, jammed(S, q) ? { seal: q, nt: 1 } : { nt: 1 }); }
 
   function borrowBlock(S, i, k) {
     const p = S.p[i];
@@ -475,7 +480,7 @@
   /* 這一格放得下箱子嗎：斜坡、梯口、神壇和真貨腳下、有人站著的地方都不行 */
   function boxSpot(S, t, foe) {
     const M = S.M, v = t.z * M.W + t.x;
-    return walkable(S, t.x, t.z) && M.rd[v] < 0 && !'HSPXZz=t'.includes(M.g[v]) && !M.lads.some(l => same(l.foot, t)) && !(foe.alive && Math.hypot(foe.pos.x - t.x, foe.pos.z - t.z) < .8) &&
+    return walkable(S, t.x, t.z) && M.rd[v] < 0 && !'HSPXZz=tMm'.includes(M.g[v]) && !M.lads.some(l => same(l.foot, t)) && !(foe.alive && Math.hypot(foe.pos.x - t.x, foe.pos.z - t.z) < .8) &&
       !GOODS2.some(k => (onGround(S, k) && same(S.items[k], t)) || (M.items[k] && same(M.items[k], t)));
   }
   /* 袖底換牌會換到誰：替身不限距離，箱子限 8 格。c 有給時，點在箱子附近才換箱子；沒給就先挑替身，再挑面前的箱子 */
@@ -562,7 +567,7 @@
     const M = S.M, old = S.p || [];
     S.phase = 'ready'; S.pt = 2.1; S.time = 0; S.winner = -1; S.ping = [null, null];
     for (const k of ['traps', 'smokes', 'hooks', 'walls', 'scafs', 'fakes', 'frz', 'pkgs', 'fuses', 'oils']) S[k] = [null, null];
-    S.hi = false; S.brk = []; S.pk = []; S.gt = 0; S.zp = M.zips.map(() => 1); S.pw = M.pawn.map(() => ({ cd: 0, g: 0 })); S.gl = { t: 0, by: -1, cd: 0 }; S.rip = [null, null];
+    S.hi = false; S.brk = []; S.pk = []; S.gt = 0; S.zp = M.zips.map(() => 1); S.tp = M.tps.map(() => 0); S.pw = M.pawn.map(() => ({ cd: 0, g: 0 })); S.gl = { t: 0, by: -1, cd: 0 }; S.rip = [null, null];
     S.tkey = ''; setTerrain(S, [], M.crates);
     S.lad = M.lads.map(() => ({ down: false, jam: 0 }));
     for (const k of GOODS2) { const q = M.items[k] || { x: 0, y: 0, z: 0 }; S.items[k] = { on: false, x: q.x, y: q.y, z: q.z, by: -1, re: M.items[k] ? OPEN : 0 }; S.echo[k] = null; }
@@ -901,6 +906,7 @@
         if (!M.water || !p.alive || p.air || p.climb || !wading(S, p)) { p.wd = .6; continue; }
         if ((p.wd += Math.hypot(p.vx, p.vz) * dt) >= 1) { p.wd = 0; S.rip[p.i] = { x: r2(p.pos.x), z: r2(p.pos.z), t: S.time }; this.emit('rip', { p: p.i, x: r2(p.pos.x), z: r2(p.pos.z) }); }
       }
+      for (let i = 0; i < S.tp.length; i++) if (S.tp[i] > 0) S.tp[i] = Math.max(0, S.tp[i] - dt);
       this.gtT = Math.max(0, this.gtT - dt); for (const q of S.pw) { q.cd = Math.max(0, q.cd - dt); q.g = Math.max(0, q.g - dt); }
       // 沙漏祭壇：一個人站滿 3 秒就翻轉；兩個人都在就停住
       if (M.glass) {
@@ -978,9 +984,9 @@
       if (p.climb) this.climbing(p, dt);
       if (p.net) { // 線上玩家：照順序重播 Client 已經走過的輸入；bank 限制總時間，改時鐘也跑不快
         p.bank = Math.min(.3, p.bank + dt); p.idle += dt;
-        while (p.q.length) { const s = p.q[0]; if (s.k) { p.q.shift(); if (p.stun <= 0 && !p.climb && !(p.cast > 0)) this[s.k](p); continue; } if (s.t > p.bank + .004) break; p.q.shift(); p.bank -= s.t; p.ack = s.n; p.idle = 0; if (s.d && p.cds[0] <= .12 && canDash(p)) { startDash(p, s.x, s.z); p.cds[0] = SK.dash.cd; this.emit('dash', { p: p.i }); } drive(S, p, s.x, s.z, s.t, foe); }
-        if (p.idle > .25) drive(S, p, 0, 0, dt, foe);
-      } else drive(S, p, p.in.x, p.in.z, dt, foe);
+        while (p.q.length) { const s = p.q[0]; if (s.k) { p.q.shift(); if (p.stun <= 0 && !p.climb && !(p.cast > 0)) this[s.k](p); continue; } if (s.t > p.bank + .004) break; p.q.shift(); p.bank -= s.t; p.ack = s.n; p.idle = 0; if (s.d && p.cds[0] <= .12 && canDash(p)) { startDash(p, s.x, s.z); p.cds[0] = SK.dash.cd; this.emit('dash', { p: p.i }); } drive(S, p, s.x, s.z, s.t, foe); this.tele(p); }
+        if (p.idle > .25) { drive(S, p, 0, 0, dt, foe); this.tele(p); }
+      } else { drive(S, p, p.in.x, p.in.z, dt, foe); this.tele(p); }
       for (const k of GOODS2) if (onGround(S, k) && openDebt(p, k) && !iced(S, p.i, k) && near(S, p, S.items[k], .8)) this.settle(p, k); // 欠債時「摸到」真貨就平帳
       this.sewing(p, dt);
       if (p.stun > 0 || p.climb || p.cast > 0) return;
@@ -990,6 +996,14 @@
       const d = !p.climb && !p.air && openDebt(p, 'space');
       if (d && !d.armed) { const l = S.M.lads.findIndex(L => same(L.top, p.cell)); if (l >= 0) this.kick(p, l); } // 踩上梯口等於踢梯
       if ((p.in.f || p.ft > 0) && p.cd <= 0 && !p.climb) this.shoot(p);
+    }
+    /* 傳送艙：踩進入口就到對面的出口，速度不變。聲音和出口的光圈兩邊都有；扛著原契也能用，但出來會頓一下並暴露位置 */
+    tele(p) {
+      const S = this.S, M = S.M; if (!M.tps.length || p.stun > 0 || p.climb) return; const k = idx(M, p.cell), n = M.tpAt[k]; if (n < 0 || S.tp[n] > 0) return;
+      const q = M.tps[n], o = S.p[1 - p.i]; if (Math.hypot(p.pos.x - q.a.x, p.pos.z - q.a.z) > TELER) return; if (teleAt(S, k) < 0) return this.toast(p, TX.no.tele);
+      let b = q.b; if (o.alive && Math.hypot(o.pos.x - b.x, o.pos.z - b.z) < .7) { const d = DIRS.find(([x, z]) => { const u = b.x + x, w = b.z + z; return walkable(S, u, w) && M.lv[w * M.W + u] === b.y && M.rd[w * M.W + u] < 0 && M.tpAt[w * M.W + u] < 0 && Math.hypot(o.pos.x - u, o.pos.z - w) > .7; }); if (d) b = cellAt(M, b.x + d[0], b.z + d[1]); } // 出口站著人：落在旁邊那格
+      const vx = p.vx, vz = p.vz; S.tp[n] = TELECD; for (const j of q.by) S.tp[j] = TELECD; this.warp(p, b); p.dash = 0; if (p.carry) { p.stun = Math.max(p.stun, TELESTOP); p.rev = Math.max(p.rev, TELEREV); } else { p.vx = vx; p.vz = vz; }
+      S.ping[p.i] = { x: b.x, z: b.z, t: S.time }; this.emit('tele', { p: p.i, n, a: [q.a.x, q.a.z], b: [b.x, b.z], c: p.carry ? 1 : 0 });
     }
     climbing(p, dt) {
       const c = p.climb; c.t += dt;
@@ -1072,6 +1086,7 @@
       const S = this.S, k = p.carry, o = GOODS2.find(q => q !== k); let c = p.cell;
       if (!k) return;
       if (onGround(S, o) && same(S.items[o], c)) { const d = DIRS.find(([a, b]) => walkable(S, c.x + a, c.z + b) && S.M.lv[(c.z + b) * S.M.W + c.x + a] === c.y); if (d) c = cellAt(S.M, c.x + d[0], c.z + d[1]); }
+      if ('Mm'.includes(S.M.g[idx(S.M, c)])) { const d = DIRS.find(([a, b]) => walkable(S, c.x + a, c.z + b) && !'Mm'.includes(S.M.g[(c.z + b) * S.M.W + c.x + a]) && !(onGround(S, o) && S.items[o].x === c.x + a && S.items[o].z === c.z + b)); if (d) c = cellAt(S.M, c.x + d[0], c.z + d[1]); } // 不放在傳送艙上，不然撿的人會被送走
       Object.assign(S.items[k], { x: c.x, y: c.y, z: c.z, by: -1 }); p.carry = null;
       this.emit('drop', { p: p.i, k, bush: isBush(S, c) });
     }
@@ -1214,7 +1229,7 @@
   Object.assign(CD, { tideT, darkT, trainT, TIDE1, DARK1, TRAIN1, tideHi, tideWarn, darkOn, lit, trainAt, trainWarn, sealN, sealMax, sealed, homeOf, wading, TIDE, TIDEW, TRAIN, TRAINW, TRAINL, GLASST, GLASSCD, PAWNCD, PAWNG, RIPT, DARK0, DARKT, DARKR, SIGNR, SEAL0, SEALT, FLOWV,
     MAXHP, LATE, WIN, RULE,
     FRT, FRX, FRN, OPEN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, jammed, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, SCAFT, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, scafSpot, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
-    inFront, setTerrain, walkable, isBush, warpable, canWarp, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
+    inFront, setTerrain, walkable, isBush, warpable, canWarp, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, teleAt, TELECD, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
     debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim
   });
 
@@ -1398,14 +1413,22 @@
       c=mix(c,mix(vec3(.40,.31,.20),vec3(.25,.19,.17),s)*(.55+lum*1.7),dk*.85);
       vec3 bed=mix(vec3(.30,.31,.27),vec3(.22,.20,.22),s)*(.5+st.g*1.1);
       c=mix(bed,c,smoothstep(.35,.7,L));c=mix(c,st,max(smoothstep(1.35,1.6,L),step(0.,vR.x)));
-      if(uTh>.5){ // 城市角落：混凝土、泥地、柏油、磁磚
+      if(uTh>4.5){ // 零號清算所：啞光深岩灰＋幾何分塊；高地是鈦白，斜坡有往上的箭紋
+        vec2 m=p-vec2(uMid,(uMS.y-1.)*.5),q=m/3.+.5,f=fract(q),h=abs(floor(q));float r=fract(sin(dot(h,vec2(12.99,78.23)))*43758.5),k=step(.55,r);
+        if(r>.3&&r<.75){vec2 e=sign(floor(q)+.001);k=step(1.,(e.x>0.?f.x:1.-f.x)+(e.y>0.?f.y:1.-f.y));} // 斜切的分塊，左右上下對稱
+        vec3 u=mix(vec3(.112,.124,.138),vec3(.172,.189,.208),k)*(.95+.1*mac);
+        vec2 a=abs(f-.5);u*=1.-.38*smoothstep(.4925,.497,max(a.x,a.y));vec2 b=abs(fract(m+.5)-.5);u*=1.+.10*smoothstep(.486,.496,max(b.x,b.y));
+        vec3 hi=vec3(1.,.89,.77)*(.97+.03*mac);hi*=1.-.16*smoothstep(.478,.492,max(b.x,b.y));u=mix(u,hi,smoothstep(1.35,1.6,L));
+        if(vR.x>-.5){float g=fract(vR.x*2.-abs(vR.y)*.9);u=mix(vec3(.42,.40,.38),vec3(.84,.75,.66),smoothstep(.0,1.,vR.x));u=mix(u,vec3(1.,.97,.92),step(.80,g)*step(abs(vR.y),.30)*.55);}
+        c=u;
+      }else if(uTh>.5){ // 城市角落：混凝土、泥地、柏油、磁磚
         vec3 A,B;if(uTh<1.5){A=vec3(.40,.45,.46);B=vec3(.36,.40,.46);}else if(uTh<2.5){A=vec3(.56,.47,.35);B=vec3(.50,.45,.40);}else if(uTh<3.5){A=vec3(.29,.29,.35);B=vec3(.33,.28,.32);}else{A=vec3(.52,.55,.53);B=vec3(.47,.50,.55);}
         float n=dot(texture2D(tS,p*.21).rgb,vec3(.33)),q=texture2D(tG,p*.17+.2).g;vec3 u=mix(A,B,s)*(.62+n*.5+q*.35)*(.72+mac*.7);
         if(uTh>3.5){vec2 f=abs(fract(p*2.)-.5);u*=1.-.22*smoothstep(.45,.49,max(f.x,f.y));}else if(uTh<1.5||uTh>2.5){vec2 f=abs(fract(p*.5+.25)-.5);u*=1.-.30*smoothstep(.480,.494,max(f.x,f.y));}
         if(uTh>2.5&&uTh<3.5)u+=vec3(.10,.05,.09)*smoothstep(.5,.75,mac)*q;
         u=mix(u,u*vec3(.62,.60,.56),dk*(uTh>1.5&&uTh<2.5?.75:.4));u=mix(u*vec3(.52,.56,.58),u,smoothstep(.35,.7,L));u=mix(u,u*vec3(1.16,1.13,1.08),smoothstep(1.35,1.6,L));c=mix(u,st*vec3(.95,.97,1.),step(0.,vR.x)*.7);
       }
-      c*=1.-sp.r*.72;
+      c*=1.-sp.r*(uTh>4.5?.5:.72);
       c*=mix(vec3(1.),vec3(.40,.485,.60),texture2D(uLm,(p+.5)/uMS).r*uLk); // 手機：烘好的樹影和牆影
       return c;
     }`;
@@ -1438,6 +1461,7 @@
       vec2 p=vW.xz,o=max(max(-p-.5,p+.5-uMS),0.);float d=length(o),mac=texture2D(tG,p*.043+.31).g,s=smoothstep(-1.4,1.4,p.x-uMid+(mac-.36)*9.);
       vec3 c=mix(texture2D(tG,p*.21).rgb,texture2D(tA,p*.21).rgb*1.1,s)*(.45+mac*.7);
       if(uTh>.5)c=vec3(dot(c,vec3(.33)))*vec3(1.05,1.08,1.14);
+      if(uTh>4.5){vec2 e=abs(fract(p/6.+.5)-.5);c=vec3(.13,.15,.18)*(.9+.2*mac)*(1.+.5*smoothstep(.488,.496,max(e.x,e.y)));}
       float m=texture2D(uSp,clamp((p+.5)/uMS,.004,.996)).b;c=mix(c,vec3(.09,.20,.25)*(.8+.5*texture2D(tG,p*.2+vec2(0.,uT*.03)).g),smoothstep(.45,.62,m+(mac-.36)*1.4-d*.05)*.9);
       gl_FragColor=vec4(grade(mix(uBg,c*vec3(.52,.60,.70),exp(-d*.135)*.92)),1.);
     }`;
@@ -1469,6 +1493,8 @@
   const orb = () => part('orb', () => new THREE.IcosahedronGeometry(1, 1));
   const octa = () => part('octa', () => new THREE.OctahedronGeometry(1, 0));
   const cube = (j = 0) => part('cube' + j, () => new THREE.BoxGeometry(1, 1, 1), j);
+  /* 四個直角都切掉的方塊；t < 1 時上窄下寬（斜切的外殼） */
+  const cham = (c = .14, t = 1) => part('cham' + c + ',' + t, () => { const g = new THREE.CylinderGeometry(1, 1, 1, 8, 1), P = g.attributes.position, k = .5 - c, Q = [[-k, .5], [k, .5], [.5, k], [.5, -k], [k, -.5], [-k, -.5], [-.5, -k], [-.5, k]]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); if (Math.hypot(x, z) < .5) continue; const q = Q[(Math.round(Math.atan2(x, z) / (Math.PI / 4)) + 8) % 8], s = P.getY(i) > 0 ? t : 1; P.setXYZ(i, q[0] * s, P.getY(i), q[1] * s); } return g; });
   const RGB = {}; const rgb = c => RGB[c] || (RGB[c] = [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255]);
   const TMP = {};
   class Builder {
@@ -1717,7 +1743,7 @@
       if (!this.blob) this.blob = ['255,0,0', '0,255,0'].map(k => { const b = document.createElement('canvas'); b.width = b.height = 32; const y = b.getContext('2d'), g = y.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, `rgba(${k},1)`); g.addColorStop(.5, `rgba(${k},.62)`); g.addColorStop(1, `rgba(${k},0)`); y.fillStyle = g; y.fillRect(0, 0, 32, 32); return b; });
       const dab = (k, X, Z, r, a) => { x.globalAlpha = a; x.drawImage(this.blob[k], (X + .5 - r) * q, (Z + .5 - r) * q, r * 2 * q, r * 2 * q); };
       for (let z = 0; z < D; z++) for (let X = 0; X < W; X++) {
-        const k = z * W + X, g = M.g[k], lv = M.lv0[k]; if (M.wet[k] || (g === 's' && !M.dry)) { x.globalAlpha = 1; x.fillStyle = '#00f'; x.fillRect(X * q, z * q, q, q); }
+        const k = z * W + X, g = M.g[k], lv = M.lv0[k]; if (M.wet[k] || (g === 's' && !M.dry)) { x.globalAlpha = 1; x.fillStyle = '#00f'; x.fillRect(X * q, z * q, q, q); } if (g === 'b' && M.theme === 'vault') continue; // 光幕不會在地上留下陰影
         if (g === 'T') { dab(0, X, z, .85, .62); dab(1, X, z, .8, .5); } else if (g === 'b') { dab(0, X, z, .8, .5); dab(1, X, z, .8, .35); } else if (g === '#' || g === 'c' || g === 'P' || g === 'X' || g === 'S') { dab(0, X, z, .92, .8); dab(1, X, z, .95, .55); }
         if (g === 'R' && lv) dab(1, X, z, 1.25, .7); if (lv === 1 && hs(X, z, 5) > .8) dab(1, X + hs(X, z, 6) - .5, z + hs(X, z, 7) - .5, .5 + hs(X, z, 8) * .7, .55);
         for (let d = 0; d < 4; d++) {
@@ -1743,6 +1769,10 @@
       const half = (x, z) => x < CX - .6 ? 0 : x > CX + .6 ? 1 : hs(x, z, 3) > .5 ? 1 : 0;
       // 岩壁頂點往外突出一點，做出嶙峋的岩面；同一個位置算出來的偏移一定相同，轉角才不會裂開
       const bump = (x, y, z, k) => { const i = Math.round(x * 20), j = Math.round(z * 20), l = Math.round(y * 20); return [x + (hs(i, j, l) - .5) * .17 * k, y + (hs(j, l, i) - .5) * .1 * k, z + (hs(l, i, j) - .5) * .17 * k]; };
+      const VT = th === 'vault', PU = ((ATLAS.plain & 3) + .5) / 4, PV = 1 - ((ATLAS.plain >> 2) + .5) / 4; this.ff.visible = !VT;
+      { const dial = Tex('dial'), sw = o => { const m = o.material; if (m.userData.m0 === undefined) m.userData.m0 = m.map; m.map = VT ? dial : m.userData.m0; }; // 清算所不用符文圖樣，換成乾淨的瞄準環
+        for (const k of GOODS2) { const o = this.it[k]; sw(o.ring); sw(o.fr); o.alt.geometry = VT ? this.geo('altV', g => { g.add(cyl(.9, 1, 6), { y: .1, sx: .4, sy: .2, sz: .4 }, 0xc6ccd3, 0, 'plain').add(cyl(1, 1, 6), { y: .2, sx: .37, sy: .024, sz: .37 }, 0x39424e, 0, 'plain').add(cyl(1, 1, 6), { y: .215, sx: .24, sy: .012, sz: .24 }, 0xe8eef2, .5, 'plain'); }) : this.altarGeo(k === 'gun' ? 0 : 1); }
+        sw(this.runeO.ring); this.spawnM.forEach(sw); }
       const WALL = [[[0x8a8a80, 0x77727c], [0x9a8f7c, 0x6e6268], [0xb2a78f, 0x8a7a88]]][0];
       for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
         tile(x, z); const k = z * W + x, c = M.g[k], lv = M.lv[k], y = M.fy[k], ramp = M.rd[k] >= 0, sd = half(x, z), ST = sd ? 'obsid' : 'stone', SC = sd ? 0x8d7f8c : 0xa39a86, h1 = hs(x, z);
@@ -1754,6 +1784,14 @@
         for (let d = 0; d < 4; d++) {
           const [a, b] = DIRS[d], u = [a * .5 - b * .5, b * .5 + a * .5], v = [a * .5 + b * .5, b * .5 - a * .5], t0 = H(x, z, ...u), t1 = H(x, z, ...v), n0 = H(x + a, z + b, u[0] - a, u[1] - b), n1 = H(x + a, z + b, v[0] - a, v[1] - b), out = !inB(M, x + a, z + b), tx = -b, tz = a;
           const lip = (n, f) => { for (let i = 0; i < n; i++) f((i + .5) / n - .5 + (hs(x * 5 + i, z, d) - .5) * .08, hs(x, z * 5 + i, d + 9), i); }; // 沿著邊緣放 n 個東西
+          if (VT) { // 清算所：平整的側板，高台上緣鑲一條冰藍燈帶
+            const S1 = (o, Y, w, h, t, c, e, l = 1) => g.box(x + a * o, Y, z + b * o, a ? w : l, h, b ? w : l, c, e, 'plain');
+            if (out) { S1(.56, Math.max(t0, 0) + .03, .12, .2, 0, 0x39424e, 0); if ((x + z) % 3 === 0) S1(.505, Math.max(t0, 0) + .1, .012, .018, 0, 0xdfeaf0, .55, .5); continue; }
+            if (t0 - n0 < .02 && t1 - n1 < .02) continue;
+            const A = (p, Y, k) => [x + u[0] + (v[0] - u[0]) * p, Y, z + u[1] + (v[1] - u[1]) * p, PU, PV, k], l0 = Math.min(t0, n0) - .04, l1 = Math.min(t1, n1) - .04, m0 = l0 + (t0 - l0) * .3, m1 = l1 + (t1 - l1) * .3, P = [A(0, t0, .92), A(1, t1, .92), A(0, m0, .7), A(1, m1, .7), A(0, l0, .5), A(1, l1, .5)];
+            g.tri(P[0], P[3], P[1], 0xc3cbd4).tri(P[0], P[2], P[3], 0xc3cbd4).tri(P[2], P[5], P[3], 0x4a5562).tri(P[2], P[4], P[5], 0x4a5562);
+            if (!ramp && t0 - n0 > .4 && t1 - n1 > .4) { S1(.47, t0 + .012, .06, .05, 0, 0xe4e9ee, 0); S1(.506, t0 - .06, .016, .035, 0, 0x58d5e8, 1); } continue;
+          }
           if (out) lip(2, (s, r, i) => { const R = .2 + r * .14; if (r > .82 && lv) { g.link([x + a * .5 + tx * (s - .3), t0 + .12, z + b * .5 + tz * (s - .3)], [x + a * .5 + tx * (s + .3), t0 + .14, z + b * .5 + tz * (s + .3)], .13, sd ? 0x5c4840 : 0x6e4f35, 0, 'bark', cyl(1, 1, 7)); return; } g.add(ball(.16), { x: x + a * (.52 + r * .1) + tx * s, y: Math.max(t0, lv ? 0 : .06) + .04, z: z + b * (.52 + r * .1) + tz * s, sx: R, sy: R * .8, sz: R, ry: r * 9 }, sd ? 0x6d656c : 0x8a8674, 0, 'rock'); }); // 場地邊界：碎石與倒木
           if (t0 - n0 < .02 && t1 - n1 < .02) continue;
           const lo0 = Math.min(t0, n0) - .05, lo1 = Math.min(t1, n1) - .05, hh = Math.max(t0 - lo0, t1 - lo1), ny = Math.max(1, Math.ceil(hh / .4)), nx = 2, C = WALL[lv][sd], G = [];
@@ -1765,12 +1803,12 @@
           else lip(3, (s, r) => { if (r > .72 && !th) tuft(x + a * .42 + tx * s, y, z + b * .42 + tz * s, sd, r); else g.add(ball(.16), { x: x + a * .47 + tx * s, y: y - .02, z: z + b * .47 + tz * s, sx: .13 + r * .09, sy: .1 + r * .07, sz: .13 + r * .06, ry: r * 9 }, sd ? 0x70686e : 0x8f8b7c, 0, 'rock'); }); // 河岸：灰石與草
           if (h > LH * 1.35) { const P = (s, Y) => [x + a * .4 + tx * s, y + Y, z + b * .4 + tz * s]; for (const s of [-.4, .4]) g.link(P(s, -.05), P(s, .56), .05, 0x6b4c34, 0, 'bark', cyl(.8, 1, 6)); g.link(P(-.5, .4), P(.5, .42), .05, 0x7d5a3c, 0, 'plank').link(P(-.5, .2), P(.5, .22), .045, 0x6b4c34, 0, 'plank'); for (const s of [-.18, .2]) g.box(...P(s, .3), a ? .02 : .13, .2, b ? .02 : .13, 0xb0342a, .25, 'cloth'); } // 落差兩階：掛紅布的木柵，不能跳
         }
-        if (ramp) { const [dx, dz] = DIRS[M.rd[k]], n = 4; for (let i = 0; i < n; i++) { const p = (i + .5) / n, Y = M.r0[k] + (M.r1[k] - M.r0[k]) * p, X = x + dx * (p - .5), Z = z + dz * (p - .5); for (const s of [-1, 1]) { const r = hs(x * 3 + i, z * 3 + s, 2); g.add(cube(.03), { x: X - dz * s * .235, y: Y - .02 + r * .025, z: Z + dx * s * .235, sx: dx ? .235 : .45, sy: .11, sz: dx ? .45 : .235 }, sd ? 0x8a7c8a : 0xaa9f89, 0, ST); } } } // 石階
+        if (ramp && !VT) { const [dx, dz] = DIRS[M.rd[k]], n = 4; for (let i = 0; i < n; i++) { const p = (i + .5) / n, Y = M.r0[k] + (M.r1[k] - M.r0[k]) * p, X = x + dx * (p - .5), Z = z + dz * (p - .5); for (const s of [-1, 1]) { const r = hs(x * 3 + i, z * 3 + s, 2); g.add(cube(.03), { x: X - dz * s * .235, y: Y - .02 + r * .025, z: Z + dx * s * .235, sx: dx ? .235 : .45, sy: .11, sz: dx ? .45 : .235 }, sd ? 0x8a7c8a : 0xaa9f89, 0, ST); } } } // 石階
         this.terra(g, M, x, y, z, c, sd); const cty = th && this.prop(g, th, c, x, y, z, h1);
         if (c === '#' && !cty) { const e = sd ? 0xff5a2a : 0x8fe08a, t = WALL_H; g.add(cube(.03), { x, y: y + .11, z, sx: .96, sy: .24, sz: .96 }, SC, 0, ST).add(cube(.03), { x, y: y + t * .5, z, sx: .8, sy: t - .34, sz: .8 }, sd ? 0x7d707c : 0x958c7a, 0, ST).add(cube(.04), { x, y: y + t - .09, z, sx: .95, sy: .18, sz: .95 }, sd ? 0xa090a0 : 0xbdb299, 0, ST); for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2, s = Math.sin(a), o = Math.cos(a), P = (u, Y) => [x + s * .405 + o * u, y + Y, z + o * .405 - s * u]; g.link(P(0, .5), P(0, 1.05), .035, e, .9).link(P(0, .95), P(.13, .82), .03, e, .9).link(P(0, .72), P(-.13, .6), .03, e, .9); } if (h1 > .35) g.add(ball(.16), { x: x + .2 - h1 * .4, y: y + t + .07, z: z + .15, s: .16 + h1 * .06 }, SC, 0, 'rock'); }
         if (c === 'c' && !cty) { for (const [bx, by, bz, sx, sy, sz] of [[-.22, .13, 0, .46, .26, .8], [.24, .13, .02, .44, .26, .84], [0, .37, -.2, .84, .22, .4], [-.04, .37, .22, .8, .22, .38], [-.2, .6, .02, .44, .24, .6], [.24, .57, -.08, .38, .2, .5]]) g.add(cube(.05), { x: x + bx, y: y + by, z: z + bz, sx, sy: sy * 1.02, sz, ry: (hs(x + bx, z, by) - .5) * .12 }, SC, 0, ST); if (!sd) g.add(ball(.16), { x: x + .1, y: y + COVER_H, z: z + .1, sx: .3, sy: .06, sz: .22 }, 0x5f7034, 0, 'leaf'); }
         if (c === 'T') { trees[sd].push([x, z, y]); g.add(cyl(.9, 1, 8), { x, y: y + .07, z, sx: .2, sy: .16, sz: .2 }, sd ? 0x5c4840 : 0x6e4f35, 0, 'bark').add(cyl(1, 1, 8, 1), { x, y: y + .1, z, sx: .23, sy: .09, sz: .23 }, 0xb8402c, 0, 'cloth').add(cyl(1, 1, 8), { x, y: y + .155, z, sx: .125, sy: .012, sz: .125 }, 0xc9a878, 0, 'plank'); }
-        if (c === 'b') bushes[sd].push([x, z, y]);
+        if (c === 'b') { if (VT) (this.holoL = this.holoL || []).push([x, z, y]); else bushes[sd].push([x, z, y]); }
         if ((c === 'R' && !ramp) || (c === 'H' && !M.lads.some(l => l.x === x && l.z === z))) for (let j = 0; j < 4; j++) { const [a, b] = DIRS[j]; g.box(x + a * .4, y + .04, z + b * .4, a ? .06 : .86, .05, b ? .06 : .86, COL.rd, 1); } // 沒接好的斜坡、梯口：紅框提醒
         if (c === '.' && lv === 1 && !th && h1 > .5) { const n = h1 > .8 ? 3 : 2; for (let i = 0; i < n; i++) tuft(x + hs(x, z, i + 20) * .8 - .4, y, z + hs(x, z, i + 30) * .8 - .4, sd, hs(x, z, i + 40)); if (h1 > .93) g.add(ball(.16), { x: x + .3, y: y + .03, z: z - .28, sx: .12, sy: .08, sz: .1, ry: h1 * 9 }, sd ? 0x6d656c : 0x8f8b7c, 0, 'rock'); }
         if (!lv && !ramp && '.<>^v'.includes(c) && h1 > .8) g.add(ball(.16), { x: x + .32 - h1 * .2, y: .05, z: z + .3, sx: .15, sy: .11, sz: .13, ry: h1 * 9 }, 0x7d7f7c, 0, 'rock');
@@ -1783,9 +1821,10 @@
       // 兩件聖物的原位：石砌神壇地板；中央那座點幽藍燭火
       // 會換位的地圖：每個可能的位置都有石座，燭火只點在這回合的那兩座（見 moveAltar）
       const seat = new Set(), af = this.altF = { gun: [], shield: [] }; this.altM = M.items;
-      for (const q of M.alts || [M.items]) for (const k of GOODS2) { const p = q[k]; if (!p || seat.has(idx(M, p))) continue; seat.add(idx(M, p)); tile(p.x, p.z); const y = M.fy[idx(M, p)]; g.add(cyl(.97, 1, 8), { x: p.x, y: y + .015, z: p.z, sx: .66, sy: .05, sz: .66, ry: .39 }, 0xa59b88, 0, 'stone'); for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(cyl(.75, 1, 6), { x: p.x + a * .47, y: y + .12, z: p.z + b * .47, sx: .07, sy: .26, sz: .07 }, 0xb0a692, 0, 'stone'); }
+      for (const q of M.alts || [M.items]) for (const k of GOODS2) { const p = q[k]; if (!p || seat.has(idx(M, p))) continue; seat.add(idx(M, p)); tile(p.x, p.z); const y = M.fy[idx(M, p)]; if (VT) { g.add(cyl(.94, 1, 6), { x: p.x, y: y + .02, z: p.z, sx: .66, sy: .06, sz: .66 }, 0x39424e, 0, 'plain').add(cyl(1, 1, 6), { x: p.x, y: y + .053, z: p.z, sx: .5, sy: .012, sz: .5 }, 0xcfd5dc, 0, 'plain'); for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(cyl(.7, 1, 6), { x: p.x + a * .47, y: y + .12, z: p.z + b * .47, sx: .06, sy: .26, sz: .06 }, 0xcfd5dc, 0, 'plain'); continue; } g.add(cyl(.97, 1, 8), { x: p.x, y: y + .015, z: p.z, sx: .66, sy: .05, sz: .66, ry: .39 }, 0xa59b88, 0, 'stone'); for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(cyl(.75, 1, 6), { x: p.x + a * .47, y: y + .12, z: p.z + b * .47, sx: .07, sy: .26, sz: .07 }, 0xb0a692, 0, 'stone'); }
       for (const [j, k] of [[0, 'gun'], [1, 'shield']]) { const p = M.items[k]; if (!p) continue; const y = M.fy[idx(M, p)]; for (const a of [-1, 1]) for (const b of [-1, 1]) { const f = { x: p.x + a * .47, y: y + .25, z: p.z + b * .47, k: 2 + j, s: .42, a, b }; af[k].push(f); fires.unshift(f); } }
       for (const p of M.shards) { tile(p.x, p.z); g.add(cyl(.9, 1, 6), { x: p.x, y: M.fy[idx(M, p)] + .02, z: p.z, sx: .42, sy: .06, sz: .42 }, 0x8f8a80, 0, 'stone'); }
+      if (VT) { this.guide(M, g); }
       const near = (x, k) => fires.filter(f => f.k === k).sort((a, b) => Math.abs(a.x - x) + Math.abs(a.z - CZ) - Math.abs(b.x - x) - Math.abs(b.z - CZ))[0], sh = M.items.shield;
       [near(CX, 0), near(CX, 1), sh && { x: sh.x, y: M.fy[idx(M, sh)] + .2, z: sh.z }].forEach((f, i) => { const l = this.bl2[i]; l.on = f ? 1 : 0; if (f) l.position.set(f.x, f.y + .45, f.z); });
       const put = (geo, m, cast, ord) => { const o = this.mesh(geo, m, w); o.userData.own = true; o.castShadow = cast; o.receiveShadow = true; if (ord) o.renderOrder = ord; return o; }, buf = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
@@ -1809,9 +1848,10 @@
           const o = inst(s, q, .8, 1.14, 1); o.material = this.gm; o.frustumCulled = true;
         });
       });
+      this.buildHolo(w);
       // 場外的樹海：只當背景
       const far = [[], []]; for (let z = -9; z < D + 9; z += 1.45) for (let x = -9; x < W + 9; x += 1.45) { const X = x + hs(x, z, 11) * 1.1, Z = z + hs(x, z, 12) * 1.1, o = Math.max(-.5 - X, X - W + .5, -.5 - Z, Z - D + .5); if (o < 2 || hs(x, z, 13) < .34 + o * .02) continue; const i = clamp(Math.round(X), 0, W - 1), j = clamp(Math.round(Z), 0, D - 1); if (!M.lv[j * W + i] && o > 0 && (i !== 0 && i !== W - 1 || j !== 0 && j !== D - 1)) continue; far[X > CX ? 1 : 0].push([X, Z, -.12]); }
-      if (!big) this.far = far.map((l, i) => inst(th ? this.cityGeo(i) : this.farGeo(i), th ? l.filter(([x, z]) => hs(x, z, 31) > .55 && Math.max(-x, x - W, -z, z - D) > 3) : l, th ? 1 : 1.1, th ? 1.7 : 1.75, th ? .5 : .46, false)); else { // 大地圖的樹海也分塊
+      if (!big) this.far = far.map((l, i) => inst(th ? this.cityGeo(VT ? i + 2 : i) : this.farGeo(i), th ? l.filter(([x, z]) => hs(x, z, 31) > .55 && Math.max(-x, x - W, -z, z - D) > 3) : l, th ? 1 : 1.1, th ? 1.7 : 1.75, th ? .5 : .46, false)); else { // 大地圖的樹海也分塊
         this.far = []; this.fshell = this.fshell || [[], []]; far.forEach((l, i) => { const B = {}, src = this.farGeo(i); l.forEach(p => { const k = Math.floor(p[0] / 14) + '|' + Math.floor(p[1] / 14); (B[k] = B[k] || []).push(p); }); Object.values(B).forEach((q, n) => {
           let s = this.fshell[i][n]; if (!s) { s = this.fshell[i][n] = new THREE.BufferGeometry(); s.setIndex(src.index); for (const k in src.attributes) s.setAttribute(k, src.attributes[k]); } const b = new THREE.Box3(); for (const [x, z] of q) b.expandByPoint(this.v.set(x - 1.6, -.2, z - 1.6)).expandByPoint(this.v.set(x + 1.6, 5, z + 1.6)); s.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
           const o = inst(s, q, 1.1, 1.75, .46, false); o.frustumCulled = true; this.far.push(o); }); }); }
@@ -1854,12 +1894,12 @@
     },
     /* 木頭繩梯：捲在高地邊緣，踢下去才展開 */
     buildLadders(M, w) {
-      const rung = this.geo('rung', g => { for (const s of [-.2, .2]) g.box(s, 0, 0, .042, 1.04, .042, 0xc0a070, 0, 'rope', { k: .5 }); g.add(cyl(1, 1, 7), { sx: .034, sy: .5, sz: .034, rz: Math.PI / 2 }, 0x9a6c40, 0, 'plank'); for (const s of [-.2, .2]) g.add(orb(), { x: s, sx: .045, sy: .16, sz: .045 }, 0xd8bc88, 0, 'rope'); });
+      const VT = M.theme === 'vault', rung = VT ? this.geo('rungV', g => { for (const s of [-.2, .2]) g.box(s, 0, 0, .045, 1.04, .06, 0xcfd5dc, 0, 'plain'); g.box(0, 0, 0, .4, .1, .05, 0x5b6673, 0, 'plain').box(0, .056, .004, .34, .02, .05, 0x58d5e8, .8, 'plain'); }) : this.geo('rung', g => { for (const s of [-.2, .2]) g.box(s, 0, 0, .042, 1.04, .042, 0xc0a070, 0, 'rope', { k: .5 }); g.add(cyl(1, 1, 7), { sx: .034, sy: .5, sz: .034, rz: Math.PI / 2 }, 0x9a6c40, 0, 'plank'); for (const s of [-.2, .2]) g.add(orb(), { x: s, sx: .045, sy: .16, sz: .045 }, 0xd8bc88, 0, 'rope'); });
       this.ld = M.lads.map(L => {
         const c = 0xc89a4a, g = new THREE.Group(), seg = [], y1 = L.top.y * LH, y0 = M.fy[idx(M, L.foot)], n = 7, h = (y1 - y0) / n;
         g.position.set(L.x + L.dir[0] * .6, y1, L.z + L.dir[1] * .6); g.rotation.y = Math.atan2(L.dir[0], L.dir[1]); w.add(g);
         for (let i = 0; i < n; i++) { const q = this.mesh(rung, this.wm, g); q.scale.y = h; q.castShadow = true; seg.push(q); }
-        const post = this.mesh(this.geo('lpost', p => { for (const s of [-.26, .26]) p.add(cyl(.8, 1, 6), { x: s, y: .16, z: -.18, sx: .05, sy: .46, sz: .05 }, 0x6b4c34, 0, 'bark'); p.link([-.3, .3, -.18], [.3, .3, -.18], .05, 0x7d5a3c, 0, 'plank'); }), this.wm, g); post.castShadow = true;
+        const post = this.mesh(VT ? this.geo('lpostV', p => { for (const s of [-.26, .26]) p.box(s, .14, -.18, .06, .34, .06, 0xcfd5dc, 0, 'plain'); }) : this.geo('lpost', p => { for (const s of [-.26, .26]) p.add(cyl(.8, 1, 6), { x: s, y: .16, z: -.18, sx: .05, sy: .46, sz: .05 }, 0x6b4c34, 0, 'bark'); p.link([-.3, .3, -.18], [.3, .3, -.18], .05, 0x7d5a3c, 0, 'plank'); }), this.wm, g); post.castShadow = true;
         const flat = (x, y, z) => { const m = this.flat('mark', c, .85, .8); m.position.set(x, y, z); w.add(m); return m; };
         const top = flat(L.x, y1 + .035, L.z), foot = flat(L.foot.x, y0 + .04, L.foot.z), jam = new THREE.Group(); jam.position.set(L.foot.x, y0, L.foot.z); jam.visible = false; w.add(jam);
         const tot = this.mesh(this.geo('totem', p => { p.add(cyl(.7, 1, 5), { y: .16, sx: .13, sy: .32, sz: .13 }, 0x5a4a58, 0, 'obsid').add(octa(), { y: .56, sx: .12, sy: .24, sz: .12 }, COL.vi, 1.3, 'gem'); for (let i = 0; i < 3; i++) { const a = i * 2.09; p.add(cone(4), { x: Math.cos(a) * .16, y: .34, z: Math.sin(a) * .16, sx: .035, sy: .26, sz: .035, rz: -Math.cos(a) * .5, rx: Math.sin(a) * .5 }, 0x7d6a80, 0, 'bone'); } }), this.wm, jam); tot.castShadow = true;
@@ -1880,7 +1920,7 @@
         const ring = this.flat('rune', c, 1, 1.35); ring.position.y = .06; g.add(ring); const w = this.flat('rune', COL.rd, 0, 1); w.position.y = .05; g.add(w);
         const fg = new THREE.Group(), fr = this.flat('rune', c, 1, 1.8), fp = this.pillar(c, .5, 5); fr.position.y = .06; fg.add(fr, fp); fg.visible = false; this.sc.add(fg); // 重鑄預告：神壇上的法陣與光柱
         const l = new THREE.PointLight(c, .7, 4.5, 1.6); l.position.y = 1; this.sc.add(l); // 光源不能跟著 g 隱藏：光源數一變，所有著色器都會當場重編
-        this.it[k] = { fg, fr, fp, g, core, mat, base, halo, pil, ring, w, l, c: new THREE.Color(c), cl: new THREE.Color(c), a: 0, pos: null };
+        this.it[k] = { alt, fg, fr, fp, g, core, mat, base, halo, pil, ring, w, l, c: new THREE.Color(c), cl: new THREE.Color(c), a: 0, pos: null };
       }
       // 因果符文：懸浮的四稜晶石＋地面符陣。出現前先在原地亮起淡淡的陣
       const g = new THREE.Group(), gem = this.mesh(this.geo('runeG', p => { p.add(octa(), { sx: .2, sy: .34, sz: .2 }, 0xffffff, .75, 'gem'); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; p.add(octa(), { x: Math.cos(a) * .36, y: -.06, z: Math.sin(a) * .36, sx: .05, sy: .12, sz: .05 }, 0xffffff, .9, 'gem'); } }), this.heroMat({ transparent: true }), g);
@@ -2589,7 +2629,7 @@
       if (!S) return; this.lmS = S; if (!this.isB) return; const M = S.M, q = W > 50 ? 6 : 10, X = W * q, Y = D * q; let c = this.lmC;
       if (!c) { c = this.lmC = document.createElement('canvas'); const t = this.gu.uLm.value = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } if (c.width !== X || c.height !== Y) { c.width = X; c.height = Y; const t = this.gu.uLm.value; t.dispose(); box = null; }
       const [x0, z0, x1, z1] = box || [0, 0, X, Y], w = x1 - x0, h = z1 - z0, x = c.getContext('2d'), I = x.createImageData(w, h), sd = this.sd, hl = Math.hypot(sd.x, sd.z), ux = sd.x / hl, uz = sd.z / hl, tn = sd.y / hl;
-      const top = (X, Z, i, j, y) => { const k = j * W + i, g = M.g[k], f = M.fy[k], a = Math.abs(X - i), b = Math.abs(Z - j), r = Math.hypot(a, b); if (g === '#') return f + (a < .46 && b < .46 ? WALL_H : 0); if (g === 'c') return f + (a < .44 && b < .44 ? COVER_H : 0); if (g === 'T') return S.tree[k] ? f + (r < .72 ? 2.7 * (1 - r / .8) + .1 : 0) : f; if (g === 'b') return f + (r < .62 ? 2 * (1 - r / .74) : 0); if (g === 'p') return S.wl[k] ? f + (a < .2 || b < .2 ? 1.1 : 0) : f; if (g === 'n') return f + (r < .3 ? 1.6 : 0); return f; };
+      const top = (X, Z, i, j, y) => { const k = j * W + i, g = M.g[k], f = M.fy[k], a = Math.abs(X - i), b = Math.abs(Z - j), r = Math.hypot(a, b); if (g === '#') return f + (a < .46 && b < .46 ? WALL_H : 0); if (g === 'c') return f + (a < .44 && b < .44 ? COVER_H : 0); if (g === 'T') return S.tree[k] ? f + (r < .72 ? 2.7 * (1 - r / .8) + .1 : 0) : f; if (g === 'b') return M.theme === 'vault' ? f : f + (r < .62 ? 2 * (1 - r / .74) : 0); if (g === 'p') return S.wl[k] ? f + (a < .2 || b < .2 ? 1.1 : 0) : f; if (g === 'n') return f + (r < .3 ? 1.6 : 0); return f; };
       for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) {
         const px = (x0 + u + .5) / q - .5, pz = (z0 + v + .5) / q - .5, y = floorAt(M, clamp(px, 0, W - 1.001), clamp(pz, 0, D - 1.001)); let s = 0;
         for (let t = .22; t < 3.6 && s < 1; t += .15) { const X = px + ux * t, Z = pz + uz * t, i = Math.round(X), j = Math.round(Z); if (i < 0 || j < 0 || i >= W || j >= D) break; const o = top(X, Z, i, j) - y - t * tn; if (o > 0) s = Math.max(s, Math.min(1, o / (.08 + t * .16))); }
@@ -2629,6 +2669,7 @@
 
     /* ════ 城市角落的外觀：同一個字元，每個主題長得不一樣（高度和擋不擋路完全相同）════ */
     prop(g, th, c, x, y, z, h) {
+      if (th === 'vault') return this.propV(g, c, x, y, z);
       const B = (a, b, d, sx, sy, sz, col, e, t, o) => g.box(x + a, y + b, z + d, sx, sy, sz, col, e, t || 'plain', o), Y = WALL_H;
       if (c === '#') {
         if (th === 'harbor') { const col = [0x2f6a7a, 0x9a4632, 0x55693c, 0x8a7030][h * 4 | 0]; B(0, Y / 2, 0, .96, Y, .96, col, 0, 'plain'); for (let i = -4; i < 5; i++) for (const s of [-1, 1]) { B(i * .1, Y / 2, s * .485, .045, Y - .14, .03, col, 0, 'iron'); B(s * .485, Y / 2, i * .1, .03, Y - .14, .045, col, 0, 'iron'); } for (const a of [0, Y]) for (const s of [-1, 1]) { B(0, a ? Y - .04 : .05, s * .48, 1, .1, .07, 0x3a4246, 0, 'iron'); B(s * .48, a ? Y - .04 : .05, 0, .07, .1, 1, 0x3a4246, 0, 'iron'); } }
@@ -2646,6 +2687,52 @@
       }
       return false;
     },
+    /* ════ 零號清算所：白、深灰、冰藍，加一點金。只有這幾種顏色 ════ */
+    propV(g, c, x, y, z) {
+      const Y = WALL_H, B = (a, b, d, sx, sy, sz, col, e) => g.box(x + a, y + b, z + d, sx, sy, sz, col, e || 0, 'plain', { k: .1 }), C = (b, sx, sy, sz, col, e, t, o) => g.add(cham(o || .14, t || 1), { x, y: y + b, z, sx, sy, sz, k: .1 }, col, e || 0, 'plain'), nx = (a, b) => inB(GM, x + a, z + b) && GM.g[(z + b) * W + x + a] === c;
+      if (c === '#') { // 切角防爆牆；相連的兩格補滿中間的縫
+        C(.06, 1, .12, 1, 0x2d3541); C(Y / 2 + .04, .96, Y - .16, .96, 0xa9b4c2); C(Y - .02, .9, .05, .9, 0x8b98a8, 0, .94); C(Y * .72, .972, .026, .972, 0x9fe8f4, .9); C(Y * .72 - .045, .966, .05, .966, 0x3a4450);
+        for (const [a, b] of [[1, 0], [0, 1]]) if (nx(a, b)) { const F = (v, h, w, col, e) => B(a * .5, v, b * .5, a ? .34 : w, h, b ? .34 : w, col, e); F(.06, .12, 1, 0x2d3541); F(Y / 2 + .04, Y - .16, .96, 0xa9b4c2); F(Y - .02, .046, .86, 0x8b98a8); F(Y * .72, .026, .972, 0x9fe8f4, .9); F(Y * .72 - .045, .05, .966, 0x3a4450); }
+        return true;
+      }
+      if (c === 'c') { // 能量貨箱：深灰底座、斜切白殼、細警戒條
+        const w = x < CX ? 0xe8a53a : 0xe0503c; C(.08, .94, .16, .94, 0x323b47); C(.37, .88, .42, .88, 0xb0bac7, 0, .84); C(.62, .7, .09, .7, 0x46515e, 0, .92); C(COVER_H - .065, .5, .03, .5, 0x59646f, 0, .96); C(.2, .905, .028, .905, w, .75);
+        for (const [a, b] of [[1, 0], [0, 1]]) if (nx(a, b)) { B(a * .5, .08, b * .5, a ? .3 : .6, .13, b ? .3 : .6, 0x323b47); B(a * .5, .3, b * .5, a ? .3 : .4, .1, b ? .3 : .4, 0x46515e); B(a * .5, .37, b * .5, a ? .3 : .06, .03, b ? .3 : .06, w, .75); }
+        return true;
+      }
+      return false;
+    },
+    /* 地上的導引線：白框標出中場，紅箭紋通往長弓、金箭紋通往神盾。位置都照地圖資料算 */
+    guide(M, g) {
+      const o = { x: Math.round(CX), z: Math.round(CZ) }, k0 = o.z * W + o.x, flat = (x, z) => { const i = Math.round(x), j = Math.round(z), k = j * W + i; return inB(M, i, j) && M.lv[k] === M.lv[k0] && M.rd[k] < 0 && !'#cpGOTxMmX'.includes(M.g[k]); }, y = M.fy[k0] + .008;
+      const L = (x0, z0, x1, z1, w, c, e) => { const dx = x1 - x0, dz = z1 - z0, n = Math.max(1, Math.round(Math.hypot(dx, dz) / .5)); for (let i = 0; i < n; i++) { const p = (i + .5) / n, X = x0 + dx * p, Z = z0 + dz * p; if (flat(X, Z)) g.box(X, y, Z, Math.hypot(dx, dz) / n + .002, .01, w, c, e, 'plain', { ry: -Math.atan2(dz, dx) }); } }, WH = 0xdfe7ee;
+      const R = 3.4, A = 1.5; for (const s of [-1, 1]) for (const t of [-1, 1]) { L(o.x + s * R, o.z + t * A, o.x + s * R, o.z + t * (R - .9), .035, WH, .34); L(o.x + s * R, o.z + t * (R - .9), o.x + s * (R - .9), o.z + t * R, .035, WH, .34); L(o.x + s * (R - .9), o.z + t * R, o.x + s * A, o.z + t * R, .035, WH, .34); } // 中場：切角的白框，四面留口
+      for (const [k, c] of [['gun', 0xe2503e], ['shield', 0xe0b04c]]) {
+        const q = M.items[k]; if (!q || q.y !== M.lv[k0]) continue; const dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz); if (l < 3) continue; const ux = dx / l, uz = dz / l, P = (f, s) => [o.x + ux * f - uz * s, o.z + uz * f + ux * s];
+        for (let f = 1.7; f < l - 2; f += .85) for (const s of [-1, 1]) L(...P(f, 0), ...P(f - .24, s * .26), .06, c, .5); // 箭紋
+        for (const s of [-1, 1]) L(...P(R + .3, s * .62), ...P(l - 2.1, s * .62), .028, c, .4);
+        const r = 1.9; for (const s of [-1, 1]) for (const t of [-1, 1]) { L(q.x + s * r, q.z + t * r, q.x + s * (r - .8), q.z + t * r, .05, c, .55); L(q.x + s * r, q.z + t * r, q.x + s * r, q.z + t * (r - .8), .05, c, .55); } // 點位的四個角
+        for (const s of [-1, 1]) { const Z = q.z, x1 = q.x + s * (r + .4); for (let i = 0; i < 3; i++) L(x1 + s * i * .7, Z, x1 + s * (i * .7 + .35), Z, .05, c, .45); }
+      }
+    },
+    /* 全息干擾光幕（規則等同樹林）：發光底座＋幾片半透明光簾，掃描線由下往上走。整張圖只多兩次 draw call */
+    holoMat() {
+      return this.hm = this.hm || (() => { const m = new THREE.ShaderMaterial({ uniforms: { uT: this.uT, uFog: this.uFog, uMS: this.uMS, uCut: this.uCut }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying vec2 vU;varying vec3 vW;varying float vP;void main(){vU=uv;vec4 w=vec4(position,1.);vP=0.;\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;vP=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3;\n#endif\nw=modelMatrix*w;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+        fragmentShader: `uniform float uT;uniform sampler2D uFog;uniform vec2 uMS;uniform vec4 uCut[2];varying vec2 vU;varying vec3 vW;varying float vP;
+          void main(){float y=vU.y,l=.62+.38*smoothstep(.2,.8,abs(fract(y*17.-uT*.55)-.5)*2.),b=exp(-pow((fract(uT*.33+vP*.13)*1.3-.15-y)*11.,2.)),e=smoothstep(.42,.5,abs(vU.x-.5));
+          float a=(.11*l+.24*b+.20*e+.30*exp(-y*9.))*(1.-smoothstep(.72,1.,y)*.85),k=1.;for(int i=0;i<2;i++)k=min(k,1.-.72*uCut[i].w*(1.-smoothstep(.55,1.25,length(vW.xz-uCut[i].xz)))); // 自己人在裡面時變淡
+          gl_FragColor=vec4(vec3(.345,.835,.91)*a*k*mix(.30,1.,texture2D(uFog,(vW.xz+.5)/uMS).r),1.);}` }); m.userData.keep = true; return m; })();
+    },
+    /* 貼地的細圓環 */
+    hoop(c, op, size = 1) { const o = this.mesh(part('hoop', () => new THREE.RingGeometry(.43, .5, 40).rotateX(-Math.PI / 2)), this.glow(c, op)); o.scale.set(size, 1, size); o.renderOrder = 1; return o; },
+    /* 有人從第 n 座傳送艙出來：出口亮 1.2 秒 */
+    teleOut(n) { const T = this.tr3, q = GM.tps[n]; if (!T || !q) return; const o = T.ex.find(o => o.q.x === q.b.x && o.q.z === q.b.z); if (o) o.t = 1.2; },
+    buildHolo(w) {
+      const l = this.holoL || []; this.holoL = null; if (!l.length) return;
+      const base = this.geo('holoB', g => { g.add(cham(.2), { y: .03, sx: .92, sy: .07, sz: .92 }, 0x323b47, 0, 'plain').add(cham(.2), { y: .069, sx: .74, sy: .012, sz: .74 }, 0x58d5e8, .7, 'plain').add(cham(.2), { y: .074, sx: .64, sy: .012, sz: .64 }, 0x222a34, 0, 'plain'); }), sheet = part('holoS', () => { const P = [], U = []; for (const [x0, z0, x1, z1] of [[-.4, -.3, .4, -.3], [-.4, .3, .4, .3], [-.36, -.42, -.36, .42], [.36, -.42, .36, .42], [-.3, .12, .3, -.12]]) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { P.push(x0 + (x1 - x0) * a, .08 + b * 1.82, z0 + (z1 - z0) * a); U.push(a, b); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); return q; });
+      for (const [q, m] of [[base, this.wm], [sheet, this.holoMat()]]) { const o = new THREE.InstancedMesh(q, m, l.length); l.forEach(([x, z, y], i) => o.setMatrixAt(i, this.m4.makeTranslation(x, y, z))); o.frustumCulled = false; o.receiveShadow = q === base; if (q === sheet) o.renderOrder = 3; w.add(o); }
+    },
     /* 躲人的地方，走得進去：蘆葦、綠色防護網、布簾、廢棄藤蔓 */
     hideGeo(th) {
       return this.geo('hide' + th, g => {
@@ -2657,6 +2744,7 @@
     },
     /* 霧裡的大樓剪影 */
     cityGeo(i) {
+      if (i > 1) return this.geo('city' + i, g => { const a = i > 2, H = a ? 3.6 : 2.2, w = a ? .58 : .95; g.box(0, H / 2, 0, w * 2, H, w * 1.7, a ? 0x3a4450 : 0x2f3844, 0, 'plain').box(0, H + .04, 0, w * 1.7, .1, w * 1.4, 0x59646f, 0, 'plain'); for (const s of [-1, 1]) { g.box(0, H * .78, s * w * .86, w * 1.5, .03, .02, 0xcfe6ee, .6, 'plain').box(s * w * 1.005, H * .78, 0, .02, .03, w * 1.3, 0xcfe6ee, .6, 'plain'); } }); // 清算所外圍：素面高塔，一條燈帶
       return this.geo('city' + i, g => { const H = i ? 3.4 : 2.3, w = i ? .62 : .8, c = i ? 0x4a5562 : 0x5a5650; g.box(0, H / 2, 0, w * 2, H, w * 1.7, c, 0, 'plain').box(0, H + .06, 0, w * 1.5, .16, w * 1.2, 0x3a424a, 0, 'plain'); for (let y = 0; y < (i ? 6 : 4); y++) for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const on = hs(y, k + s * 3, i) > .7; g.box((-.6 + k * .4) * w, .5 + y * .5, s * w * .86, .2 * w, .24, .02, on ? 0xffd08a : 0x2c343c, on ? .75 : 0, 'plain').box(s * w * 1.005, .5 + y * .5, (-.55 + k * .37) * w, .02, .24, .2 * w, on ? 0xffc070 : 0x2c343c, on ? .6 : 0, 'plain'); } if (i) g.box(.2, H + .5, 0, .03, .9, .03, 0x8a9298, 0, 'iron').box(.2, H + .95, 0, .07, .07, .07, 0xff4030, 1.4, 'plain'); });
     },
 
@@ -2670,6 +2758,9 @@
       else if (c === 'z') { g.add(cyl(.8, 1, 7), { x, y: y + .5, z, sx: .09, sy: 1, sz: .09 }, 0xc8ccd4, 0, 'iron').box(x, y + .06, z, .4, .12, .4, 0x8f8b82, 0, 'rock'); B(0, .7, 0, .22, .14, .22, 0xf0b428, .2, 'plain'); }
       else if (c === 'n') { g.link([x - .4, y, z - .4], [x - .4, y + 2, z - .4], .06, 0x3a4046, 0, 'iron').link([x - .4, y + 1.95, z - .4], [x + .1, y + 1.95, z - .1], .04, 0x3a4046, 0, 'iron'); const k = hs(x, z, 3), col = k > .66 ? 0xff5a7a : k > .33 ? 0x5ae0ff : 0xffb040; g.box(x + .05, y + 1.62, z - .12, .62, .5, .08, 0x16181e, 0, 'plain', { ry: -.5 }); for (const s of [-1, 1]) g.box(x + .05 + s * .02, y + 1.62, z - .12 + s * .05, .54, .42, .03, col, 1, 'plain', { ry: -.5 }); L.push({ x: x + .05, y: y + 1.6, z: z - .1, c: col, s: 3, a: .5, w: 1.1 }, { x, y: y + .1, z, c: col, s: 5.5, a: .3, w: 1.1 }); }
       else if (c === 'P') { g.add(cyl(.8, 1, 6), { x, y: y + .16, z, sx: .46, sy: .32, sz: .46 }, 0x3a3034, 0, 'obsid').add(cyl(1, .7, 6), { x, y: y + .42, z, sx: .36, sy: .22, sz: .36 }, 0x5a4448, 0, 'obsid').add(cyl(1, 1, 10), { x, y: y + .54, z, sx: .25, sy: .02, sz: .25 }, 0xff3020, 1.1, 'gem'); for (let i = 0; i < 3; i++) { const a = i * 2.09; g.add(cone(4), { x: x + Math.cos(a) * .4, y: y + .5, z: z + Math.sin(a) * .4, sx: .06, sy: .7, sz: .06, rz: Math.cos(a) * .2, rx: -Math.sin(a) * .2 }, 0x6a3a38, 0, 'bone'); } }
+      else if (c === 'M') { g.add(cyl(.94, 1, 8), { x, y: y + .025, z, sx: .5, sy: .06, sz: .5, ry: .39 }, 0x323b47, 0, 'plain').add(cyl(1, 1, 8), { x, y: y + .057, z, sx: .42, sy: .012, sz: .42, ry: .39 }, 0x161c24, 0, 'plain'); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.box(x + Math.cos(a) * .47, y + .16, z + Math.sin(a) * .47, .1, .3, .1, 0xd5dbe2, 0, 'plain', { ry: -a }).box(x + Math.cos(a) * .425, y + .18, z + Math.sin(a) * .425, .02, .2, .035, 0x58d5e8, 1.1, 'plain', { ry: -a }); } }
+      else if (c === 'm') { g.add(cyl(.94, 1, 8), { x, y: y + .015, z, sx: .5, sy: .04, sz: .5, ry: .39 }, 0xcfd5dc, 0, 'plain').add(cyl(1, 1, 8), { x, y: y + .037, z, sx: .4, sy: .012, sz: .4, ry: .39 }, 0x2a323d, 0, 'plain'); }
+      else if (c === 'X' && M.theme === 'vault') { g.add(cyl(.94, 1, 6), { x, y: y + .03, z, sx: .5, sy: .07, sz: .5 }, 0x323b47, 0, 'plain').add(cyl(1, 1, 6), { x, y: y + .067, z, sx: .4, sy: .012, sz: .4 }, 0xc8a86b, .55, 'plain').add(cyl(1, 1, 6), { x, y: y + .072, z, sx: .36, sy: .012, sz: .36 }, 0x1b222b, 0, 'plain'); }
       else if (c === 'X') { g.add(cyl(.9, 1, 8), { x, y: y + .1, z, sx: .48, sy: .2, sz: .48, ry: .39 }, 0x9a9284, 0, 'stone'); for (const [a, b] of [[0, .27], [.23, -.14], [-.23, -.14]]) g.link([x + a, y + .2, z + b], [x + a, y + 1.12, z + b], .045, 0xc89a48, 0, 'gold'); for (const v of [.22, 1.12]) g.add(cyl(1, 1, 8), { x, y: y + v, z, sx: .36, sy: .07, sz: .36 }, 0xd8aa58, 0, 'gold'); }
     },
     buildTerra(S, w) {
@@ -2688,7 +2779,12 @@
       M.zips.forEach((q, i) => { const a = { x: q.a.x, y: M.fy[idx(M, q.a)] + 1.72, z: q.a.z }, b = { x: q.b.x, y: M.fy[idx(M, q.b)] + .98, z: q.b.z }, o = this.mesh(cyl(1, 1, 5), new THREE.MeshLambertMaterial({ color: 0xd8dce0, emissive: 0x50585c }), w); o.rotation.set(0, 0, 0); this.lay(o, a, b); o.rotateZ(Math.PI / 2); o.scale.set(.022, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), .022); const m = [this.flat('mark', 0xf0c040, .8, .9), this.flat('mark', 0xf0c040, .5, .8)]; m[0].position.set(a.x, a.y - 1.68, a.z); m[1].position.set(b.x, b.y - .94, b.z); w.add(...m); T.z.push({ o, m, i }); });
       /* 抵押祭壇的紅光、沙漏 */
       T.pw = M.pawn.map(c => { const o = this.pillar(0xff3020, .3, 4), r = this.flat('pact', COL.rd, .8, 1.5), y = M.fy[idx(M, c)]; o.position.set(c.x, y + 2, c.z); r.position.set(c.x, y + .05, c.z); w.add(o, r); const l = { x: c.x, y: y + .6, z: c.z, c: 0xff3020, s: 2.4, a: .6, w: 2.4 }; this.lamps.push(l); return { o, r, l }; });
-      if (M.glass) { const c = M.glass, y = M.fy[idx(M, c)], o = on(this.geo('sand', g => { for (const s of [-1, 1]) { g.add(cone(8), { y: s * .2, sx: .22, sy: .42, sz: .22, rx: s > 0 ? Math.PI : 0 }, 0xbfe8f0, .25, 'plain').add(cone(8), { y: s * .27, sx: .15, sy: .24, sz: .15, rx: s > 0 ? Math.PI : 0 }, 0xffc85a, .8, 'plain'); } }), this.wm); o.position.set(c.x, y + .67, c.z); const r = this.flat('clock', 0xffd070, .8, 2.2), f = this.flat('rune', 0xffd070, .9, .1); r.position.set(c.x, y + .05, c.z); f.position.set(c.x, y + .07, c.z); w.add(r, f); const l = { x: c.x, y: y + .7, z: c.z, c: 0xffc860, s: 2.8, a: .5 }; this.lamps.push(l); T.gl = { o, r, f, l }; }
+      const VT = M.theme === 'vault', core = VT && this.geo('core', g => { const R = .4, H = .58; for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, b = a + Math.PI / 3, p = [Math.cos(a) * R, s * H, Math.sin(a) * R]; g.link(p, [Math.cos(b) * R, s * H, Math.sin(b) * R], .034, 0xc8a86b, .75, 'plain').link(p, [Math.cos(a) * .05, 0, Math.sin(a) * .05], .024, 0xc8a86b, .6, 'plain'); } g.add(octa(), { y: s * .3, sx: .1, sy: .13, sz: .1 }, 0xeaf4f8, .9, 'plain'); } g.add(octa(), { sx: .075, sy: .075, sz: .075 }, 0xeaf4f8, 1.2, 'plain'); });
+      if (VT && !M.glass && !M.lv.some((v, k) => k === Math.round(CZ) * W + Math.round(CX) && (v > 1 || '#cT'.includes(M.g[k])))) { const o = on(core, this.wm); o.position.set(CX, LH + 2.3, CZ); o.castShadow = false; T.core = o; } // 沒有沙漏祭壇的圖，地標還是掛在正中央
+      if (M.glass) { const c = M.glass, y = M.fy[idx(M, c)], o = on(VT ? core : this.geo('sand', g => { for (const s of [-1, 1]) { g.add(cone(8), { y: s * .2, sx: .22, sy: .42, sz: .22, rx: s > 0 ? Math.PI : 0 }, 0xbfe8f0, .25, 'plain').add(cone(8), { y: s * .27, sx: .15, sy: .24, sz: .15, rx: s > 0 ? Math.PI : 0 }, 0xffc85a, .8, 'plain'); } }), this.wm); o.position.set(c.x, y + (VT ? 2.3 : .67), c.z); if (VT) o.castShadow = false; const r = this.flat(VT ? 'dial' : 'clock', 0xffd070, .8, 2.2), f = this.flat('rune', 0xffd070, .9, .1); r.position.set(c.x, y + .05, c.z); f.position.set(c.x, y + .07, c.z); w.add(r, f); const l = { x: c.x, y: y + .7, z: c.z, c: 0xffc860, s: 2.8, a: .5 }; this.lamps.push(l); T.gl = { o, r, f, l }; }
+      /* 傳送艙：入口有往上走的光柱，冷卻時熄滅；出口平常只有一圈微光，有人要出來時亮起 1.2 秒 */
+      T.tl = M.tps.map((q, i) => { const y = M.fy[idx(M, q.a)], r = this.flat('dial', 0x58d5e8, .8, 1.2), b = this.pillar(0x58d5e8, .4, 2), h = [0, 1, 2].map(() => this.hoop(0xaef0fa, .6, .8)); r.position.set(q.a.x, y + .075, q.a.z); b.position.set(q.a.x, y + 1.05, q.a.z); h.forEach(o => o.position.set(q.a.x, y + .1, q.a.z)); w.add(r, b, ...h); const l = { x: q.a.x, y: y + .5, z: q.a.z, c: 0x58d5e8, s: 2.2, a: .5 }; this.lamps.push(l); return { i, q, y, r, b, h, l, a: 1 }; });
+      T.ex = M.outs.map(q => { const y = M.fy[idx(M, q)], r = this.hoop(0xdfeaf0, .5, 1), b = this.pillar(0xdff6fb, .42, 2.4); r.position.set(q.x, y + .06, q.z); b.position.set(q.x, y + 1.2, q.z); b.visible = false; w.add(r, b); const l = { x: q.x, y: y + .4, z: q.z, c: 0xdff6fb, s: 2, a: .12 }; this.lamps.push(l); return { q, r, b, l, t: 0 }; });
       /* 列車 */
       if (M.train) {
         const x = (M.train.x0 + M.train.x1) / 2, w0 = M.train.x1 - M.train.x0 + .84, tg = this.geo('train' + w0, g => {
@@ -2711,6 +2807,9 @@
       for (const q of T.pl) { const up = !S.pk.includes(q.k); if (up !== q.up && (up || see(q.k))) { q.up = up; q.o.visible = up; this.lmAt(S, q.k); } }
       for (const q of T.gt) { const shut = (M.g[q.k] === 'G') !== !!S.gt ? 0 : 1; if (q.a < 0) q.a = shut; if (q.to === undefined || see(q.k) || Math.abs(q.to - q.a) > .01) q.to = shut; q.a += (q.to - q.a) * (1 - Math.exp(-dt * 7)); q.o.scale.y = Math.max(.08, 1 - q.a * .92); q.o.position.y = q.y + q.a * 1.36; }
       T.z.forEach(q => { const on = !!S.zp[q.i]; q.o.visible = on; q.m.forEach((m, j) => { m.visible = on; m.material.opacity = (j ? .4 : .7) + .2 * Math.sin(t * 3 + q.i); }); });
+      for (const q of T.tl) { const c = S.tp[q.i], rdy = !(c > 0); q.a += ((rdy ? 1 : 0) - q.a) * (1 - Math.exp(-dt * 8)); q.r.rotation.y = t * (rdy ? .8 : .1); q.r.material.opacity = .16 + .64 * q.a; q.b.material.opacity = q.a * (.30 + .06 * Math.sin(t * 3 + q.i)); q.b.visible = q.a > .02; q.h.forEach((o, j) => { const u = (t * .55 + j / 3) % 1; o.visible = q.a > .05; o.position.y = q.y + .1 + u * 1.5; o.material.opacity = q.a * .5 * Math.sin(u * Math.PI); o.scale.set(.86 - u * .2, 1, .86 - u * .2); }); q.l.a = .06 + .44 * q.a; }
+      for (const o of T.ex) { o.t = Math.max(0, o.t - dt); const u = o.t / 1.2; o.b.visible = u > 0; if (u > 0) { o.b.material.opacity = .85 * u; o.b.scale.set(.42 + .25 * (1 - u), 2.4, .42 + .25 * (1 - u)); } o.r.material.opacity = .34 + .66 * u; const s = 1 + .9 * Math.sin(u * Math.PI); o.r.scale.set(s, 1, s); o.l.a = .12 + .9 * u; o.l.s = 2 + 3 * u; }
+      if (T.core) T.core.rotation.y = t * .45;
       T.pw.forEach((q, i) => { const p = S.pw[i], g = p && p.g > 0, rdy = !p || p.cd <= 0; q.o.visible = !!g; if (g) { q.o.material.opacity = .5 + .3 * Math.sin(t * 12); q.o.scale.set(.5, 4, .5); } q.r.rotation.y = t * (g ? 3 : .5); q.r.material.opacity = g ? 1 : rdy ? .55 : .12; q.l.a = g ? 1 : rdy ? .55 : .12; q.l.s = g ? 5 : 2.4; });
       if (T.gl) { const G = S.gl, q = T.gl, k = G.t / CD.GLASST, rdy = G.cd <= 0; q.o.rotation.z += dt * (G.t > 0 ? 3 : 0); if (!G.t) q.o.rotation.z *= Math.exp(-dt * 6); q.o.rotation.y = t * .6; q.r.rotation.y = t * (rdy ? .4 : 0); q.r.material.opacity = rdy ? .6 : .14; q.f.visible = G.t > 0; q.f.scale.set(.2 + 2.2 * k, 1, .2 + 2.2 * k); q.f.rotation.y = -t * 2; q.f.material.color.setHex(G.by === me ? 0x9aff7a : 0xff6a4a); q.l.a = rdy ? .5 : .1; }
       if (T.tr) { const q = T.tr, a = play && CD.trainAt(S), wr = play && CD.trainWarn(S), u = wr ? .5 + .5 * Math.sin(t * 16) : a ? .8 : 0; q.o.visible = !!a; if (a) { const cz = (a[0] + a[1]) / 2; q.o.position.set(q.x, q.y, cz); if (dt && !this.noP) for (let i = 0; i < 2; i++) this.spark(q.x + rand(-1.4, 1.4), q.y + .1, cz + rand(-4, 4), 0xffd080, 1, 2, 4, .4, .4); this.shake = Math.max(this.shake, .22); } q.r.forEach(o => { o.material.opacity = u * .9; }); q.ls.forEach(l => { l.z = a ? a[1] : 0; l.a = a ? .9 : wr ? .5 * u : 0; }); }
@@ -2896,7 +2995,7 @@
     btn('bChop', 'axe', HT.chop, c && p.axe <= 0 ? 'glow' : '', '#a8dc6a'); put('bChopC', p.axe > 0 ? p.axe.toFixed(1) : '');
     const cd = (p.axe / AXE * 100).toFixed(0) + '%'; if (memo.get('axe') !== cd) { memo.set('axe', cd); $('bChop').style.setProperty('--cd', cd); }
     skillBtn(S, p, live);
-    btn('bGrab', 'carry', !g ? HT.grab.idle : g.act === 'drop' ? (isBush(S, p.cell) ? HT.grab.hide : HT.grab.drop) : g.act === 'lift' ? HT.grab.lift : HT.grab.push, g && (g.act !== 'push' || g.ok) ? 'glow' : '', '#ffc860');
+    btn('bGrab', 'carry', !g ? HT.grab.idle : g.act === 'drop' ? (isBush(S, p.cell) ? S.M.theme === 'vault' ? HT.grab.veil : HT.grab.hide : HT.grab.drop) : g.act === 'lift' ? HT.grab.lift : HT.grab.push, g && (g.act !== 'push' || g.ok) ? 'glow' : '', '#ffc860');
     cls($('bFire'), 'off', !live || !!p.carry || p.stun > 0); cls($('bFire'), 'sn', p.ammo > 0); put('bFireT', p.carry ? HT.fire.carry : In.shot && In.shot.far && !In.drag ? HT.fire.cancel : In.drag || In.shot && In.hold ? (p.ammo ? HT.fire.release : In.chg >= CD.CHG ? HT.fire.heavy : HT.fire.charge) : p.ammo ? HT.fire.bow(p.ammo) : In.far > LOCK ? HT.fire.drag : HT.fire.idle); cls($('bFire'), 'full', !!In.shot && In.chg >= CD.CHG);
     const fc = p.cd > 0 ? (p.cd / (p.ammo ? 1 : p.cd > .55 ? .8 : .55) * 100).toFixed(0) + '%' : '0%'; if (memo.get('fcd') !== fc) { memo.set('fcd', fc); $('bFire').style.setProperty('--cd', fc); }
     KINDS.forEach((k, i) => {
@@ -2976,6 +3075,7 @@
   function worldTags(S) {
     if (S.phase === 'play' || S.phase === 'ready') {
       const p = S.p[me], o = S.p[1 - me], small = document.body.classList.contains('touch'), r = S.rune, rc = S.M.rs && S.M.rs[r.at];
+      if (S.phase === 'play') S.M.tps.forEach((q, i) => { const c = S.tp[i], n = Math.hypot(q.a.x - p.pos.x, q.a.z - p.pos.z); if (n < 3.2) tag('tp' + i, q.a.x, gy(q.a.x, q.a.z) + 1.55, q.a.z, c > 0 ? GT.teleCd(c.toFixed(1)) : GT.tele, c > 0 ? '#8d99a4' : '#8fe8f6', ''); });
       if (rc && S.phase === 'play' && (r.on || r.t < 4)) { if (r.on) pointer('r', rc.x, rc.z, RIC[r.k], RCS[r.k], false); tag('rune', rc.x, gy(rc.x, rc.z) + 1.75, rc.z, r.on ? CD.RNAME[CD.RUNES[r.k]] : GT.rune(Math.ceil(r.t)), RCS[r.k]); }
       for (const k of GOODS2) {
         const m = S.know[me][k], re = S.items[k], h = S.M.items[k]; const er = CD.early(S), om = re.re <= CD.omen(S); if (!re.on && h && re.re > 0 && (er || om)) { if (!S.M.alts || Math.hypot(h.x - p.pos.x, h.z - p.pos.z) < 11) tag('f' + k, h.x, gy(h.x, h.z) + 1.7, h.z, (er ? GT.unseal : GT.reforge)(SHORT[k], Math.ceil(re.re)), TINT[k]); if (om || S.M.alts) pointer('i' + k, h.x, h.z, k === 'gun' ? 'bow' : 'shield', TINT[k], false); }
@@ -3070,7 +3170,7 @@
       case 'take': X.take(); if (fx) { const q = COL[e.k]; View.rune('rune', P.x, P.y, P.z, q, .3, 1.6, .7, 1); View.column(P.x, P.y, P.z, q, .4, .6); View.spark(P.x, P.y + .6, P.z, q, 30, 3); } B([ET.take(who(e.p), SHORT[e.k]), e.k === 'gun' ? ET.takeGun : ET.takeShield], mine ? A : R); break;
       case 'lift':
         if (!seen) break; X.lift(); if (fx) View.ring(P.x, P.y, P.z, COL.gd, 1.1); if (quiet) break;
-        if (mine) toast(ET.liftMe(SHORT[e.k]), 2.4); else B([ET.lift(ai(), SHORT[e.k]), openDebt(S.p[me], e.k) ? ET.liftOwe : ET.liftHide], Y, { pri: 1 }); break;
+        if (mine) toast(ET.liftMe(SHORT[e.k], S.M.theme === 'vault'), 2.4); else B([ET.lift(ai(), SHORT[e.k]), openDebt(S.p[me], e.k) ? ET.liftOwe : ET.liftHide], Y, { pri: 1 }); break;
       case 'drop': if (!seen) break; X.drop(); if (mine && !quiet) toast((e.bush ? ET.dropBush : ET.drop)(SHORT[e.k])); break;
       case 'chop': X.chop(); View.pl[e.p].swing = seen ? 1 : 0; if (fx) View.fell(c[0], c[1], P); break;
       case 'push': X.push(); if (fx && seen) View.spark(e.b[0], gy(e.b[0], e.b[1]) + .1, e.b[1], COL.gd, 12, 1.6); break;
@@ -3145,6 +3245,12 @@
       case 'snap': { const y = gy(e.c[0], e.c[1]); X.rubble(1); if (fx) { View.shard(e.c[0], y + 1, e.c[1], 0xa8743c, 26, 3.4, .8); View.spark(e.c[0], y + .3, e.c[1], 0xa8e4ff, 20, 3); View.bump(.3); } if (!quiet) toast(ET.snap, 1.7); break; }
       case 'hack': if (seen || mine) { X.chop(); View.pl[e.p].swing = 1; } if (fx && View.fogV[e.c[1] * W + e.c[0]]) View.shard(e.c[0], gy(e.c[0], e.c[1]) + .3, e.c[1], 0xb07e50, 8, 2.4, .5); if (mine && !quiet) toast(ET.hack, 1.2); break;
       case 'zip': if (seen || mine) X.zip(); break;
+      case 'tele': { // 兩邊都聽得到；出口的光圈在迷霧裡也看得見
+        const a = { x: e.a[0], z: e.a[1] }, b = { x: e.b[0], z: e.b[1] }, y = gy(b.x, b.z), C = 0x8fe8f6, d = Math.hypot(b.x - S.p[me].pos.x, b.z - S.p[me].pos.z); X.tele(!mine && d > 9); View.teleOut(e.n);
+        if (mine) { In.hist.length = 0; View.cut = true; buzz(24); } else In.ping = { x: b.x, z: b.z, t: performance.now() };
+        if (fx) { View.wave(b.x, b.z, 0x2e6a74, 12); for (const [r, L] of [[1.2, .5], [1.9, .85], [2.6, 1.2]]) View.ring(b.x, y, b.z, C, r, L, .75); View.column(b.x, y, b.z, C, .6, .7); if (seen || mine || quiet || View.fogV[a.z * W + a.x]) { View.ring(a.x, gy(a.x, a.z), a.z, C, 1.1, .35, .8); View.spark(a.x, gy(a.x, a.z) + .5, a.z, C, 18, 2.4); } }
+        if (!quiet) toast(mine ? e.c ? ET.teleCarry : ET.teleMe : ET.tele(ai()), 1.5); break;
+      }
       case 'cut': X.snare(); if (!quiet) toast(mine ? ET.cutMe : ET.cut, 1.4); break;
       case 'gate': X.build(); if (!quiet) toast(mine ? ET.gateMe : ET.gate, 1.3); break;
       case 'pawn': X.hit(); X.borrow(); { const q = S.M.pawn[e.n]; if (fx && q) { RU('pact', q, COL.rd, .3, 2.4, 1, 2); View.column(q.x, gy(q.x, q.z), q.z, COL.rd, .5, 1); View.pl[e.p].flash = .12; } } if (!mine) In.ping = { x: P.x, z: P.z, t: performance.now() }; if (!quiet) B(mine ? ET.pawnMe : ET.pawn(ai()), mine ? A : R, { pri: 1, d: 2 }); break;
@@ -3448,7 +3554,7 @@
     if (ds) {
       In.pathC = 0x9af0a0;
       if (ds.k !== 'space') { const m = S.know[me][ds.k]; g = !m || m.st === 'gone' ? echoCell(S, ds.k) : m.st === 'me' ? null : m.st === 'foe' ? o.cell : m; }
-      else if (!ds.armed) g = nearL(platOf(S, ds.to), 'top'); else { from = ds.o; g = p.cell; }
+      else if (!ds.armed) g = nearL(platOf(S, ds.to), 'top'); else { from = ds.o; g = p.cell; opt.nt = 1; }
     } else {
       const d = o.debts.find(d => d.st === 'open' && d.k !== 'space'), q = debtOf(o, 'space'), m = d && S.know[me][d.k];
       if (m && m.st === 'at') { g = m; In.pathC = COL.rd; } else if (d && !m) { g = echoCell(S, d.k); In.pathC = COL.rd; } else if (q && p.jams > 0) { g = nearL(platOf(S, q.to), 'foot'); In.pathC = COL.vi; }
@@ -3482,6 +3588,8 @@
       });
       // 碎片點；對槍期先標出這回合真貨會出現在哪
       M.zips.forEach((q, i) => { if (!S.zp[i]) return; x.lineWidth = .3; x.strokeStyle = '#ffd76a'; x.beginPath(); x.moveTo(q.a.x, q.a.z); x.lineTo(q.b.x, q.b.z); x.stroke(); });
+      M.tps.forEach((q, i) => { const c = S.tp[i], p = S.p[me]; x.fillStyle = c > 0 ? '#4a5a64' : '#58d5e8'; x.save(); x.translate(q.a.x, q.a.z); x.scale(Z, Z); x.beginPath(); x.moveTo(-.75, -.6); x.lineTo(.75, -.6); x.lineTo(0, .75); x.closePath(); x.fill(); x.restore(); if (!(c > 0) && p.alive && Math.hypot(p.pos.x - q.a.x, p.pos.z - q.a.z) < 4) { x.lineWidth = .22; x.strokeStyle = 'rgba(140,232,246,.8)'; x.setLineDash([.7, .6]); x.beginPath(); x.moveTo(q.a.x, q.a.z); x.lineTo(q.b.x, q.b.z); x.stroke(); x.setLineDash([]); } });
+      M.outs.forEach(q => ring(q, .5 * Z, '#dfeef4', .24 * Z));
       if (M.train && CD.trainWarn(S) && Math.sin(now / 90) > 0) { x.fillStyle = 'rgba(255,60,40,.55)'; x.fillRect(M.train.x0 - .5, -.5, M.train.x1 - M.train.x0 + 1, M.D); }
       M.shards.forEach((c, i) => { const f = S.frag[i]; if (f.on) { x.save(); x.translate(c.x, c.z); x.scale(Z, Z); x.beginPath(); x.moveTo(0, -.85); x.lineTo(.8, .6); x.lineTo(-.8, .6); x.closePath(); x.fillStyle = TINT[c.k]; x.fill(); x.lineWidth = .2; x.strokeStyle = '#02060a'; x.stroke(); x.restore(); } else dot(c, .3 * Z, '#7d8488'); });
       if (CD.early(S)) for (const k of GOODS2) { const h = M.items[k]; if (h) { x.globalAlpha = .6 + .4 * Math.sin(now / 160); x.save(); x.translate(h.x, h.z); x.scale(Z, Z); x.rotate(Math.PI / 4); x.lineWidth = .34; x.strokeStyle = TINT[k]; x.strokeRect(-.7, -.7, 1.4, 1.4); x.restore(); x.globalAlpha = 1; } }
@@ -3507,10 +3615,10 @@
   /* 俯視地形圖：小地圖、選單縮圖、編輯器存檔清單共用 */
   function paintMap(x, M, s, tree, crate) {
     const LV = [['#235a66', '#5d7034', '#b0a588'], ['#235a66', '#54433c', '#85788a']]; // 天輝側、夜魘側
-    const TH = { harbor: [['#7f8e92', '#5f7078', '#a9b4b8'], ['#7f8e92', '#56626e', '#a2a9b6']], site: [['#5c5240', '#8c7654', '#b9ab8c'], ['#5c5240', '#7c6b56', '#aea290']], market: [['#33343e', '#4a4a5a', '#8d8c9e'], ['#33343e', '#54465a', '#978a9c']], metro: [['#4a5254', '#7e8a88', '#b4bebc'], ['#4a5254', '#747e8a', '#aab4be']] }[M.theme];
+    const TH = { harbor: [['#7f8e92', '#5f7078', '#a9b4b8'], ['#7f8e92', '#56626e', '#a2a9b6']], site: [['#5c5240', '#8c7654', '#b9ab8c'], ['#5c5240', '#7c6b56', '#aea290']], market: [['#33343e', '#4a4a5a', '#8d8c9e'], ['#33343e', '#54465a', '#978a9c']], metro: [['#4a5254', '#7e8a88', '#b4bebc'], ['#4a5254', '#747e8a', '#aab4be']], vault: [['#12161c', '#252c36', '#b9c2cb'], ['#12161c', '#29303a', '#b9c2cb']] }[M.theme];
     for (let i = 0; i < M.N; i++) {
-      const a = (i % M.W) * s, b = ((i / M.W) | 0) * s, g = M.g[i]; const sd = i % M.W > (M.W - 1) / 2 ? 1 : 0; const lv = M.lv[i], wt = M.wet[i] || (g === 's' && !M.dry); x.fillStyle = wt ? (g === 'w' ? '#163f50' : '#2b6f80') : TH ? TH[sd][lv] : lv || !M.dry ? LV[sd][lv] : '#4c4a40'; x.fillRect(a, b, s, s); { const q = { s: '#c8c0a8', p: '#c89a5c', G: '#e0b040', O: '#9aa4a8', S: '#ffb040', P: '#ff4a38', X: '#ffd070', n: '#ff7a9a', t: '#6a5038' }[g]; if (q && g === 't') { x.fillStyle = q; x.fillRect(a, b, s, s); x.fillStyle = '#c8d0d4'; x.fillRect(a + s * .4, b, s * .2, s); } else if (q) { x.fillStyle = q; x.fillRect(a + s * .16, b + s * .16, s * .68, s * .68); } else if (g === '=') { x.fillStyle = '#b07e50'; x.fillRect(a, b, s, s); } else if ('<>^v'.includes(g)) { x.fillStyle = 'rgba(190,236,240,.6)'; if ('<>'.includes(g)) x.fillRect(a + s * .1, b + s * .42, s * .8, s * .16); else x.fillRect(a + s * .42, b + s * .1, s * .16, s * .8); } } const c = (f, n) => { x.fillStyle = f; x.fillRect(a + s * n, b + s * n, s * (1 - 2 * n), s * (1 - 2 * n)); };
-      if (g === '#') c(sd ? '#c0b2c4' : '#ddd2b6', .02); else if (g === 'c') c('#b5aa92', .2); else if (g === 'b') c(sd ? '#8a6252' : '#8cae48', .1); else if (g === 'R') c('#cfae6a', .02); else if (g === 'H') c('#ffe9b0', .3);
+      const a = (i % M.W) * s, b = ((i / M.W) | 0) * s, g = M.g[i]; const sd = i % M.W > (M.W - 1) / 2 ? 1 : 0; const lv = M.lv[i], wt = M.wet[i] || (g === 's' && !M.dry); x.fillStyle = wt ? (g === 'w' ? '#163f50' : '#2b6f80') : TH ? TH[sd][lv] : lv || !M.dry ? LV[sd][lv] : '#4c4a40'; x.fillRect(a, b, s, s); { const q = { s: '#c8c0a8', p: '#c89a5c', G: '#e0b040', O: '#9aa4a8', S: '#ffb040', P: '#ff4a38', X: '#ffd070', n: '#ff7a9a', t: '#6a5038', M: '#58d5e8', m: '#8d99a4' }[g]; if (q && g === 't') { x.fillStyle = q; x.fillRect(a, b, s, s); x.fillStyle = '#c8d0d4'; x.fillRect(a + s * .4, b, s * .2, s); } else if (q) { x.fillStyle = q; x.fillRect(a + s * .16, b + s * .16, s * .68, s * .68); } else if (g === '=') { x.fillStyle = '#b07e50'; x.fillRect(a, b, s, s); } else if ('<>^v'.includes(g)) { x.fillStyle = 'rgba(190,236,240,.6)'; if ('<>'.includes(g)) x.fillRect(a + s * .1, b + s * .42, s * .8, s * .16); else x.fillRect(a + s * .42, b + s * .1, s * .16, s * .8); } } const c = (f, n) => { x.fillStyle = f; x.fillRect(a + s * n, b + s * n, s * (1 - 2 * n), s * (1 - 2 * n)); };
+      if (M.theme === 'vault' && '#cbR'.includes(g)) c({ '#': '#e6ebf0', c: '#a9b3bd', b: '#2f7f8c', R: '#7f8a95' }[g], { '#': .02, c: .2, b: .1, R: .02 }[g]); else if (g === '#') c(sd ? '#c0b2c4' : '#ddd2b6', .02); else if (g === 'c') c('#b5aa92', .2); else if (g === 'b') c(sd ? '#8a6252' : '#8cae48', .1); else if (g === 'R') c('#cfae6a', .02); else if (g === 'H') c('#ffe9b0', .3);
       if (tree(i)) c(sd ? '#2c1f26' : '#2c4a1e', .12); if (crate(i)) c('#c48a42', .16);
     }
   }

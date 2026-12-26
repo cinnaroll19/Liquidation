@@ -76,6 +76,9 @@
     power(on) { if (on) { S.tone('sawtooth', 220, 32, .7, .25, 0, .01, 700); S.noise('highpass', 3000, 6000, 1, .08, .3); } else { S.tone('sine', 60, 120, .5, .3, 0, .1); S.tone('square', 990, 990, .05, .06, .3); } },
     zip() { S.noise('bandpass', 900, 3200, 5, .55, .3, 0, .05); S.tone('sawtooth', 180, 420, .5, .06, 0, .05, 1500); },
 
+    /* 傳送艙：短促上行的玻璃音加一聲氣密門。far：離得遠時低一階、輕一點，還是聽得出來 */
+    tele(far) { const k = far ? .55 : 1; S.tone('sine', 420, 1680, .16, .26 * k); S.tone('triangle', 840, 2520, .12, .14 * k, .05); [1318.5, 1975.5, 2637].forEach((f, i) => S.tone('sine', f, f, .34, .13 * k, .15 + i * .045)); S.noise('bandpass', 700, 4200, 4, .22, .3 * k, 0, .06); S.tone('sine', 130, 52, .24, .4 * k, .13); },
+
     /* ── 因果債 ── */
     borrow() {
       S.tone('sawtooth', 55, 41, 1.15, .5, 0, .05, 320); S.tone('sawtooth', 55.9, 41.7, 1.15, .45, 0, .05, 320);

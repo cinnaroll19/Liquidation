@@ -288,8 +288,8 @@
         if (b && bn < 90) this.goal = b; else { this.mode = 'hold'; if (this.vis) this.fight(S, me, op); }
         return;
       }
-      if (CD.findPath3D(S, d.o, me.cell)) { this.mode = 'hold'; return; }
-      const p = CD.findPath3D(S, d.o, me.cell, { chop: 8 }), t = p && p.find(c => S.tree[c.z * M.W + c.x]);
+      if (CD.findPath3D(S, d.o, me.cell, { nt: 1 })) { this.mode = 'hold'; return; }
+      const p = CD.findPath3D(S, d.o, me.cell, { chop: 8, nt: 1 }), t = p && p.find(c => S.tree[c.z * M.W + c.x]);
       if (t) this.goal = t; else { this.mode = 'hold'; if (this.vis) this.fight(S, me, op); }
     }
 
@@ -363,16 +363,18 @@
       const M = S.M, dx = c.x - me.pos.x, dz = c.z - me.pos.z, n = Math.ceil(Math.hypot(dx, dz) / .25), y = me.pos.y;
       for (let i = 1; i <= n; i++) {
         const x = me.pos.x + dx * i / n, z = me.pos.z + dz * i / n;
-        for (const a of [-.34, .34]) for (const b of [-.34, .34]) { const u = Math.round(x + a), v = Math.round(z + b); if (!CD.walkable(S, u, v) || M.rd[v * M.W + u] >= 0 || Math.abs(M.fy[v * M.W + u] - y) > .2) return false; }
+        for (const a of [-.34, .34]) for (const b of [-.34, .34]) { const u = Math.round(x + a), v = Math.round(z + b); if (!CD.walkable(S, u, v) || M.rd[v * M.W + u] >= 0 || CD.teleAt(S, v * M.W + u) >= 0 || Math.abs(M.fy[v * M.W + u] - y) > .2) return false; }
       }
       return true;
     }
+    /* 目標剛好是傳送艙入口：踩上去會被送走，改停在旁邊 */
+    aside(S, g) { const M = S.M; if (!g || CD.teleAt(S, g.z * M.W + g.x) < 0) return g; const d = CD.Maps.DIR4.find(([a, b]) => CD.walkable(S, g.x + a, g.z + b) && M.lv[(g.z + b) * M.W + g.x + a] === g.y); return d ? { x: g.x + d[0], y: g.y, z: g.z + d[1] } : g; }
     steer(S, me, op, dt) {
-      const M = S.M, g = this.goal, go = (x, z, k = 1) => { const a = x - me.pos.x, b = z - me.pos.z, l = Math.hypot(a, b); if (l > .06) { me.in.x = a / l * k; me.in.z = b / l * k; } };
+      const M = S.M, g = this.aside(S, this.goal), go = (x, z, k = 1) => { const a = x - me.pos.x, b = z - me.pos.z, l = Math.hypot(a, b); if (l > .06) { me.in.x = a / l * k; me.in.z = b / l * k; } };
       if (!g || me.climb) { this.stuckT = 0; return; }
       if (CD.same(g, me.cell)) { if (Math.hypot(g.x - me.pos.x, g.z - me.pos.z) > .25) go(g.x, g.z, .5); return; }
       const foe = this.vis && !CD.same(op.cell, g) && !CD.same(op.cell, me.cell) ? op.cell : null, id = c => c ? c.z * M.W + c.x : -1;
-      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.lad.map(l => l.down && l.jam <= 0 ? 1 : 0).join(''), S.scafs.map(q => q ? id(q.foot) : '').join('/')].join();
+      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.lad.map(l => l.down && l.jam <= 0 ? 1 : 0).join(''), S.scafs.map(q => q ? id(q.foot) : '').join('/'), S.tp.map(t => t > 0 ? 0 : 1).join('')].join();
       if (key !== this.pathKey) { // 狀況沒變就沿用上一條路
         const o = this.opt(me); this.pathKey = key;
         this.path = CD.findPath3D(S, me.cell, g, { ...o, avoid: foe }) || CD.findPath3D(S, me.cell, g, o);
@@ -384,8 +386,9 @@
         if (me.axe <= 0 && l < 1.6) this.act('chop'); return;
       }
       const w = CD.stepKind(S, me.cell, n);
+      if (w === 3) { go(me.cell.x, me.cell.z); return; } // 站在傳送艙入口的邊緣：往中間踩
       if (w === 2) { if (n.y > me.cell.y || M.zips.some((q, z) => S.zp[z] && CD.same(q.a, me.cell) && CD.same(q.b, n))) { go(me.cell.x, me.cell.z, .7); this.act('use'); return; } }
-      else if (w === 1) for (let i = Math.min(path.length - 1, 5); i > 1; i--) if (this.straight(S, me, path[i])) { n = path[i]; break; }
+      else if (w === 1) for (let i = Math.min(path.length - 1, 5, (path.findIndex((c, j) => j && CD.teleAt(S, id(c)) >= 0) + 1 || 9e9) - 1); i > 1; i--) if (this.straight(S, me, path[i])) { n = path[i]; break; }
       go(n.x, n.z);
       // 卡住半秒就往旁邊擠一下
       const a = this.at; if (!a || Math.hypot(a.x - me.pos.x, a.z - me.pos.z) > .3) { this.at = { x: me.pos.x, z: me.pos.z }; this.stuckT = 0; } else if ((this.stuckT += dt) > .5) { this.sideT = .25; this.side = Math.random() < .5 ? 1 : -1; this.stuckT = 0; this.pathKey = ''; }

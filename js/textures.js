@@ -151,6 +151,14 @@
       for (let i = 0; i < 12; i++) { x.save(); x.rotate(i / 12 * TAU); x.translate(0, -72); glyph(x, 7, 2.2); x.restore(); }
       x.lineWidth = 6; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -48); x.stroke(); x.lineWidth = 4; x.beginPath(); x.moveTo(0, 0); x.lineTo(70, 26); x.stroke(); return c;
     },
+    /* 清算所用的瞄準環：同心細線＋四個刻度，沒有符文 */
+    dial() {
+      const c = canvas(256), x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.lineCap = 'butt';
+      const arc = (r, w, a, b, o) => { x.globalAlpha = o; x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, a, b); x.stroke(); };
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; arc(112, 7, a - .52, a + .52, 1); arc(98, 2, i * Math.PI / 2 - .4, i * Math.PI / 2 + .4, .55); }
+      for (let i = 0; i < 4; i++) { x.save(); x.rotate(i * Math.PI / 2); x.globalAlpha = .95; x.lineWidth = 5; x.beginPath(); x.moveTo(104, 0); x.lineTo(122, 0); x.stroke(); x.restore(); }
+      x.globalAlpha = 1; return c;
+    },
     /* 擴散用的符文環 */
     rune() {
       const c = canvas(256), x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 9; x.lineCap = 'round';
@@ -204,6 +212,7 @@
 
   /* ── 介面圖示 ── */
   const I = {
+    padIn: 'M12 21c5 0 9-1.800 9-4s-4-4-9-4-9 1.800-9 4 4 4 9 4zM12 2v11M8.500 9.500L12 13l3.500-3.500', padOut: 'M12 21c5 0 9-1.800 9-4s-4-4-9-4-9 1.800-9 4 4 4 9 4zM12 17V3M8.500 6.500L12 3l3.500 3.500',
     zip: 'M2 4l20 9M9 7.200v4M6.500 11.200h5v4h-5zM7.500 15.200l-1.500 5M10.500 15.200l1.500 5', cut: 'M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM8.500 7.500L21 17M8.500 16.500L21 7', gate: 'M3 21V4h18v17M6 8h12M6 11.500h12M6 15h12M12 18.500v3M9.500 19.500L12 17l2.500 2.500', pawn: 'M4 21h16M6 21l1.500-8h9L18 21M12 2c3 4 1 5 0 8-1-3-3-4 0-8zM7 10h10', glass: 'M6 3h12M6 21h12M7.500 3c0 5 4.500 6 4.500 9s-4.500 4-4.500 9M16.500 3c0 5-4.500 6-4.500 9s4.500 4 4.500 9', stone: 'M3 9c2-3 7-3 8 0s-7 4-8 0zM12 16c2-4 9-3 9 0s-8 4-9 0zM15 6c1-2 5-2 5.500 0s-5 2-5.500 0z', bridge: 'M2 9h20M2 14h20M5 9v5M9 9v5M13 9v5M17 9v5M4 14v6M20 14v6', flow: 'M3 8h13l-3.500-3.500M3 12h9M8 16h13l-3.500-3.500M3 16h2', deep: 'M2 5c3-2 5 2 8 0s5 2 8 0 3-1 4-.500M12 9v11M8 16l4 4 4-4', ply: 'M4 4h16v16H4zM4 8.500h16M4 15.500h16M8 4v16M16 4v16', sw: 'M6 13h12v8H6zM12 13l5-9M17 4.500a1.500 1.500 0 100-.100', sign: 'M5 2v20M5 4h15v9H5M9 7h7M9 10h5', rail: 'M7 2v20M17 2v20M4 5h16M4 10h16M4 15h16M4 20h16',
     stay: 'M12 8v5l3 2M12 4a9 9 0 108.500 6M15 2h6v5', mute: 'M4 5h16v11H11l-4 4v-4H4zM8 8.500l8 4.500M16 8.500L8 13', wall: 'M3 5h18v14H3zM3 9.700h18M3 14.400h18M9 5v4.700M15 9.700v4.700M9 14.400V19', scaf: 'M5 22V8M13 22V8M5 12h8M5 16h8M5 20h8M13 8h8M17 5V1M17 1l-2.500 2.500M17 1l2.500 2.500',
     surf: 'M2 8c3-4 6-4 9 0s6 4 11 0M2 14c3-4 6-4 9 0s6 4 11 0M2 20c3-4 6-4 9 0s6 4 11 0', breach: 'M5 21L15 7M13 4c3-1 6 0 8 3l-6 4.500-4-5zM11 6.500L8 5', suture: 'M3 12h18M6 8l3 8M10.500 8l3 8M15 8l3 8', numb: 'M14 3l7 7M17.500 6.500L20 4M12 5l7 7-8 8H7v-4zM7 17l-4 4M11.500 10.500l2 2M9 13l2 2',
