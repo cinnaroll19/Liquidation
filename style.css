@@ -36,8 +36,8 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 .hb { position: absolute; left: 0; top: 0; text-align: center; will-change: transform; white-space: nowrap; }
 .hb b { display: block; font: 700 12px/1.25 var(--sans); color: var(--c); text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000; font-variant-numeric: tabular-nums; margin-bottom: 1px; }
 .hb div { display: inline-flex; gap: 1px; padding: 2px; background: #07090b; border: 1px solid #5a4824; border-radius: 1px; box-shadow: 0 1px 5px rgba(0, 0, 0, .7); }
-.hb i, .hb s { width: 11px; height: 8px; background: #26201c; } .hb i.on { background: linear-gradient(var(--c), var(--ck)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
-.hb s { width: 11px; display: none; } .hb s.on { display: block; background: linear-gradient(#fff0b4, #c8952c); } .hb.loan s.on { background: linear-gradient(#ff8a6a, #8a1c10); }
+.hb i, .hb s { width: 8px; height: 8px; background: #26201c; } .hb i.on { background: linear-gradient(var(--c), var(--ck)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45); }
+.hb s { width: 8px; display: none; } .hb s.on { display: block; background: linear-gradient(#fff0b4, #c8952c); } .hb.loan s.on { background: linear-gradient(#ff8a6a, #8a1c10); }
 
 /* ════════ HUD ════════ */
 #hud { position: fixed; inset: 0; height: 100dvh; pointer-events: none; }
@@ -58,7 +58,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 .nm span { font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; min-width: 0; font-variant-numeric: tabular-nums; }
 .bars, .pp { display: flex; gap: 2px; } .bars { gap: 7px; margin-top: 5px; }
 .pp { padding: 2px; background: #07090b; border: 1px solid #7a6130; border-radius: 2px; box-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
-.pp i { width: 23px; height: 12px; background: #241e1a; }
+.pp i { width: 17px; height: 12px; background: #241e1a; }
 .pp i.on { background: linear-gradient(var(--c), var(--ck)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 3px rgba(0, 0, 0, .35); }
 .pp.sh { opacity: 0; } .pp.sh:has(i.on) { opacity: 1; }
 .pp.sh i { width: 20px; } .pp.sh i.on { background: linear-gradient(#fff0b4, #c8952c); }
@@ -202,10 +202,11 @@ kbd { font: 700 12px/1 var(--sans); color: var(--gdl); background: #0d1013; bord
 .touch #bFire::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: repeating-conic-gradient(from -.7deg, var(--r) 0 1.4deg, transparent 0 15deg); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); opacity: .55; transition: transform .22s var(--snap), opacity .16s; pointer-events: none; }
 .touch #bFire svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; } #bFireK .pt { fill: currentColor; stroke: none; }
 .touch #pad #bFire.sn { --r: #7CC8FF; }
+.touch #pad #bFire.full { --r: #FFB648; box-shadow: 0 0 24px rgba(255, 182, 72, .7); }
 .touch #pad #bFire.off { opacity: .42; }
 #bFireK { will-change: transform; }
 .touch #pad #bFire.aim { border-color: var(--r); box-shadow: 0 0 20px color-mix(in srgb, var(--r) 38%, transparent), 0 6px 18px rgba(0, 0, 0, .45); } .touch #bFire.aim::before { transform: scale(1.26); opacity: 1; }
-.touch .tag { font-size: 11px; padding: 1px 6px; } .touch .hb b { font-size: 11px; } .touch .hb i { width: 9px; height: 7px; } .touch .hb s { width: 9px; height: 7px; }
+.touch .tag { font-size: 11px; padding: 1px 6px; } .touch .hb b { font-size: 11px; } .touch .hb i { width: 7px; height: 7px; } .touch .hb s { width: 7px; height: 7px; }
 .touch #toast { bottom: calc(246px + var(--sb)); font-size: 13px; }
 .touch #prompt { bottom: calc(246px + var(--sb)); font-size: 14px; padding: 6px 12px; }
 
@@ -217,7 +218,7 @@ kbd { font: 700 12px/1 var(--sans); color: var(--gdl); background: #0d1013; bord
 .touch #banner > div { padding: 3px 24px 4px; } .touch #bT { font-size: 17px; } .touch #bS { font-size: 12.5px; }
 .touch #top { padding-top: calc(6px + var(--st)); gap: 8px; }
 .touch .nm b { font-size: 16px; } .touch .nm span { font-size: 11.5px; } .touch .nm { gap: 6px; } .touch .bars { margin-top: 3px; gap: 4px; }
-.touch .pp { padding: 1px; } .touch .pp i { width: 14px; height: 9px; } .touch .pp.sh i { width: 11px; }
+.touch .pp { padding: 1px; } .touch .pp i { width: 10px; height: 9px; } .touch .pp.sh i { width: 11px; }
 .touch #score { gap: 8px; } .touch .pips { gap: 4px; } .touch .pips i { width: 7px; height: 7px; } .touch #rnd { min-width: 58px; font-size: 17px; } .touch #rnd small { font-size: 11px; }
 
 @media (orientation: portrait) {

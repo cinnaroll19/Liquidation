@@ -12,9 +12,9 @@
 
   /* 難度：see 看到人後多久敢開槍、err 準度誤差、gap 每槍多等幾秒、owe 多久發現你欠債、turn 轉身速度、skill 用技能的積極度 */
   const LV = [
-    { see: .8, err: .4, gap: .65, owe: 1.4, turn: 4, skill: .3, fool: .9 },
-    { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1, fool: .65 },
-    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4 }
+    { see: .8, err: .4, gap: .65, owe: 1.4, turn: 4, skill: .3, fool: .9, chg: .1, jk: 0 },
+    { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1, fool: .65, chg: .4, jk: .45 },
+    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8 }
   ];
 
   class Bot {
@@ -25,7 +25,7 @@
       this.pathKey = ''; this.map = null; this.risk = null; this.stuckT = 0; this.sideT = 0; this.at = null; this.fv = { x: 0, z: 0 }; this.thinkT = rand(.1, .4); this.actT = 0; this.mode = ''; this.goal = null;
       this.hist = []; this.fool = null; this.fk = false; this.vis = false; this.seeT = 0; this.last = null; this.scan = {};
       this.owe = { space: 0, gun: 0, shield: 0 }; this.roll = {}; this.said = {};
-      this.shotT = rand(.1, .4); this.holdT = 0; this.tacT = 0; this.spot = null; this.ambushT = 0;
+      this.chT = 0; this.jk = false; this.shotT = rand(.1, .4); this.holdT = 0; this.tacT = 0; this.spot = null; this.ambushT = 0;
       this.borrowT = CD.OPEN + rand(.2, .9); // 真貨出現後，留一點反應時間 this.spaceT = rand(4, 9);
       this.perch = Math.random() < .45 ? rand(5, 11) : 0;     // 開局想先佔高地，最多待到第幾秒
       // 開局打算：搶真槍 / 搶護盾 / 先偷藏真槍再借 / 直接借
@@ -36,7 +36,7 @@
 
     update(dt) {
       const S = this.sim.S, me = S.p[this.i], op = this.mark(S, S.p[1 - this.i]);
-      me.in.x = me.in.z = 0; me.in.f = false;
+      me.in.x = me.in.z = 0; me.in.f = me.in.h = false;
       if (!me.alive || !op.alive) return;
       for (const k of ['thinkT', 'actT', 'shotT', 'holdT', 'tacT', 'borrowT', 'spaceT', 'ambushT']) this[k] -= dt;
       this.perceive(S, me, op, dt);
@@ -177,7 +177,7 @@
             this.holdT = rand(1.6, 3.4); this.shotT = rand(.7, 1); return;
           }
         }
-        if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && me.hp <= 3 && !me.sh) {
+        if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && me.hp <= 4 && !me.sh) {
           const n = this.cost(S, me, s); this.borrowT = Math.max(this.borrowT, rand(1.2, 2.4));
           if (n < 3 && Math.random() < .5 && this.sim.borrow(this.i, 'shield')) { this.holdT = rand(.5, 1.6); return; }
         }
@@ -232,7 +232,7 @@
       }
       if (!bold && this.ambushT > 0 && CD.isBush(S, me.cell)) { this.mode = 'ambush'; return; }
       if (this.last && S.time - this.last.t < 5 && !CD.same(this.last, me.cell)) {
-        if (!bold && me.hp <= 2 && this.ambushT < -6) { // 血少：躲進樹林等對方送上門
+        if (!bold && me.hp <= 3 && this.ambushT < -6) { // 血少：躲進樹林等對方送上門
           const b = this.bushes(S).filter(c => this.cost(S, me, c) < 1.6)[0];
           if (b) { this.mode = 'ambush'; this.goal = b; if (CD.cheb(b, me.cell) <= 1) this.ambushT = rand(1.5, 3.5); return; }
         }
@@ -374,7 +374,7 @@
     }
     /* 煙幕：受傷時丟在腳下補血；扛著貨或趕著還債時，丟在兩人中間擋視線 */
     smoke(S, me, op, d) {
-      if (me.hp < CD.MAXHP && !me.climb) return [me.hp <= 2 ? .35 : .08, { x: me.pos.x + me.vx * .35, z: me.pos.z + me.vz * .35 }]; // 丟在腳下補血
+      if (me.hp < CD.MAXHP && !me.climb) return [me.hp <= 3 ? .35 : .08, { x: me.pos.x + me.vx * .35, z: me.pos.z + me.vz * .35 }]; // 丟在腳下補血
       if (!this.vis || d < 3) return; const need = me.carry || (this.mode === 'repay' && d < 9) || op.ammo > 0 && !me.ammo; if (!need) return;
       const k = Math.min(3, d * .5) / d; return [.12, { x: me.pos.x + (op.pos.x - me.pos.x) * k, z: me.pos.z + (op.pos.z - me.pos.z) * k }];
     }
@@ -392,12 +392,12 @@
       if (Math.hypot(me.vx, me.vz) < 3) return; const far = this.goal && Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) > 5; return far && (this.mode === 'repay' || this.mode === 'short' || me.carry) ? [.3] : this.vis && d < 11 ? [.1] : null;
     }
     /* 時光倒流：2 秒內剛失血才補得回來 */
-    rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 2 ? .35 : .08]; }
+    rewind(S, me) { const h = me.hist.filter(e => e.t <= S.time - 2).pop(); if (!me.carry && !(me.root > 0) && h && h.hp > me.hp) return [me.hp <= 3 ? .35 : .08]; }
     /* 律師：債快到期或被做空就暫緩；自己欠債、或對手看起來要借時叫他閉嘴 */
-    stay(S, me) { if (!me.debts.length) return me.hp < CD.MAXHP ? [me.hp <= 3 ? .5 : .2] : null; const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
+    stay(S, me) { if (!me.debts.length) return me.hp < CD.MAXHP ? [me.hp <= 4 ? .5 : .2] : null; const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
     mute(S, me, op, d) { if (!this.vis || this.fk || op.mute > 0 || d > CD.HUSHR) return; return me.debts.some(q => q.k !== 'space') ? [.35] : CD.GOODS2.some(k => S.items[k].on && Math.hypot(S.items[k].x - op.pos.x, S.items[k].z - op.pos.z) < 5) ? [.12] : [.04]; }
     /* 建築工人：受傷、還在冷卻或趕著還債時立牆擋一下；要上高一階又繞遠路時搭鷹架 */
-    wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 2 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 2 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
+    wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 3 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 3 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
     scaf(S, me, op, d, M) {
       const q = CD.scafSpot(S, this.i); if (!q || me.root > 0) return; const g = this.goal, up = op.pos.y > me.pos.y + .5 && this.vis;
       if (g && M.lv[g.z * M.W + g.x] > me.cell.y) { const o = this.opt(me); return CD.pathCost(S, q.top, g, o) + 6 < CD.pathCost(S, me.cell, g, o) ? [.6] : null; } return this.mode === 'fight' && (up || d > 4) && !me.debts.length ? [.08] : null;
@@ -406,7 +406,7 @@
     decoy(S, me, op, d) { return this.vis && d < 12 ? [me.hp < CD.MAXHP ? .3 : .02] : this.last && S.time - this.last.t < 2 && me.hp < CD.MAXHP ? [.06] : null; }
     swap(S, me, op, d) {
       if (me.carry || me.root > 0) return; const q = CD.swapTarget(S, this.i); if (!q) return; const far = Math.hypot(q.x - op.pos.x, q.z - op.pos.z), at = { x: q.x, z: q.z };
-      if (q.fake) return this.vis && Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 2.5 && me.hp < CD.MAXHP && far > d && this.los(S, me, op) ? [.25, at] : null; return this.vis && me.hp <= 2 && far > d + 1 ? [.15, at] : null;
+      if (q.fake) return this.vis && Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 2.5 && me.hp < CD.MAXHP && far > d && this.los(S, me, op) ? [.25, at] : null; return this.vis && me.hp <= 3 && far > d + 1 ? [.15, at] : null;
     }
     /* 看到對手舉鍋：聰明的先停火，等他放下。每次舉鍋只判斷一次 */
     wise(op) { if (op.par > (this.parT || 0)) this.hold = Math.random() > this.lv.fool; this.parT = op.par; return this.hold; }
@@ -419,7 +419,7 @@
       const front = q => Math.cos(Math.atan2(q.z - me.pos.z, q.x - me.pos.x) - me.ang) > .5; if (this.vis && d < 1.8 && front(op.pos)) return [.8]; const w = S.walls[1 - this.i]; if (w && w.c.some(k => { const q = { x: k % S.M.W, z: (k / S.M.W) | 0 }; return Math.hypot(q.x - me.pos.x, q.z - me.pos.z) < 1.7 && front(q); })) return [.3];
     }
     /* 醫師：沒人看著時縫合；要開槍前先上麻醉 */
-    suture(S, me, op, d) { if (me.hp >= CD.MAXHP || me.carry || me.debts.some(q => q.t < 4)) return; const seen = this.vis && (this.los(S, me, op) || d < 4); return seen ? null : [me.hp <= 2 ? .5 : .25]; }
+    suture(S, me, op, d) { if (me.hp >= CD.MAXHP || me.carry || me.debts.some(q => q.t < 4)) return; const seen = this.vis && (this.los(S, me, op) || d < 4); return seen ? null : [me.hp <= 3 ? .5 : .25]; }
     numb(S, me, op, d) { return this.vis && d < 11 && this.los(S, me, op) && me.cd < .3 ? [.3] : null; }
     /* 會計師：跟丟了就盤點；雙方有人欠債時凍結 */
     audit(S, me, op) { return !this.vis && (me.debts.length || op.debts.length || !this.last || S.time - this.last.t > 1.5) ? [.25] : me.hp < CD.MAXHP && !this.vis ? [.2] : null; }
@@ -452,15 +452,19 @@
       const d = Math.atan2(Math.sin(g - me.ang), Math.cos(g - me.ang)); me.ang += CD.clamp(d, -this.lv.turn * dt, this.lv.turn * dt);
     }
     aim(S, me, op, dt) {
+      if (this.chT > 0) this.chT = me.carry || me.ammo > 0 || !this.vis ? 0 : this.chT - dt; // 蓄力中：太久沒成功（一直被打斷）就放棄
+      const full = me.chg >= CD.CHG; if (this.chT > 0) { me.in.h = true; me.in.x *= CD.CHGV; me.in.z *= CD.CHGV; }
+      const jk = this.vis && op.chg > CD.CHG * .6; if (jk && !this.jk && !me.climb && Math.random() < this.lv.jk) { this.sideT = .3; this.side = Math.random() < .5 ? 1 : -1; } this.jk = jk; // 看到對手快蓄滿：往旁邊閃
       if (!this.vis || !this.hist.length) { this.seeT = Math.max(0, this.seeT - dt * .5); me.pit = 0; this.look(S, me, op, dt); return; }
       const h = this.hist[0], ok = this.los(S, me, op), sn = me.ammo > 0, d = Math.hypot(h.x - me.pos.x, h.z - me.pos.z);
       this.seeT = ok ? this.seeT + dt : Math.max(0, this.seeT - dt * .5); // 慢慢忘掉，不是歸零：互相探頭時才不會永遠不開槍
-      const L = .17 + (sn ? 0 : d / CD.BSPD), x = h.x + this.fv.x * L * .8, z = h.z + this.fv.z * L * .8;      // 預判：反應延遲＋子彈飛行時間
+      const L = .17 + (sn ? 0 : d / (full ? CD.HSPD : CD.BSPD)), x = h.x + this.fv.x * L * .8, z = h.z + this.fv.z * L * .8;      // 預判：反應延遲＋子彈飛行時間
       me.ang = Math.atan2(z - me.pos.z, x - me.pos.x); me.pit = Math.atan2(h.y - me.pos.y, d + .01);
       if (ok && !me.carry && this.seeT > this.lv.see && me.cd <= 0 && this.shotT <= 0 && d < CD.reach(me, sn) && !(op.par > 0 && this.wise(op))) {
-        const g = Math.random() + Math.random() + Math.random() - 1.5;
-        this.sim.cmd(this.i, { a: 'fire', g: me.ang + g * this.lv.err, p: me.pit });
-        this.shotT = Math.max(CD.GCD[sn ? 1 : 0], (sn ? 1.15 : .6) + CD.rand(.15, .75) + this.lv.gap);
+        if (!sn && !full) { if (this.chT > 0) return; if (Math.random() < this.lv.chg * (d > 4 ? 1.3 : .6)) { this.chT = 1.3; me.in.h = true; return; } }
+        const g = Math.random() + Math.random() + Math.random() - 1.5, hv = full && !sn;
+        this.sim.cmd(this.i, { a: 'fire', g: me.ang + g * this.lv.err, p: me.pit, h: hv }); this.chT = 0;
+        this.shotT = Math.max(hv ? CD.HCD : CD.GCD[sn ? 1 : 0], (sn ? 1.15 : .6) + CD.rand(.15, .75) + this.lv.gap);
       }
     }
   }

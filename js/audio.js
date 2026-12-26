@@ -58,6 +58,8 @@
 
     /* ── 武器與傷害 ── */
     pistol() { S.tone('square', 980, 140, .12, .22); S.tone('sawtooth', 420, 60, .09, .18); S.noise('bandpass', 3200, 700, 1.2, .1, .35); },
+    heavy() { S.tone('square', 640, 70, .2, .24); S.tone('sine', 200, 40, .32, .6); S.noise('bandpass', 2400, 420, 1, .18, .45); },
+    charged() { S.tone('triangle', 880, 1320, .09, .14); },
     sniper() {
       S.tone('sine', 170, 28, .75, .95); S.tone('sawtooth', 1900, 70, .34, .24); S.tone('sawtooth', 1910, 74, .36, .2, .012);
       S.noise('lowpass', 7000, 160, .7, .55, .6); S.noise('bandpass', 900, 240, 3, .9, .16, .14, .05);
