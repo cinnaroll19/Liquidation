@@ -2001,7 +2001,6 @@
     },
     resize() {
       const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight, pr = Math.min(devicePixelRatio || 1, [2, 1.6, 1.3, 1.1, 1][this.q]), k = this.q ? 2 : 1;
-      document.body.classList.toggle('lite', this.q > 1); // 畫質自動降到這裡就關掉介面毛玻璃
       this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h;
       const X = Math.max(2, (w * pr) | 0), Y = Math.max(2, (h * pr) | 0); this.rt.setSize(X, Y);
       this.bl.forEach((p, i) => p.forEach(t => t.setSize(Math.max(2, X >> (i + k)), Math.max(2, Y >> (i + k)))));
@@ -2010,13 +2009,15 @@
       if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       if (this.onSize) this.onSize();
     },
-    /* 自動畫質：目標 60 fps。降級後如果沒有變快（例如手機省電模式鎖 30 fps），就還原並停手 */
+    /* 自動畫質：目標 60 fps。只在對戰中量（選單有展示台、編輯器會重烘，都不準），連續三次都慢才降一級。
+       降級後如果沒有變快（例如手機省電模式鎖 30 fps），就還原並停手 */
     perf(dt) {
-      if (document.hidden || this.lock || dt > .25) { this.pfN = this.pfT = 0; return; }
+      if (document.hidden || this.lock || this.fixQ || dt > .25 || !$('menu').hidden || document.body.classList.contains('editing')) { this.pfN = this.pfT = this.pfS = 0; this.warm = false; return; }
       this.pfN = (this.pfN || 0) + 1; this.pfT = (this.pfT || 0) + dt; if (this.pfN < 70) return;
       const a = this.pfT / this.pfN, was = this.pfA; this.pfN = this.pfT = 0; if (!this.warm) { this.warm = true; return; }
-      if (was) { this.pfA = 0; if (a > was * .93) { this.q--; this.resize(); this.lock = true; return; } Maps.write('cdj-q', this.q); }
-      if (a > .0195 && this.q < 4) { this.pfA = a; this.q++; this.resize(); this.warm = false; }
+      if (was) { this.pfA = 0; if (a > was * .93) { this.q--; this.resize(); this.lock = true; return; } Maps.write('cdj-q', this.q); Maps.write('cdj-qt', Date.now()); }
+      if (a <= .0195) { this.pfS = 0; return; } if ((this.pfS = (this.pfS || 0) + 1) < 3) return; this.pfS = 0;
+      if (this.q < 4) { this.pfA = a; this.q++; this.resize(); this.warm = false; }
     },
     /* 選單英雄卡的頭像：每位英雄畫一張半身照，只在開頁時畫一次 */
     portraits(n) {
@@ -3150,7 +3151,13 @@
   function view(id) { for (const v of VIEWS) $(v).hidden = v !== id; $('menu').hidden = !id; if (id && Lay.on) Lay.close(true, true); if (id) { $('menu').scrollTop = 0; $(id).querySelectorAll('.seg.hc').forEach(s => { const b = s.children[Opt.hero]; if (b) slide(s, b); }); } In.f = false; if (id && In.shot) { In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = ''; } if (setMove(0, 0) && G()) order(inCmd()); stage(id); }
   function status(id, k, m) { const el = $(id); el.hidden = false; el.className = 'st ' + (k === 'bad' || k === 'warn' ? 'bad' : k === 'ok' ? 'ok' : ''); el.textContent = m; }
 
-  const Opt = { touch: 'auto', seen: false, ori: 'land' };
+  const Opt = { touch: 'auto', seen: false, ori: 'land', gfx: 'auto' };
+  /* 畫質：自動＝手機從中、電腦從高開始，沿用一天內自動調整的結果（過期就重新試，不會一直卡在低畫質）；也可以自己鎖定 */
+  const GFX = { auto: '自動', hi: '高', mid: '中', lo: '低' };
+  function applyGfx(v) {
+    Opt.gfx = GFX[v] ? v : 'auto'; const base = mq('(pointer:coarse)') ? 1 : 0, q = +Maps.read('cdj-q', base), ok = q > base && q <= 4 && Date.now() - Maps.read('cdj-qt', 0) < 864e5;
+    View.fixQ = Opt.gfx !== 'auto'; View.lock = false; View.pfA = 0; View.q = { hi: 0, mid: 1, lo: 3 }[Opt.gfx]; if (View.q === undefined) View.q = ok ? q : base;
+  }
   /* 手機預設橫屏：能鎖就鎖（Android 要先全螢幕），不能鎖就請玩家轉過來 */
   const upright = () => innerHeight > innerWidth, wantLand = () => Opt.ori === 'land' && document.body.classList.contains('touch') && mq('(pointer:coarse)') && upright();
   const Full = {
@@ -3189,6 +3196,7 @@
     document.querySelectorAll('[data-opt=ori]').forEach(b => { b.textContent = '手機方向：' + (Opt.ori === 'land' ? '橫向' : '直向'); b.hidden = !mq('(pointer:coarse)'); }); document.querySelectorAll('[data-opt=keys]').forEach(b => { b.hidden = !document.body.classList.contains('touch'); });
     const t = { auto: '自動', on: '開', off: '關' }[Opt.touch];
     document.querySelectorAll('[data-opt=touch]').forEach(b => { b.textContent = '觸控按鈕：' + t; });
+    document.querySelectorAll('[data-opt=gfx]').forEach(b => { b.textContent = '畫質：' + GFX[Opt.gfx]; });
     document.querySelectorAll('[data-opt=mute]').forEach(b => { b.textContent = '音效：' + (Snd.mute ? '關' : '開'); }); $('sM').innerHTML = CD.icon(Snd.mute ? 'soff' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? '開啟音效' : '關閉音效');
   }
   function reset() {
@@ -3334,6 +3342,7 @@
     document.querySelectorAll('[data-back]').forEach(b => tap(b, () => toMenu())); for (const id of ['pEd', 'eEd']) tap(id, () => edit(map));
     tap('sX', pause); tap('pGo', () => view(null)); tap('pRe', () => { if (mode === 'client') { Net.send({ t: 'ask' }); view(null); toast('已向 Host 請求重新開局'); } else restart(); });
     tap('sM', toggleMute); document.querySelectorAll('[data-opt=mute]').forEach(b => tap(b, toggleMute));
+    document.querySelectorAll('[data-opt=gfx]').forEach(b => tap(b, () => { const k = Object.keys(GFX), v = k[(k.indexOf(Opt.gfx) + 1) % k.length]; Maps.write('cdj-gfx', v); if (v === 'auto') Maps.write('cdj-qt', 0); applyGfx(v); View.resize(); syncOpts(); }));
     document.querySelectorAll('[data-opt=touch]').forEach(b => tap(b, () => { Opt.touch = { auto: 'on', on: 'off', off: 'auto' }[Opt.touch]; Maps.write('cdj-touch', Opt.touch); applyTouch(); }));
     const setOri = v => { Opt.ori = v; Maps.write('cdj-ori', v); syncOpts(); if (v === 'port' && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (x) { /* 沒鎖過 */ } if (View.ok) layout(); };
     document.querySelectorAll('[data-opt=ori]').forEach(b => tap(b, () => { setOri(Opt.ori === 'land' ? 'port' : 'land'); goLand(); })); tap('tPort', () => { setOri('port'); if (!$('vTurn').hidden) turned(); });
@@ -3358,7 +3367,7 @@
     if (!ok) return fatal('Three.js 沒有載入成功。第一次開啟需要網路來下載 3D 函式庫，請確認網路後重新載入。');
     Snd.mute = !!Maps.read('cdj-mute', false); for (const k of ['hero', 'lv']) { const v = Maps.read('cdj-' + k, k === 'lv' ? 1 : 0); Opt[k] = Number.isInteger(v) && v >= 0 && v < (k === 'lv' ? 3 : CD.HEROES.length) ? v : k === 'lv' ? 1 : 0; } bindPicks(); Lay.load(); const t = Maps.read('cdj-touch', 'auto'); Opt.touch = ['auto', 'on', 'off'].includes(t) ? t : 'auto'; Opt.ori = Maps.read('cdj-ori', 'land') === 'port' ? 'port' : 'land';
     const z = +Maps.read('cdj-zf', 1); View.zf = z >= .6 && z <= 1.7 ? z : 1;
-    const q = Maps.read('cdj-q', null); View.q = q === null || !(q >= 0 && q <= 4) ? (mq('(pointer:coarse)') ? 1 : 0) : q; // 手機預設中畫質；之後沿用上次自動調整的結果
+    applyGfx(Maps.read('cdj-gfx', 'auto'));
     document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal('這個瀏覽器目前無法使用 WebGL。請開啟硬體加速，或改用新版 Chrome、Safari、Edge、Firefox。');
     bindInput(); bindNet(); bindMenu(); CD.Editor.init(); applyTouch(); View.onSize = layout; last = rl = raf = performance.now(); toMenu(); View.prime(); drawHeroes(); startPump(); requestAnimationFrame(loop);
     if (/^http/.test(location.protocol) && root.top === root) { // 自己架站時可以「加入主畫面」：全螢幕開啟，圖示在 icons/

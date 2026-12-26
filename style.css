@@ -44,9 +44,8 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 /* 局內介面配色：和大廳同一套（深霧炭黑、象牙暖白、清算猩紅、霧金）。地圖編輯器仍用上面 :root 的暗金 */
 #hud, #lay {
   --gd: rgba(234, 227, 210, .18); --gdl: #EAE3D2; --ink: #DAD5C8; --dim: #949DA8; --line: rgba(234, 227, 210, .12); --pan: rgba(12, 16, 21, .8); --frame: none; --hot: #D42A20; --mist: #C8A86B;
-  --glass: rgba(12, 16, 21, .72); --edge: rgba(234, 227, 210, .16); --lift: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .45); --blur: blur(10px); --snap: cubic-bezier(.2, .9, .3, 1.2);
+  --glass: rgba(12, 16, 21, .8); --edge: rgba(234, 227, 210, .16); --lift: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .45); --snap: cubic-bezier(.2, .9, .3, 1.2);
 }
-.lite #hud { --blur: none; --glass: rgba(12, 16, 21, .84); } /* 手機跟不上、自動降畫質時，先關掉毛玻璃 */
 #hud .tb { background: var(--glass); } #hud .tb.sel, #lay .tb.sel { background: #EAE3D2; border-color: #EAE3D2; color: #14181d; }
 #hud .pp { border-color: var(--edge); } #hud .pips i { border-color: rgba(234, 227, 210, .4); } #hud .pips i.on { border-color: var(--c); box-shadow: 0 0 7px color-mix(in srgb, var(--c) 60%, transparent); }
 #hud button { pointer-events: auto; touch-action: none; }
@@ -71,8 +70,8 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 #rnd { text-align: center; font: 700 23px/1.1 var(--sans); min-width: 92px; font-variant-numeric: tabular-nums; color: var(--gdl); text-shadow: 0 1px 3px #000; }
 #rnd small { display: block; font-size: 12px; font-weight: 400; color: var(--ink); }
 
-/* 系統工具列：一條低調的毛玻璃膠囊，平常退到背景 */
-#sys { position: absolute; right: calc(14px + var(--sr)); top: calc(62px + var(--st)); display: flex; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--edge); border-radius: 17px; box-shadow: var(--lift); opacity: .58; transition: opacity .16s; }
+/* 系統工具列：一條低調的半透明膠囊，平常退到背景 */
+#sys { position: absolute; right: calc(14px + var(--sr)); top: calc(62px + var(--st)); display: flex; background: var(--glass); border: 1px solid var(--edge); border-radius: 17px; box-shadow: var(--lift); opacity: .58; transition: opacity .16s; }
 #sys:hover, #sys:has(button:active), #sys:has(:focus-visible), .laying #sys { opacity: 1; }
 #sys button { position: relative; width: 32px; height: 32px; padding: 0; font-size: 14px; line-height: 1; color: var(--gdl); background: none; border: 0; border-radius: 16px; transition: transform .2s var(--snap), background-color .12s; }
 #sys button::after { content: ""; position: absolute; inset: -5px 0; } /* 看起來小，手指按得到的範圍大一點 */
@@ -133,8 +132,8 @@ kbd { font: 700 12px/1 var(--sans); color: var(--gdl); background: #0d1013; bord
 #hud kbd { font: 700 10px/14px var(--mono); height: 16px; padding: 0 4px; color: #B9B6AC; background: #07090c; border-color: rgba(234, 227, 210, .22); border-radius: 3px; }
 
 /* ── 動作按鈕：電腦版是一排按鍵列 ── */
-/* 底部戰術槽：預支｜技能｜互動，用極細直線隔開。整組共用一塊毛玻璃，不必每顆各算一次模糊 */
-#pad { position: absolute; left: 0; right: 0; bottom: calc(14px + var(--sb)); width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 7px; padding: 9px 12px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--edge); border-radius: 10px; box-shadow: var(--lift); }
+/* 底部戰術槽：預支｜技能｜互動，用極細直線隔開。整組共用一塊半透明底板。不用毛玻璃：背景每格都在動，模糊要一直重算，會拖慢畫面 */
+#pad { position: absolute; left: 0; right: 0; bottom: calc(14px + var(--sb)); width: max-content; margin: 0 auto; display: flex; align-items: center; gap: 7px; padding: 9px 12px; background: var(--glass); border: 1px solid var(--edge); border-radius: 10px; box-shadow: var(--lift); }
 #pad::before, #pad::after { content: ""; order: 2; width: 1px; height: 36px; margin: 0 5px; background: rgba(234, 227, 210, .16); } #pad::after { order: 5; }
 #bSk0 { order: 3; } #bSk1 { order: 4; } #bUse { order: 6; } #bGrab { order: 7; } #bChop { order: 8; }
 .legend { position: absolute; left: calc(18px + var(--sl)); bottom: calc(26px + var(--sb)); font-size: 12px; color: var(--dim); white-space: nowrap; text-shadow: 0 1px 3px #000; animation: hint 6s ease both; } .legend kbd { margin-right: 4px; }
@@ -176,12 +175,12 @@ kbd { font: 700 12px/1 var(--sans); color: var(--gdl); background: #0d1013; bord
 #stickK { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(circle, #F4EFE3 2.5px, transparent 3.5px), rgba(30, 36, 43, .58); border: 1px solid rgba(234, 227, 210, .5); box-shadow: 0 3px 10px rgba(0, 0, 0, .4); z-index: 1; }
 
 .touch #pad {
-  left: auto; right: calc(10px + var(--sr)); bottom: calc(12px + var(--sb)); width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; display: grid; gap: 8px 10px;
+  left: auto; right: calc(10px + var(--sr)); bottom: calc(12px + var(--sb)); width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; display: grid; gap: 8px 10px;
   grid-template: ". d d" auto "s c g" 58px "t u f" 88px / 58px 74px 88px; align-items: center; justify-items: center;
 }
 .touch #debts { grid-area: d; gap: 6px; width: 100%; }
 .touch #pad::before, .touch #pad::after { content: none; }
-.touch #pad button { padding: 0; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.touch #pad button { padding: 0; background: var(--glass); }
 .touch #pad .bor { flex: 1; width: auto; height: 35px; flex-direction: row; gap: 3px; border-radius: 999px; font-size: 11.5px; background: rgba(48, 14, 14, .72); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 4px 12px rgba(0, 0, 0, .35); } .touch #pad .bor i { font-size: 12.5px; }
 .touch #pad .bor.own { background: rgba(120, 20, 16, .82); box-shadow: 0 0 11px rgba(212, 42, 32, .5); } .touch #pad .bor.own span { font-size: 14px; } .touch #pad .bor.own i { display: none; }
 .touch #pad .bor::before { content: ""; position: absolute; inset: -4px 0; left: 0; right: 0; height: auto; background: none; box-shadow: none; } /* 手指按得到的範圍 */
