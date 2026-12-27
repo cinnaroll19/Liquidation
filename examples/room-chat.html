@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- js/network.js on its own: five-digit rooms for two players, without the game.
+     Open this page in two tabs (works offline), or on two devices from an HTTPS address. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room chat – network.js example</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; background: #12161a; color: #eae3d2 }
+  button, input { font: inherit; padding: .4rem .7rem; background: #1d242b; color: inherit; border: 1px solid #4a5560; border-radius: .3rem }
+  #log { min-height: 10rem; border: 1px solid #4a5560; border-radius: .3rem; padding: .6rem; margin: 1rem 0; overflow-wrap: anywhere }
+  form { display: flex; gap: .5rem } form input { flex: 1; min-width: 0 }
+</style>
+</head>
+<body>
+<h1>Room chat</h1>
+<p><button id="host">Open a room</button> <input id="code" inputmode="numeric" maxlength="5" size="6" placeholder="12345" aria-label="Room code"> <button id="join">Join</button></p>
+<p id="state" role="status">Not connected</p>
+<div id="log" aria-live="polite"></div>
+<form id="f"><input id="msg" autocomplete="off" aria-label="Message"><button>Send</button></form>
+<script>
+  /* The module takes its status texts from CD.TX.net, so a page in another language only replaces this object. */
+  window.CD = { TX: { net: {
+    left: 'The other side left', full: 'Room is full', tab: 'browser tab', gone: 'Connection closed', hostGone: 'The host closed the room', broken: 'Connection broken',
+    noRoom: 'No such room', noRtc: 'This browser has no WebRTC', rtc: 'WebRTC failed', rtcFail: 'Found the room, but the networks cannot reach each other', noServer: 'Signalling server unavailable', noPeer: 'PeerJS did not load', noPeerJoin: 'PeerJS did not load', noStart: 'PeerJS did not start',
+    connecting: 'Connecting…', silent: 'Signalling server did not answer', slow: 'Timed out', open: 'Room is open', code: 'A code has five digits', find: c => 'Looking for ' + c + '…', tabOnly: why => why + '. Other tabs of this browser can still join', off: why => why
+  } } };
+</script>
+<script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../js/network.js"></script>
+<script>
+  const $ = id => document.getElementById(id), Net = CD.Net;
+  const say = t => { const p = document.createElement('div'); p.textContent = t; $('log').append(p); }; // textContent: never trust the other side
+  Net.onState = (level, text, code) => { $('state').textContent = text + (code ? ' · code ' + code : ''); };
+  Net.onOpen = link => { $('state').textContent = 'Connected (' + link.kind + ')'; };
+  Net.onLost = why => { $('state').textContent = why; };
+  Net.onMsg = m => { if (m.t === 'chat') say('Them: ' + String(m.text).slice(0, 500)); };
+  $('host').onclick = () => Net.host();
+  $('join').onclick = () => Net.join($('code').value);
+  $('f').onsubmit = e => { e.preventDefault(); const text = $('msg').value.trim(); if (!text || !Net.link) return; Net.send({ t: 'chat', text }); say('You: ' + text); $('msg').value = ''; };
+  addEventListener('pagehide', () => Net.close());
+</script>
+</body>
+</html>

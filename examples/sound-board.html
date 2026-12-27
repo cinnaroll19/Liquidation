@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- js/audio.js on its own: every sound is synthesised with Web Audio, there are no audio files. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sound board – audio.js example</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; background: #12161a; color: #eae3d2 }
+  button { font: inherit; padding: .4rem .7rem; margin: .2rem; background: #1d242b; color: inherit; border: 1px solid #4a5560; border-radius: .3rem }
+  code { background: #1d242b; padding: .1rem .3rem }
+</style>
+</head>
+<body>
+<h1>Sound board</h1>
+<p>Building blocks: <code>tone(wave, from, to, seconds, volume, delay)</code> and <code>noise(filter, from, to, q, seconds, volume, delay)</code>. Browsers need a tap or click before they play anything, which is what <code>unlock()</code> is for.</p>
+<div id="b"></div>
+<script src="../js/audio.js"></script>
+<script>
+  const A = CD.Audio, helpers = ['unlock', 'setMute', 'ready', 'env', 'tone', 'noise'];
+  // A few sounds take an intensity or a variant, for example wall(isWood) and beat(0…1); 1 is valid for all of them
+  for (const k of Object.keys(A)) if (typeof A[k] === 'function' && !helpers.includes(k)) {
+    const b = document.createElement('button'); b.textContent = k; b.onclick = () => { A.unlock(); A[k](1); }; document.getElementById('b').append(b);
+  }
+</script>
+</body>
+</html>

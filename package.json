@@ -1,0 +1,23 @@
+{
+  "name": "liquidation",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A 1v1 isometric browser duel about borrowing weapons, settling the debt and shorting your opponent. This file is only for tests; the game itself has no build step.",
+  "homepage": "https://cinnaroll19.github.io/Liquidation/",
+  "repository": { "type": "git", "url": "git+https://github.com/cinnaroll19/Liquidation.git" },
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:browser": "node --test \"tests/browser/*.test.mjs\"",
+    "protocol": "UPDATE_PROTOCOL=1 node --test tests/compat.test.mjs",
+    "match": "node examples/headless-match.mjs",
+    "check-map": "node examples/validate-map.mjs"
+  },
+  "devDependencies": {
+    "peerjs": "1.5.4",
+    "playwright": "1.63.0",
+    "three": "0.128.0"
+  }
+}
