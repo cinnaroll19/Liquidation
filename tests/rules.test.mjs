@@ -180,3 +180,11 @@ test('bulldoze: the builder pushes from either side, and high ground stops the w
   n.sim.warp(n.p[0], { x: 7, z: 9 }); n.p[0].hero = 4; n.p[0].ang = 0; n.sim.cmd(0, { a: 'skill', s: 0 }); n.run(.1); n.sim.cmd(0, { a: 'skill', s: 1 }); n.run(1);
   assert.deepEqual(wallAt(n), ['11,10', '11,8', '11,9']);
 });
+
+test('storage fee: a carried contract heals 1 every 2 s, then gives one shield, and stops when put down', () => {
+  const m = setup(), p = m.p[0], gun = m.S.items.gun; p.hp = CD.MAXHP - 2; m.run(8.2); beside(m, 0, gun);
+  m.sim.cmd(0, { a: 'grab' }); m.run(.1); assert.equal(p.carry, 'gun');
+  m.run(1.7); assert.equal(p.hp, CD.MAXHP - 2, 'nothing before two seconds'); m.run(.4); assert.equal(p.hp, CD.MAXHP - 1); m.run(2); assert.equal(p.hp, CD.MAXHP); assert.equal(p.sh, 0);
+  m.run(2); assert.equal(p.sh, 1); m.run(4); assert.equal(p.sh, 1, 'one shield at most');
+  p.hp--; m.run(1); m.sim.cmd(0, { a: 'grab' }); m.run(4); assert.equal(p.carry, null); assert.equal(p.hp, CD.MAXHP - 1, 'no fee once it is put down');
+});

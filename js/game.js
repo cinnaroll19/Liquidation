@@ -19,7 +19,7 @@
   const STEP = .15, SPEED = 1 / STEP, RAD = .3, ACC = 24, DEC = 30, GRAV = 26, UP = .36, CLIMB = .32, RISE = 14, GRIP = .66, CARRY = .85, AXE = 2.5, DIAG = Math.SQRT2;
   /* 節奏 */
   const LIQ = 2.5, WIN = 5, MAXHP = 7, LATE = 3, MAXDEBT = 2, RADAR = 2, REVEAL = 1.5;
-  const OPEN = 8, OPEN_T = 3, REFORGE = 20, FORGE_T = 4, ECHO = 3, ECHO_R = 2.5;   // 真貨第幾秒才出現、出現前幾秒預告、真貨重鑄、重鑄預告、共鳴波紋的間隔與誤差
+  const OPEN = 8, OPEN_T = 3, REFORGE = 20, FORGE_T = 4, ECHO = 3, ECHO_R = 2.5, PAY = 2;   // 真貨第幾秒才出現、出現前幾秒預告、真貨重鑄、重鑄預告、共鳴波紋的間隔與誤差、保管費幾秒付一次
   const ROOT = 1.2, PUFF = .45, BOOST = 2.5, BOOSTV = 1.18; // 禁位移、煙中開槍暴露、平帳加速
   const BSPD = 30, RANGE = [13, 26], GCD = [.55, 1], CHG = .5, CHGV = .72, HSPD = 45, HCD = .8; // 重擊：瞄住 CHG 秒放開，傷害 2、彈速 HSPD、冷卻 HCD；蓄力時移動剩 CHGV。
     // 手槍彈速、射程（手槍／狙擊）、冷卻
@@ -319,6 +319,7 @@
   /* 越嶺衝刺中子彈、箭和鎖鏈都打不到；被鎖鏈拖著走也會用到 p.dash，不算閃避 */
   const dodge = (S, p) => p.hero === 0 && p.dash > 0 && !(p.shv > 0) && !(S.hooks[1 - p.i] && S.hooks[1 - p.i].hit);
   const hushed = p => p.drow > 0 || !!p.jam; // 封技：麻醉中，或站在對手的短路箱旁
+  const keeping = p => !!p.carry && p.alive && (p.hp < MAXHP || !p.sh); // 扛著真貨、血沒滿或沒有護盾：正在領保管費
   const canDash = p => p.hero === 0 && !hushed(p) && !(p.root > 0) && !p.carry && p.stun <= 0 && !p.climb && !p.air;
   const oiled = (S, p) => { const q = S.oils[1 - p.i]; return !!q && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < OILR && Math.abs(q.y - p.pos.y) < .7; };
   /* 涉水：踏石、橋面、斜坡都不算 */
@@ -576,7 +577,7 @@
     S.p = [0, 1].map(i => {
       const was = old[i] || {}, s = M.spawn[i] || { x: i ? M.W - 2 : 1, y: 1, z: M.D >> 1 }, ang = s.x > M.W / 2 ? Math.PI : 0;
       return {
-        i, alive: true, hp: MAXHP, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, chg: 0, stun: 0, axe: 0, rev: 0, carry: null,
+        i, alive: true, hp: MAXHP, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, chg: 0, stun: 0, axe: 0, rev: 0, carry: null, kt: 0,
         cell: { x: s.x, y: s.y, z: s.z }, pos: cellPos(M, s), vx: 0, vz: 0, vy: 0, kx: 0, kz: 0, air: false, climb: null,
         ang, pit: 0, face: ang, faceT: 0, debts: [], in: { x: 0, z: 0, f: false }, bk: null, bt: 0, vt: 0, hero: was.nhero === undefined ? was.hero || 0 : was.nhero, nhero: was.nhero, cds: [0, 0], hist: [], slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, hide: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, back: null, fr: 0, tc: !!was.tc, free: 0, wd: 0, dash: 0, dx: 0, dz: 0, // bk／bt：身上的符文與剩餘秒數
         ut: 0, gt: 0, ct: 0, ft: 0, fa: 0, fp: 0, warnT: 0,
@@ -756,6 +757,10 @@
     /* 山嵐、陷阱、鎖鏈飛行：每一步更新 */
     gear(dt) {
       const S = this.S;
+      for (const p of S.p) { // 保管費：扛著真貨每 2 秒回 1 血，滿血就換成 1 層護盾
+        if (!keeping(p)) { p.kt = 0; continue; } if ((p.kt += dt) < PAY) continue; p.kt = 0;
+        const s = p.hp >= MAXHP ? 1 : 0; if (s) p.sh = 1; else p.hp++; this.emit('keep', { p: p.i, s });
+      }
       for (const i of [0, 1]) {
         const o = S.p[1 - i], t = S.traps[i], h = S.hooks[i];
         { const f = S.smokes[i]; if (f) { if (f.d > 0) { if ((f.d -= dt) <= 0) this.mend(S.p[i], f); } else if ((f.t -= dt) <= 0) S.smokes[i] = null; } }
@@ -1207,7 +1212,7 @@
 
   /* 給 ai.js、editor.js、network.js 使用 */
   Object.assign(CD, { tideT, darkT, trainT, TIDE1, DARK1, TRAIN1, tideHi, tideWarn, darkOn, lit, trainAt, trainWarn, sealN, sealMax, sealed, homeOf, wading, TIDE, TIDEW, TRAIN, TRAINW, TRAINL, GLASST, GLASSCD, PAWNCD, PAWNG, RIPT, DARK0, DARKT, DARKR, SIGNR, SEAL0, SEALT, FLOWV,
-    MAXHP, LATE, WIN, RULE,
+    MAXHP, LATE, WIN, RULE, PAY, keeping,
     FRT, FRX, FRN, OPEN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, ROOT, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, PUSHN, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, bullPath, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
     inFront, setTerrain, walkable, isBush, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, teleAt, TELECD, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
     debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim
@@ -3181,6 +3186,7 @@
       case 'smoke': X.smoke(); if (fx) View.ring(e.x, gy(e.x, e.z), e.z, 0xa8d0b8, CD.SMOKE_R, .5, .5); break;
       case 'hook': if (seen) { X.hook(); if (fx) View.pl[e.p].kick = 1; } if (!mine && !quiet && seen) toast(ET.hook, 1.2); break;
       case 'hookEnd': if (fx && e.w) { View.spark(e.x, e.y, e.z, 0xffe0a0, 12, 3); if (Math.hypot(S.p[me].pos.x - e.x, S.p[me].pos.z - e.z) < 9) X.guard(); } break;
+      case 'keep': if (seen || mine) { const c = TINT_N[S.p[e.p].carry] || 0x7ee05a; if (!quiet) { if (e.s) X.guard(); else X.mend(); } if (fx) { View.ring(P.x, P.y - .1, P.z, c, 1.2, .4, .8); View.spark(P.x, P.y + .9, P.z, e.s ? c : 0x9aff7a, 16, 2.2); } } if (mine && !quiet) toast(e.s ? ET.keepSh : ET.keep, 1.2); break;
       case 'mend': if (seen || mine) { if (!quiet) X.mend(); if (fx) { View.ring(P.x, P.y - .1, P.z, 0x7ee05a, 1.5, .45, .9); View.spark(P.x, P.y + .5, P.z, 0x9aff7a, 22, 2.4); } } if (mine && !quiet) toast(ET.mend, 1.6); break;
       case 'hooked': X.hooked(); if (e.n) X.hit(); else X.guard(); View.pl[1 - e.p].flash = .12; if (fx) { View.spark(e.x, gy(e.x, e.z) + .7, e.z, 0xffd8a0, 30, 4); View.ring(e.x, gy(e.x, e.z), e.z, 0xffb060, 1.6, .35, .9); View.bump(.3); } if (mine) { B(e.n ? ET.hookMe : ET.hookMeG, A, { d: 1.4 }); buzz(30); } else { B(ET.hooked, R, { d: 1.4 }); buzz(70); } break;
       case 'rewind': { if (mine) { In.hist.length = 0; In.back = null; } const q = (c, z) => { RU('clock', { x: c[0], z: c[2] }, 0x9ad8ff, .4, z, .7, -3); View.column(c[0], gy(c[0], c[2]), c[2], 0x9ad8ff, .35, .6); }; X.rewind(); if (fx) { if (seen || mine) { q(e.a, 2.2); View.leap(e.p, e.a, e.b); View.spark(e.a[0], e.a[1] + .6, e.a[2], COL.gho, 34, 2.6, 0, .7); } q(e.b, 1.6); } if (!mine && !quiet) { In.ping = { x: e.b[0], z: e.b[2], t: performance.now() }; toast(ET.rewindOp(ai()), 1.8); } if (mine && !quiet) toast(e.heal ? ET.rewindHeal : ET.rewind, 1.6); break; }

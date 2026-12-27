@@ -16,6 +16,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 
 ### Changed
 - **Protocol 24.** Builder: Scaffolding is replaced by Bulldoze, which works with the poured wall. Push the wall 5 tiles: a hit deals 1 and shoves the rival along, pinning them stuns for 0.6 s, and the wall stays as cover. Without a wall a single block pushes them back. The AI avoids standing in front of a wall
+- Storage fee: carrying a contract heals 1 every 2 seconds, or gives 1 shield at full health. Carrying one away used to be worse than equipping or destroying it on the spot. The AI carries more often when it is hurt
 - The spawn points in the map editor are now called 甲方 and 乙方
 - Heroes no longer have spoken lines in the lobby and on the result screen
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s

@@ -181,7 +181,11 @@
           if (this.hide && !CD.same(this.hide, me.cell)) { this.goal = this.hide; return; }
           this.stashed = true; this.act('grab'); this.borrowT = 0; this.hide = null; return;
         }
-        if (me.ammo ? me.carry === 'gun' : me.sh && me.carry === 'shield') this.act('grab'); else this.act('use'); return; // 扛在背上也能直接裝備
+        if (!this.vis && CD.keeping(me) && me.hp < CD.MAXHP - 1 && S.time < 45) { // 沒人追來：扛著領保管費，血回得差不多再裝備
+          this.mode = 'keep'; if (!this.hide || CD.same(this.hide, me.cell) && this.last && S.time - this.last.t < 1) this.hide = this.hideout(S, me, op, 9);
+          if (this.hide && !CD.same(this.hide, me.cell)) this.goal = this.hide; return;
+        }
+        if (me.ammo ? me.carry === 'gun' : me.sh > 1 && me.carry === 'shield') this.act('grab'); else this.act('use'); return; // 扛在背上也能直接裝備
       }
 
       // ④ 主動預支施壓（刻意留出被玩家反做空的空檔）
@@ -225,7 +229,7 @@
         if (!m || m.st !== 'at' || !S.items[k].on || (k === 'gun' && (me.ammo || this.stashed)) || (k === 'shield' && me.sh)) continue;
         const n = this.cost(S, me, m), on = this.last ? CD.pathCost(S, this.last, m, { chop: 6 }) * CD.STEP : 9;
         if (n > 50 || n > on + .4) continue;
-        const stash = k === 'gun' && this.plan === 'stash' && !this.vis;
+        const stash = !this.vis && (k === 'gun' && this.plan === 'stash' || me.hp <= CD.MAXHP - 3 && S.time < 35);
         this.mode = 'grab'; this.goal = m;
         if (stash) this.tryGrab(S, 'lift', k);
         else this.tryUse(S, 'take', k);
