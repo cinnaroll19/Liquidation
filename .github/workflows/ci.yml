@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Also show failed tests as annotations, which can be read without signing in
+  REPORT: >-
+    --test-reporter=spec --test-reporter-destination=stdout
+    --test-reporter=./tests/helpers/github-reporter.mjs --test-reporter-destination=stdout
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -29,6 +35,8 @@ jobs:
           node-version: ${{ matrix.node }}
       # These tests have no dependencies, so there is nothing to install
       - run: npm test
+        env:
+          NODE_OPTIONS: ${{ env.REPORT }}
       - name: Examples
         run: |
           node examples/headless-match.mjs --games 2
@@ -47,3 +55,5 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+        env:
+          NODE_OPTIONS: ${{ env.REPORT }}
