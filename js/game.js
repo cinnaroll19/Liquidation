@@ -2964,7 +2964,7 @@
     { const k = CD.HEROES[p.hero].k, on = S.phase === 'play' && p.alive && p.cds[1] <= 0; In.swp = on && k[1] === 'swap' && !p.carry ? CD.swapTarget(S, me, In.skA && In.skA.k === 'swap' ? In.skA : In.mouse && In.aim ? In.aim : null) : null; const c = on && k[1] === 'scaf' ? CD.scafSpot(S, me) : null; In.scf = c && c.foot; } // 換牌會換到誰、鷹架會搭在哪
     { const a = Id.me || TX.you, b = foe(); put('nmMe', a); put('nmOp', b); cls($('nmMe'), 'ln', Id.long(a)); cls($('nmOp'), 'ln', Id.long(b)); } { const w = q => { const h = CD.HEROES[q.hero].s; return innerWidth > TX.fit ? h + TX.dot + gunName(q) : q.ammo > 0 ? gunName(q) : h; }; put('wpMe', w(p)); put('wpOp', w(o)); }
     pips('hpMe', p.hp); pips('hpOp', o.hp); pips('shMe', p.sh); pips('shOp', o.sh); cls($('shMe'), 'loan', p.shLoan); cls($('shOp'), 'loan', o.shLoan);
-    pips('scMe', S.score[me]); pips('scOp', S.score[1 - me]); if (guide) { put('rndN', TX.gd.name); put('rndS', ''); } else if (S.st) { const t = S.st; put('rndN', t.shot ? Math.min(100, Math.round(t.hit / t.shot * 100)) + '%' : HT.train); put('rndS', t.shot ? HT.hits(t.hit, t.shot, t.run) : HT.noShot); } else { put('rndN', S.score[me] + ' : ' + S.score[1 - me]); put('rndS', HT.round(S.round)); }
+    pips('scMe', S.score[me]); pips('scOp', S.score[1 - me]); if (guide) { put('rndN', TX.gd.name); put('rndS', ''); } else if (S.st) { const t = S.st; put('rndN', t.shot ? Math.min(100, Math.round(t.hit / t.shot * 100)) + '%' : HT.train); put('rndS', t.shot ? HT.hits(t.hit, t.shot, t.run) : HT.noShot); } else { put('rndN', S.score[me] + ' : ' + S.score[1 - me]); put('rndS', Quick.on ? Quick.line() : HT.round(S.round)); } cls($('rndS'), 'qk', Quick.on); cls($('rndS'), 'bad', Quick.on && Quick.bad);
     debtList('ldB', S, me, true); debtList('exB', S, 1 - me, false);
     actions(S, p);
     const c = $('count');
@@ -3142,7 +3142,7 @@
         B([win ? ET.won : ET.lost, w], win ? TN.win : TN.dead, { pri: 4, d: 3.1, en: win ? E.win : E.dead, lore: !win && owe ? TX.lore.broke : '' }); break;
       }
       case 'match': if (!quiet) setTimeout(() => { if (mode !== 'menu' && mode !== 'edit' && G() && G().phase === 'match') showEnd(e.w); }, 350); break;
-      case 'toast': if (mine && !quiet) { toast(mode === 'client' ? CD.local(e.m) : e.m); X.no(); } break;
+      case 'toast': { const t = mode === 'client' ? CD.local(e.m, Net.quick) : e.m; if (mine && !quiet && t) { toast(t); X.no(); } break; }
       case 'warn': {
         const g = SHORT[e.k]; const w = ai(); if (e.how === 'steal') B(ET.warn.steal(w, g), Y, { pri: 2, d: 2.2 });
         else B(ET.warn.short(w, GOODS[e.k], g), TN.warn, { pri: 2, d: 1.9 }); break;
@@ -3459,7 +3459,7 @@
      模擬節拍用 Worker 計時：分頁在背景時 Host 仍不中斷 */
   let last = 0, raf = 0, snapT = 0, inT = 0;
   const shown = id => !$(id).hidden;
-  function startMsg() { return { t: 'start', v: Net.PROTO, map, n: Id.me }; }
+  function startMsg() { return { t: 'start', v: Net.PROTO, map, n: Net.quick ? '' : Id.me }; } // 陌生人之間不送名字
   /* 模擬直接跟著螢幕更新率走（60／90／120Hz 都一樣順），一幀過長時切成小步保持準確 */
   function advance(dt) {
     if (mode === 'client') { if (V) { Pred.run(dt); Buf.run(); } return; }
@@ -3474,7 +3474,7 @@
   function netTick(now) {
     if (mode === 'host' && sim && now >= snapT) { snapT = Math.max(snapT + 33.3, now - 16); Net.send({ t: 's', k: Math.round(sim.clock * 1000), s: Net.pack(sim.S) }); }
     if (mode === 'client' && V && now >= inT) { inT = Math.max(inT + 25, now - 12); Pred.flush(); }
-    if (Net.link && now - Net.seen > 9000) Net.lost(TX.menu.timeout);
+    if (Net.link && now - Net.seen > 9000) Net.lost(TX.menu.timeout); if (Net.quick) Quick.tick(now);
   }
   /* 分頁在背景時畫面不更新，改由 Worker 計時推進，Host 才不會中斷 */
   function pump() {
@@ -3670,7 +3670,7 @@
   }
 
   /* ════════ 11. 選單、開局流程與啟動 ════════ */
-  const VIEWS = ['vMain', 'vHost', 'vJoin', 'vEnd', 'vPause', 'vFatal', 'vTurn', 'vFull', 'vAsk', 'vTut', 'vMech'];
+  const VIEWS = ['vMain', 'vHost', 'vJoin', 'vEnd', 'vPause', 'vFatal', 'vTurn', 'vFull', 'vAsk', 'vTut', 'vMech', 'vQuick'];
   /* 展示台：主選單放自己選的英雄，結算放贏的那位；其他畫面與對戰中一律關掉 */
   function stage(id) { const Q = CD.Stage; if (!Q) return; if (id === 'vMain') Q.show($('stMain'), Opt.hero); else if (id === 'vEnd' && G()) Q.show($('stWin'), G().p[G().winner].hero, true); else Q.free(); }
   /* 蓋在選單上的彈窗：設定、契約法則。底下那張卡片留著，關掉就回到原處；切換畫面時自動收掉 */
@@ -3834,16 +3834,44 @@
     tap('trB', () => trPanel($('trP').hidden)); tap('trR', () => { if (sim && sim.O) { sim.reset(); trPanel(false); toast(TX.tr.reset); } }); tap('bTrain', () => { goLand(); train(); }); syncTr();
   }
   function begin(m, i, M) {
-    mode = m; me = i; reset(); view(null); $('hud').hidden = false; document.body.classList.remove('editing'); document.body.classList.toggle('train', drill); document.body.classList.toggle('guide', guide); trPanel(false); Coach.start();
+    if (Lay.on) Lay.close(true, true); Quick.hide(); mode = m; me = i; reset(); view(null); $('hud').hidden = false; document.body.classList.remove('editing'); document.body.classList.toggle('train', drill); document.body.classList.toggle('guide', guide); trPanel(false); Coach.start();
     if (m === 'client') { sim = null; V = newState(M); } else { V = null; sim = guide ? new CD.Guide(M, Tut.from) : drill ? new CD.Train(M, TR) : new Sim(M); sim.S.p[1].net = m === 'host'; if (m === 'solo' && !drill) { sim.bots[1] = new CD.Bot(sim, 1, true, Opt.lv); sim.cmd(1, { a: 'pick', k: (Math.random() * CD.HEROES.length) | 0 }); } }
     sendHero(); Coach.sync();
     if (sim) sim.stop = m === 'solo'; View.solo = m === 'solo'; View.follow = true; View.build(G()); document.body.classList.toggle('notree', !M.g.includes('T')); layout(); aimCamera(true); $('pEd').hidden = !fromEditor;
     if (m !== 'solo' && wantLand()) toast(NT.turn, 4); else if (document.body.classList.contains('touch') && !Opt.tip && !guide) { Opt.tip = true; toast(NT.touchTip, 4.5); }
   }
-  function solo(m, ed) { Net.close(); drill = guide = false; fromEditor = !!ed; map = m; begin('solo', 0, Maps.compile(m)); }
+  function solo(m, ed) { Net.close(); warm(m, ed); }
+  function warm(m, ed) { drill = guide = false; fromEditor = !!ed; map = m; begin('solo', 0, Maps.compile(m)); }
+  /* 快速匹配：一邊排隊一邊和 AI 打，找到人倒數 3 秒換過去。
+     狀態跟著 Net.quick 走：任何地方呼叫 Net.close()（回主選單、開房、訓練場…）都等於離開隊伍 */
+  const Quick = {
+    t0: 0, act: 0, bad: false, end: 0, n: 0, h: -1, title: '',
+    get on() { return Net.quick && !Net.link; }, get hit() { return Net.quick && !!Net.link && mode === 'solo'; },
+    line() { const s = Math.max(0, Math.floor((performance.now() - this.t0) / 1000)); return this.bad ? NT.qBad : NT.qSeek(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); },
+    go() { goLand(); this.t0 = this.act = performance.now(); this.bad = false; this.n = 0; Net.find(); warm(list[pick].m); toast(NT.qTip, 4); },
+    /* 排隊時：更新時間；兩分半沒碰遊戲就離開隊伍，免得別人配到沒人在的畫面 */
+    tick(now) {
+      if (this.hit) return this.count(now); if (!this.on || mode !== 'solo') return;
+      if (now - this.act > 150000) { Net.close(); toast(NT.qIdle, 5); if (shown('vPause')) $('pN').textContent = NT.qIdle; $('pQ').hidden = true; $('pRe').hidden = false; $('stEnd').hidden = true; return; }
+      const s = this.line(); if (shown('vPause') && $('pN').textContent !== s) $('pN').textContent = s; if (shown('vEnd') && $('stEnd').textContent !== s) status('stEnd', '', s);
+    },
+    found() { this.h = -1; this.n = 0; this.end = performance.now() + 3000; this.title = document.title; Net.send({ t: 'me', h: Opt.hero }); $('pQ').hidden = true; },
+    count(now) {
+      const n = Math.max(1, Math.ceil((this.end - now) / 1000)); if (n !== this.n) { if (!this.n || n < this.n) Snd.tick(); this.n = n; this.draw(); document.title = NT.qHit; }
+      if (now < this.end || Net.role !== 'host') return; // 開戰由 Host 發動，Client 等 start
+      const L = Maps.TEMPLATES.filter(t => t.w === 25 && t.h === 19); map = Maps.normalize(L[(Math.random() * L.length) | 0]); fromEditor = false; Net.send(startMsg()); begin('host', 0, Maps.compile(map));
+    },
+    draw() { const H = CD.HEROES[this.h], e = $('qf'); e.hidden = false; e.innerHTML = '<b>' + NT.qHit + '</b>' + this.n + '<small>' + (H ? NT.qFoe(H.n) : '&nbsp;') + '</small>'; },
+    hide() { if ($('qf').hidden) return; $('qf').hidden = true; this.n = 0; document.title = this.title; },
+    /* 倒數時對方走掉：接著找下一個。比完之後走掉：留在結算畫面。打到一半走掉：回主選單 */
+    lost(w) {
+      this.hide(); if (mode === 'solo') { this.bad = false; Net.find(); toast(NT.qNext, 3); return; }
+      if (shown('vEnd')) { status('stEnd', 'bad', w); $('bAgain').disabled = true; } else toMenu(w + NT.qLeft);
+    }
+  };
   function host(m) { map = m; fromEditor = false; if (mode === 'edit') toMenu(); $('hostMap').textContent = NT.hostMap(Maps.title(m)); view('vHost'); Net.host(); }
   function toMenu(msg) {
-    Net.close(); Id.op = ''; const E = CD.Editor, drew = mode === 'edit' && E.touched ? E.map.name : map ? map.name : undefined; if (mode === 'edit') E.close(); mode = 'menu'; me = 0; V = null; if (drill) { drill = guide = false; map = null; } document.body.classList.remove('editing', 'train', 'guide'); demo(); reset(); $('hud').hidden = true; clearTags(); loadList(drew);
+    Net.close(); Quick.hide(); Id.op = ''; const E = CD.Editor, drew = mode === 'edit' && E.touched ? E.map.name : map ? map.name : undefined; if (mode === 'edit') E.close(); mode = 'menu'; me = 0; V = null; if (drill) { drill = guide = false; map = null; } document.body.classList.remove('editing', 'train', 'guide'); demo(); reset(); $('hud').hidden = true; clearTags(); loadList(drew);
     view('vMain'); View.orbit = true; layout(); const n = $('netNote'); n.textContent = msg || ''; n.hidden = !msg;
   }
   /* 選單背景：兩個 AI 用目前選的地圖對打 */
@@ -3851,15 +3879,15 @@
     let M = Maps.compile(Maps.normalize(Maps.TEMPLATES[0])); const o = list[pick]; if (o && !Maps.validate(o.m).errors.length) M = Maps.compile(o.m);
     sim = new Sim(M); sim.bots = [new CD.Bot(sim, 0, false), new CD.Bot(sim, 1, false)]; for (const i of [0, 1]) sim.cmd(i, { a: 'pick', k: (Math.random() * CD.HEROES.length) | 0 }); View.build(sim.S);
   }
-  function edit(m) { Net.close(); mode = 'edit'; sim = V = null; reset(); clearTags(); view(null); $('hud').hidden = true; document.body.classList.add('editing'); CD.Editor.open(m); layout(); }
-  function pause() { $('pGo').textContent = guide ? TX.gd.goOn : drill ? NT.goTrain : NT.goOn; $('pT').textContent = guide ? TX.gd.name : drill ? HT.train : mode === 'solo' ? NT.pause : NT.online; $('pN').textContent = mode === 'solo' ? '' : NT.noPause; $('pRe').textContent = mode === 'client' ? NT.askHost : guide ? TX.gd.re : drill ? NT.reset : NT.again; view('vPause'); }
+  function edit(m) { Net.close(); Quick.hide(); mode = 'edit'; sim = V = null; reset(); clearTags(); view(null); $('hud').hidden = true; document.body.classList.add('editing'); CD.Editor.open(m); layout(); }
+  function pause() { $('pGo').textContent = guide ? TX.gd.goOn : drill ? NT.goTrain : NT.goOn; $('pT').textContent = guide ? TX.gd.name : drill ? HT.train : mode === 'solo' ? NT.pause : NT.online; $('pN').textContent = mode === 'solo' ? Quick.on ? Quick.line() : '' : NT.noPause; $('pQ').hidden = !Quick.on; $('pRe').hidden = Net.quick; $('pRe').textContent = mode === 'client' ? NT.askHost : guide ? TX.gd.re : drill ? NT.reset : NT.again; view('vPause'); }
   function showEnd(w) {
     const S = G(); const win = w === me; $('endT').textContent = win ? NT.win : NT.lose; $('endE').textContent = win ? TX.en.win : TX.en.lose; cls($('vEnd'), 'lost', !win); $('endS').textContent = S.score[me] + ' : ' + S.score[1 - me];
     $('endP').textContent = win ? TX.lore.win : TX.lore.lose; { // 因果帳本統計
       const a = S.tally[me], b = S.tally[1 - me], pc = t => t.shot ? NT.pct(t.hit, t.shot, Math.min(100, Math.round(t.hit / t.shot * 100))) : '0'; $('endMe').textContent = Id.me || TX.you; $('endWho').textContent = foe();
       $('endL').innerHTML = [[a.borrow, b.borrow], [a.settle, b.settle], [a.short, b.short], [pc(a), pc(b)], [a.best, b.best], [a.snipe, b.snipe]].map((r, i) => '<tr><th scope="row">' + NT.tally[i] + '</th><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
     }
-    $('stEnd').hidden = true; $('bAgain').disabled = false; $('eEd').hidden = !fromEditor; again = [false, false]; view('vEnd');
+    $('stEnd').hidden = true; $('bAgain').disabled = false; $('eEd').hidden = !fromEditor; $('bNext').hidden = mode === 'solo' || !Net.quick; again = [false, false]; view('vEnd');
   }
   function restart() { if (guide) return Tut.start(0); if (mode === 'host') Net.send(startMsg()); begin(mode, 0, Maps.compile(map)); }
   function wantAgain(i) {
@@ -3879,23 +3907,26 @@
       if (Net.role === 'client' || shown('vJoin')) { status('stJoin', k, m); $('bGo').disabled = k === 'wait'; return; }
       status('stHost', k, m); $('outCode').textContent = code || '·····'; $('bCopy').disabled = $('bLink').disabled = !code;
     };
+    Net.onQueue = (k, w) => { Quick.bad = k === 'bad'; if (w) toast(w, 3); };
     Net.onOpen = l => {
+      if (Net.quick) { Id.op = ''; return Quick.found(); }
       if (Net.role === 'host') { Id.op = ''; Net.send(startMsg()); begin('host', 0, Maps.compile(map)); toast(NT.joined(l.kind)); } else status('stJoin', 'ok', NT.linked);
     };
     Net.onMsg = m => {
+      if (Quick.hit) { if (m.t === 'me') { if (Number.isInteger(m.h)) { Quick.h = m.h; if (Quick.n) Quick.draw(); } return; } if (Net.role === 'host' || m.t !== 'start') return; } // 倒數中：這時的 sim 是和 AI 的那一場，不收對方的操作
       if (Net.role === 'host') {
-        if (m.t === 'c' && sim) sim.cmd(1, m.c); else if (m.t === 'name') Id.op = Id.clean(m.n); else if (m.t === 'again') wantAgain(1); else if (m.t === 'ask') toast(NT.ask, 3);
+        if (m.t === 'c' && sim) sim.cmd(1, m.c); else if (m.t === 'name') { if (!Net.quick) Id.op = Id.clean(m.n); } else if (m.t === 'again') wantAgain(1); else if (m.t === 'ask' && !Net.quick) toast(NT.ask, 3);
         return;
       }
       if (m.t === 'start') {
         if (m.v !== Net.PROTO) return Net.lost(NT.ver);
         try { map = Maps.normalize(m.map); } catch (e) { return Net.lost(NT.badMap(e.message)); }
-        fromEditor = false; Id.op = Id.clean(m.n); Net.send({ t: 'name', n: Id.me }); begin('client', 1, Maps.compile(map)); toast(NT.synced(Maps.title(map)));
+        fromEditor = false; if (Net.quick) { if (!Maps.TEMPLATES.some(t => t.name === map.name)) map.name = '?'; } else { Id.op = Id.clean(m.n); Net.send({ t: 'name', n: Id.me }); } begin('client', 1, Maps.compile(map)); if (!Net.quick) toast(NT.synced(Maps.title(map)));
       } else if (mode !== 'client' || !V) return;
       else if (m.t === 's') { Net.unpack(V, m.s); Buf.push(m.k); Pred.sync(); updateKnow(V, me); }
       else if (m.t === 'e') { Net.unpack(V, m.s); Buf.push(m.k); Pred.sync(); m.l.forEach(onEvent); updateKnow(V, me); }
     };
-    Net.onLost = w => { if (mode === 'menu' && shown('vJoin')) { status('stJoin', 'bad', w); $('bGo').disabled = false; } else toMenu(NT.ended(w)); };
+    Net.onLost = w => { if (Net.was) return Quick.lost(w); if (mode === 'menu' && shown('vJoin')) { status('stJoin', 'bad', w); $('bGo').disabled = false; } else toMenu(NT.ended(w)); };
   }
   const copyText = CD.copyText = t => {
     const old = () => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 交給呼叫端提示 */ } a.remove(); return ok; };
@@ -3908,6 +3939,8 @@
     tap('mapP', () => cyc(-1)); tap('mapX', () => cyc(1));
     tap('bSolo', () => { if (Tut.ask()) return view('vAsk'); goLand(); solo(list[pick].m); }); tap('bHost', () => { goLand(); host(list[pick].m); }); bindTrain(); tap('bEdit', () => edit(list[pick].m));
     tap('bJoin', () => { Net.close(); view('vJoin'); $('bGo').disabled = false; status('stJoin', '', NT.waitCode); $('inCode').focus(); }); tap('bGo', () => { goLand(); $('inCode').blur(); Net.join($('inCode').value); });
+    tap('bQuick', () => { if (Maps.read('cdj-ip', 0)) Quick.go(); else view('vQuick'); }); tap('qGo', () => { Maps.write('cdj-ip', 1); Quick.go(); }); tap('bNext', () => Quick.go());
+    tap('pQ', () => { Net.close(); $('pQ').hidden = true; $('pRe').hidden = false; $('pN').textContent = NT.qStop; }); for (const k of ['pointerdown', 'pointermove', 'keydown']) addEventListener(k, () => { Quick.act = performance.now(); }, { passive: true, capture: true });
     tap('bHostRetry', () => Net.host()); tap('bCopy', () => copyText($('outCode').textContent).then(ok => flash('bCopy', ok, NT.copied, NT.copy)));
     const link = () => location.origin + location.pathname + '?room=' + $('outCode').textContent; $('bLink').hidden = !/^http/.test(location.protocol) || root.top !== root; // 本機檔案或嵌在別的頁面裡時，連結沒有意義
     tap('bLink', () => { const go = () => copyText(link()).then(ok => flash('bLink', ok, NT.copiedL, NT.link)); if (navigator.share && mq('(pointer:coarse)')) navigator.share({ title: NT.share, url: link() }).catch(e => { if (e.name !== 'AbortError') go(); }); else go(); });

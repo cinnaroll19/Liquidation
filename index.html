@@ -151,6 +151,8 @@
   </div>
 </div>
 
+<div id="qf" hidden role="status"></div>
+
 <!-- ════════ 選單 ════════ -->
 <div id="menu" class="scr">
   <div class="card" id="vMain" hidden>
@@ -166,7 +168,7 @@
     <div id="picks"><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div><div class="note pd" data-desc="hero"></div></div>
     <div class="pk" id="lvRow"><span>AI</span><div class="seg" data-pick="lv" role="group" data-tl="lv"></div></div>
     <div class="btns">
-      <button class="btn pri" id="bSolo" data-t="solo"></button>
+      <div class="duo"><button class="btn pri" id="bSolo" data-t="solo"></button><button class="btn" id="bQuick" data-t="quick"></button></div>
       <div class="duo"><button class="btn" id="bHost" data-t="host"></button><button class="btn" id="bJoin" data-t="join"></button></div>
       <div class="ghost"><button id="bTut" data-t="tut"></button><button id="bTrain" data-t="train"></button><button id="bEdit" data-t="edit"></button><button id="bHow" data-t="how"></button></div>
     </div>
@@ -176,6 +178,13 @@
     <h2 data-t="askT"></h2>
     <p class="note" data-t="askP"></p>
     <div class="btns"><button class="btn pri" id="kGo" data-t="askGo"></button><button class="btn" id="kNo" data-t="askNo"></button></div>
+  </div>
+
+  <div class="card" id="vQuick" hidden>
+    <h2 data-t="quick"></h2>
+    <p data-t="qP"></p>
+    <p class="note" data-t="qN"></p>
+    <div class="btns"><button class="btn pri" id="qGo" data-t="qGo"></button><button class="btn" data-back data-t="ret"></button></div>
   </div>
 
   <div class="card" id="vTut" hidden>
@@ -223,6 +232,7 @@
     <div class="pk"><span data-t="hero"></span><div class="seg hc" data-pick="hero" role="group" data-tl="pickHero"></div></div><div class="note pd" data-desc="hero" data-next></div>
     <div class="btns">
       <button class="btn pri" id="pGo" data-t="goOn"></button>
+      <button class="btn" id="pQ" hidden data-t="qStop"></button>
       <button class="btn" id="pRe" data-t="again"></button>
       <button class="btn" id="pOpts" data-t="opts"></button>
       <button class="btn" id="pEd" hidden data-t="toEd"></button>
@@ -238,7 +248,7 @@
     <p id="endP"></p>
     <table class="led"><caption data-t="tally"></caption><thead><tr><th></th><th scope="col" id="endMe"></th><th scope="col" id="endWho"></th></tr></thead><tbody id="endL"></tbody></table>
     <div class="st" id="stEnd" role="status" hidden></div>
-    <div class="btns"><button class="btn pri" id="bAgain" data-t="rematch"></button><button class="btn" id="eEd" hidden data-t="toEd"></button><button class="btn" data-back data-t="toMenu"></button></div>
+    <div class="btns"><button class="btn pri" id="bAgain" data-t="rematch"></button><button class="btn" id="bNext" hidden data-t="qNext"></button><button class="btn" id="eEd" hidden data-t="toEd"></button><button class="btn" data-back data-t="toMenu"></button></div>
   </div>
 
   <div class="card" id="vFull" hidden>

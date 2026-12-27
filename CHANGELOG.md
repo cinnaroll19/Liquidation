@@ -5,6 +5,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ## Unreleased
 
 ### Added
+- Quick match: pairs you with another waiting player. You fight the AI meanwhile and switch over after a three second countdown. No server of our own, no ranks, and strangers do not see your name
 - English interface. New visitors get their browser's language, everyone can switch in the settings, and existing players keep Chinese until they do
 - Two players can use different languages in the same online match
 - The map mechanics cards have a second set of pictures with English labels

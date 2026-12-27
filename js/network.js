@@ -2,12 +2,14 @@
    network.js — Host 權威制網路層
    · 單人打 AI：本機就是 Host，不需要任何連線
    · 1v1 連線：PeerJS（WebRTC），5 碼房號；Host 開局時送出自訂地圖 JSON
+   · 快速匹配：同一套 PeerJS，約好幾個固定的等候位，不需要自己的伺服器
    · 同一個瀏覽器的兩個分頁可走 BroadcastChannel，斷網也能自己測
    Client 只送操作指令（移動是一筆筆「輸入＋時間」，Host 照順序重播）；Host 每秒 30 次廣播精簡狀態，事件即時送出。
    ════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
   const CD = root.CD = root.CD || {}, NX = CD.TX.net;
+  const SEATS = 5; // 快速匹配的等候位數量：同時正在交涉的組數上限，不是人數上限
   const PROTO = 23, PREFIX = 'causality-jungle-pvp-v23-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
@@ -35,16 +37,16 @@
       return Promise.race([get, new Promise(r => setTimeout(r, 2500, []))]).then(cfg);
     },
 
-    PROTO, link: null, peer: null, bc: null, role: null, code: '', timer: 0, seen: 0, gen: 0,
+    PROTO, link: null, peer: null, bc: null, role: null, quick: false, was: false, code: '', timer: 0, seen: 0, gen: 0,
     /* 由 game.js 接手的回呼 */
-    onState() {}, onOpen() {}, onMsg() {}, onLost() {},
+    onState() {}, onOpen() {}, onMsg() {}, onLost() {}, onQueue() {},
 
     send(o) { if (Net.link) Net.link.send(o); },
 
     close() {
       Net.gen++; clearTimeout(Net.timer);
       const l = Net.link, p = Net.peer, b = Net.bc;
-      Net.link = Net.peer = Net.bc = Net.role = null;
+      Net.link = Net.peer = Net.bc = Net.role = null; Net.quick = false;
       if (l) { try { l.send({ t: 'bye' }); } catch (e) {} setTimeout(() => l.close(), 60); }
       setTimeout(() => { try { p && p.destroy(); } catch (e) {} try { b && b.close(); } catch (e) {} }, 120);
     },
@@ -59,9 +61,9 @@
       Net.seen = performance.now();
       if (m.t === 'bye') return Net.lost(NX.left);
       if (m.t === 'full') return Net.lost(NX.full);
-      Net.onMsg(m);
+      try { Net.onMsg(m); } catch (e) { Net.lost(NX.broken); } // 對方送來看不懂的東西：結束連線，不讓畫面卡在半套狀態
     },
-    lost(why) { if (!Net.link) return; Net.close(); Net.onLost(why); },
+    lost(why) { if (!Net.link) return; Net.was = Net.quick; Net.close(); Net.onLost(why); }, // was：斷掉的這一場是不是快速匹配配到的
 
     /* PeerJS 沒載到就再試備援 CDN；全部失敗回傳 false，單人與編輯器照常 */
     lib() {
@@ -174,6 +176,90 @@
           });
         });
       }, 350);
+    },
+
+    /* ── 快速匹配 ──
+       PeerJS 的 ID 同一時間只有一個人能用，所以拿幾個固定的 ID 當「等候位」：
+         1. 從 0 號位開始坐。坐得下＝沒人在等，就坐著等（Host）
+         2. 坐不下＝有人在等，換個臨時 ID 去敲門（Client）。對方回 hi，這邊回 ok，兩邊才算配上
+         3. 對方正忙，或兩邊網路不通，就試下一個位子
+       坐在後面位子的人每隔十秒左右回頭敲前面的門，免得兩個人各等各的。配上後 5 秒就讓出位子。
+       onQueue(狀態, 原因)：seek 找人中、wait 坐下來等了、bad 連不上配對伺服器（會自己重試）；配上了走 onOpen，角色在 Net.role */
+    find() {
+      Net.close();
+      const g = ++Net.gen, me = 'q' + Math.random(), all = new Set(), shun = {}; let hold = null, tries = 0, config = null, knocker = null;
+      Net.role = 'find'; Net.quick = true; Net.peer = { destroy() { all.forEach(kill); } };
+      const free = () => g === Net.gen && !Net.link, later = (f, t) => setTimeout(() => { if (free()) f(); }, t);
+      const kill = p => { all.delete(p); try { p.destroy(); } catch (e) { /* 已經關了 */ } };
+      const meet = (l, role, p) => { // p：載著這條連線的 Peer。五秒後離開配對伺服器、讓出位子，和對手的連線不受影響
+        if (!free() || !Net.attach(l)) return false; Net.role = role; all.forEach(q => { if (q !== p) kill(q); });
+        if (p) setTimeout(() => { try { p.disconnect(); } catch (e) { /* 已經斷了 */ } }, 5000); Net.onOpen(l); return true;
+      };
+
+      /* 同一個瀏覽器的其他分頁：號碼大的當 Host */
+      const bc = Net.bc = Net.openTabs('q', m => {
+        if (g !== Net.gen) return;
+        if (Net.link) { if (m.to === me && Net.link.to === m.from) Net.recv(Net.link, m.d); return; }
+        if (m.seek) { if (me < m.from) bc.postMessage({ from: me, seek: true }); else { bc.postMessage({ to: m.from, from: me, sit: true }); meet(Net.tabLink(bc, me, m.from), 'host'); } }
+        else if (m.to === me && m.sit) meet(Net.tabLink(bc, me, m.from), 'client');
+      });
+
+      const make = (id, ok, bad) => { // 開一個 Peer；bad 收到 PeerJS 的錯誤種類
+        let p; try { p = id ? new root.Peer(PREFIX + id, { debug: 0, config }) : new root.Peer({ debug: 0, config }); } catch (e) { return bad('no-start'); }
+        all.add(p); let up = false; const t = setTimeout(() => { if (!up) { kill(p); if (free()) bad('timeout'); } }, 12000);
+        p.on('open', () => { if (up) return; up = true; clearTimeout(t); if (free()) ok(p); else kill(p); });
+        p.on('error', e => {
+          if (e.type === 'peer-unavailable') { const f = p.miss; p.miss = null; if (f) f('gone'); return; }
+          if (!up) { up = true; clearTimeout(t); kill(p); if (free()) bad(e.type); }
+        });
+        return p;
+      };
+      const down = () => { knocker = null; all.forEach(kill); Net.onQueue('bad', tries ? '' : NX.noServer); later(() => sit(0), Math.min(30000, 4000 * 2 ** tries++)); };
+
+      /* 坐 s 號位，等人敲門 */
+      const sit = s => {
+        if (s >= SEATS) return later(() => sit(0), 2000 + Math.random() * 3000); if (shun[s] > performance.now()) return sit(s + 1);
+        make('q' + s, p => {
+          tries = 0; if (knocker) kill(knocker); knocker = null; Net.onQueue('wait');
+          p.on('connection', c => {
+            const l = Net.peerLink(c), drop = why => { if (Net.link === l) Net.lost(why); else if (hold === l) hold = null; };
+            c.on('open', () => {
+              if (!free() || hold) { l.send({ t: 'full' }); setTimeout(() => l.close(), 300); return; }
+              hold = l; l.send({ t: 'hi' }); setTimeout(() => { if (hold === l && Net.link !== l) { hold = null; l.close(); } }, 4000);
+            });
+            c.on('data', d => {
+              if (Net.link === l) return Net.recv(l, d); if (hold !== l || !d || d.t !== 'ok') return;
+              hold = null; meet(l, 'host', p);
+            });
+            c.on('close', () => drop(NX.gone)); c.on('error', () => drop(NX.broken));
+          });
+          p.on('disconnected', () => { if (!free() || !all.has(p)) return; kill(p); Net.onQueue('seek'); later(() => sit(0), 2500); }); // 手機切到背景時訊號伺服器常斷線：重新排
+          const back = (k = 0) => { // 前面每個位子都敲一遍，再休息
+            if (!all.has(p)) return; if (k >= s) return later(back, 8000 + Math.random() * 6000);
+            if (hold || shun[k] > performance.now()) return back(k + 1); knock(p, k, () => back(k + 1));
+          };
+          if (s) later(back, 5000 + Math.random() * 4000);
+        }, e => { if (e === 'unavailable-id') seek(s); else down(); });
+      };
+      /* s 號位有人：用臨時 ID 去敲門 */
+      const seek = s => {
+        const go = p => { knocker = p; knock(p, s, why => { if (why === 'gone' && !shun['r' + s]) { shun['r' + s] = 1; sit(s); } else { delete shun['r' + s]; sit(s + 1); } }); }; // 剛好走了就再坐一次
+        if (knocker && !knocker.disconnected && !knocker.destroyed) go(knocker); else make('', go, down);
+      };
+      const knock = (p, s, next) => {
+        let over = false, c; const end = why => { if (over) return; over = true; clearTimeout(t); p.miss = null; if (why === 'late') shun[s] = performance.now() + 60000; try { c && c.close(); } catch (e) { /* 還沒接上 */ } if (free()) next(why); };
+        const t = setTimeout(() => end('late'), 10000); p.miss = end; // 十秒還接不上＝兩邊網路不通，一分鐘內不再試這個位子
+        try { c = p.connect(PREFIX + 'q' + s, { reliable: true, serialization: 'json' }); } catch (e) { return end('gone'); } if (!c) return end('gone'); const l = Net.peerLink(c);
+        c.on('data', d => {
+          if (Net.link === l) return Net.recv(l, d); if (over || !d) return; if (d.t !== 'hi' || hold || !free()) return end('full');
+          over = true; clearTimeout(t); p.miss = null; l.send({ t: 'ok' }); meet(l, 'client', p);
+        });
+        c.on('close', () => { if (Net.link === l) Net.lost(NX.gone); else end('full'); }); c.on('error', () => { if (Net.link === l) Net.lost(NX.broken); else end('late'); });
+      };
+
+      Net.onQueue('seek'); if (bc) bc.postMessage({ from: me, seek: true });
+      const go = () => Net.lib().then(ok => ok && Net.ice()).then(ok => { if (!free()) return; if (ok) { config = ok; sit(0); } else { Net.onQueue('bad', tries ? '' : NX.noPeer); later(go, Math.min(60000, 8000 * 2 ** tries++)); } });
+      go();
     }
   };
 
@@ -210,7 +296,7 @@
   /* 就地寫回 Client 的狀態物件（保留地圖與物品記憶） */
   Net.unpack = (S, a) => {
     const M = S.M, W = M.W, C = (x, z) => ({ x, y: M.lv[z * W + x], z });
-    S.phase = PH[a[0]]; S.pt = a[1]; S.round = a[2]; S.score = [a[3], a[4]]; S.winner = a[5]; S.time = a[6];
+    S.phase = PH[a[0]]; S.pt = +a[1] || 0; S.round = a[2] | 0; S.score = [a[3] | 0, a[4] | 0]; S.winner = a[5] | 0; S.time = +a[6] || 0;
     S.items = { gun: itemIn(a[7][0]), shield: itemIn(a[7][1]) };
     S.walls = a[17].map(w => w ? { t: w[0], c: w[1], h: w[2] } : null); S.scafs = a[18].map(q => q ? { foot: C(q[0], q[1]), top: C(q[2], q[3]), t: q[4] } : null);
     S.fakes = a[19].map(f => f ? { pos: { x: f[0], y: f[1], z: f[2] }, cell: CD.cellAt(M, f[0], f[2]), vx: f[3], vz: f[4], ang: f[5], t: f[6], air: !!f[7], pit: 0 } : null);
@@ -220,7 +306,7 @@
     S.p = a[11].map((q, i) => ({
       i, pos: { x: q[0], y: q[1], z: q[2] }, cell: CD.cellAt(M, q[0], q[2]), vx: q[3], vz: q[4], vy: q[5], kx: q[6], kz: q[7], ang: q[8], pit: q[9], face: q[10], faceT: 0,
       hp: q[11], sh: q[12], ammo: q[13], cd: q[14], stun: q[15], axe: q[17], rev: q[18], carry: KI[q[19]] || null,
-      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: q[26], cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], fr: q[42], chg: q[43] || 0, ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), free: q[20] & 64 ? 1 : 0, hist: [],
+      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: CD.HEROES[q[26]] ? q[26] | 0 : 0, cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], fr: q[42], chg: q[43] || 0, ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), free: q[20] & 64 ? 1 : 0, hist: [],
       debts: q[21].map(d => ({ k: KI[d[0]], t: d[1], max: d[2], st: ST[d[3]] }))
     }));
     if (M.alts && M.alts[a[24]]) { S.alt = a[24]; M.items = M.alts[a[24]]; } S.frag = a[25].map(t => ({ on: !t, t }));

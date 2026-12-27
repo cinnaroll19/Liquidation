@@ -137,6 +137,21 @@ test('two tabs of one browser can play each other without a network', T, async t
   assert.deepEqual(v.errors, []);
 });
 
+test('two tabs: quick match pairs strangers while they fight the AI', T, async t => {
+  const v = await visitor(t, { peer: false, width: 640, height: 360, saved: { 'cdj-name': '"nickname"' } }), pages = [await v.open(), await v.open('?lang=en')];
+  for (const p of pages) {                                       // the notice about direct connections comes once
+    await p.bringToFront(); await p.click('#bQuick'); assert.match(await p.textContent('#vQuick'), /IP/); await p.click('#qGo');      // PeerJS is blocked here: only the other tab can answer
+    assert.equal(await p.evaluate(() => localStorage.getItem('cdj-ip')), '1'); if (p === pages[0]) { await p.waitForFunction(() => /^(尋找對手 0:|連不上，重試中)/.test(document.getElementById('rndS').textContent)); await p.evaluate(() => localStorage.removeItem('cdj-ip')); }
+  }
+  await Promise.all(pages.map((p, i) => p.waitForFunction(w => new RegExp(w).test(document.getElementById('qf').innerText) && CD.Game.mode === 'solo', i ? 'Rival found' : '找到對手')));
+  await Promise.all(pages.map(p => p.waitForFunction(() => /^(host|client)$/.test(CD.Game.mode) && CD.Game.state?.phase === 'play' && document.getElementById('qf').hidden)));
+  const see = p => p.evaluate(() => ({ mode: CD.Game.mode, size: CD.Game.state.M.W + '×' + CD.Game.state.M.D, floor: [...CD.Game.state.M.g].join(''), name: document.getElementById('nmOp').textContent })), [a, b] = await Promise.all(pages.map(see));
+  assert.deepEqual([a.mode, b.mode].sort(), ['client', 'host']); assert.equal(a.size, '25×19'); assert.equal(a.floor, b.floor); assert.deepEqual([a.name, b.name], ['對手', 'Rival'], 'strangers do not see the name you chose');
+  await pages[1].evaluate(() => CD.Game.menu());                 // one of them leaves
+  await pages[0].waitForFunction(() => CD.Game.mode === 'menu' && /快速匹配/.test(document.getElementById('netNote').textContent));
+  assert.deepEqual(v.errors, []);
+});
+
 test('examples/room-chat.html: network.js works outside the game', T, async t => {
   const v = await visitor(t, { peer: false }), a = await v.open('examples/room-chat.html'), b = await v.open('examples/room-chat.html');
   await a.click('#host');

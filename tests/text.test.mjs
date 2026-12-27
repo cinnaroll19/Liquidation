@@ -88,3 +88,9 @@ test('each language has its own mechanics cards, and the rules do not depend on 
   assert.ok(Object.keys(a.events).length > 5);
   assert.deepEqual([a.score, a.events, plain(a.state.p.map(p => p.pos))], [b.score, b.events, plain(b.state.p.map(p => p.pos))]);
 });
+
+test('a stranger can only make our own sentences appear', () => {
+  const CD = loadEngine({ lang: 'en' }), zh = CD.LANG['zh-Hant'].no, k = Object.keys(zh).find(q => typeof zh[q] === 'string');
+  assert.equal(CD.local('buy gold at example.com', true), ''); assert.equal(CD.local({ x: 1 }, true), '');
+  assert.equal(CD.local(CD.TX.no[k], true), CD.TX.no[k]); assert.equal(CD.local(zh[k], true), CD.TX.no[k]);
+});

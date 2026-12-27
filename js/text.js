@@ -228,6 +228,7 @@
       goOn: '繼續對戰', goTrain: '繼續練習', pause: '暫停', online: '連線對戰進行中', noPause: '對局不會暫停，請儘速返回。', askHost: '請 Host 重新開局', reset: '重置場地', again: '重新開局',
       win: '最終勝利', lose: '宣告破產', tally: ['預支次數', '結清次數', '做空致死', '命中（命中率）', '最高連續命中', '長弓命中'], pct: (h, s, p) => h + '／' + s + '（' + p + '%）', rematch: '對手要求再戰',
       joined: k => '對手已加入（' + k + '）', linked: '已連上 Host，正在同步地圖…', ask: '對手要求重新開局：開啟選單按「重新開局」', ver: '雙方的遊戲版本不同，請重新整理網頁。', badMap: e => '收到的地圖有誤：' + e, synced: n => '已同步地圖「' + n + '」', ended: w => '連線對戰已結束：' + w,
+      qSeek: t => '尋找對手 ' + t, qBad: '連不上，重試中', qTip: '正在尋找對手，先和 AI 打。找到人會倒數 3 秒換過去', qHit: '找到對手', qFoe: n => '對手：' + n, qNext: '對方離開了，繼續找下一位', qIdle: '太久沒有動作，已停止尋找對手', qStop: '已停止尋找對手', qLeft: '想找下一位，再按一次「快速匹配」。',
       manual: '請手動複製', copied: '已複製', copy: '複製房號', copiedL: '連結已複製', link: '傳邀請連結', share: '清算 LIQUIDATION', waitCode: '等待輸入房號。', waitAgain: '等待對手同意…', asked: '已向 Host 請求重新開局', noFull: '這裡無法全螢幕', timeout: '連線逾時，對手沒有回應。',
       no3: 'Three.js 載入失敗。首次開啟需要網路下載 3D 函式庫，請確認網路後重新載入。', noGL: '這個瀏覽器目前無法使用 WebGL。請開啟硬體加速，或改用新版 Chrome、Safari、Edge、Firefox。'
     },
@@ -263,7 +264,7 @@
       keys: '自訂按鍵', smaller: '縮小', bigger: '放大', size: '大小', reset: '重設', cancel: '取消', done: '完成',
       back: '返回主選單', mapName: '地圖名稱', undo: '復原', redo: '重做', file: '存檔／載入', brush: '筆刷', mapSize: '地圖尺寸', mirror: '對稱', tide: '漲退潮', dark: '跳電', dry: '乾地', restore: '還原預設', fit: '重設縮放', viewL: '視角左轉 90 度', viewR: '視角右轉 90 度', edTest: '直接對戰 AI 試玩', edHost: '用這張圖開連線房',
       sheet: '存檔與地圖碼', close: '關閉', save: '存到這台裝置', blank: '空白新地圖', loadT: '載入地圖（內建地圖＝預設的樣子）', json: 'JSON 地圖碼', copy: '複製', paste: '貼上', apply: '套用地圖碼',
-      id: '玩家 ID', id8: '最多 8 字', prevMap: '上一張地圖', nextMap: '下一張地圖', hero: '英雄', pickHero: '選擇英雄', lv: 'AI 難度', solo: '單人對戰 AI', host: '建立連線房', join: '加入房間', train: '訓練場', edit: '編輯器', how: '契約法則', full: '全螢幕',
+      id: '玩家 ID', id8: '最多 8 字', prevMap: '上一張地圖', nextMap: '下一張地圖', hero: '英雄', pickHero: '選擇英雄', lv: 'AI 難度', solo: '單人對戰 AI', quick: '快速匹配', qP: '系統會幫你找另一個也在等的玩家。等的時候先和 AI 打，找到人就倒數 3 秒換過去。', qN: '兩台裝置會直接連線，懂技術的對手有可能查到你的網路位址（IP），從中推測你在哪個城市、用哪家電信。對方看不到你取的 ID。', qGo: '開始找對手', qNext: '換一個對手', qStop: '取消匹配', host: '建立連線房', join: '加入房間', train: '訓練場', edit: '編輯器', how: '契約法則', full: '全螢幕',
       mapI: '地圖機制', mcHap: '會發生什麼', mcDo: '你該怎麼做', mcPrev: '上一個', mcNext: '下一個', mcFight: '開始實戰', mcSkip: '略過，直接實戰', tut: '新手引導', askT: '首次立約', askP: '新手引導約三分鐘，一次只教一件事。之後仍可從主選單重看。', askGo: '開始引導', askNo: '略過，直接對戰', tutT: '引導完成', tutP: '你已知曉代價。帳本，從此刻起算。', tutN: '還沒教的有：各英雄技能，可到訓練場練習。地圖機制隨時能在選地圖旁的「地圖機制」重看。', tutSolo: '挑戰簡單 AI',
       copyCode: '複製房號', link: '傳邀請連結', newCode: '換一個房號', ret: '返回', joinNote: '輸入 Host 給你的 5 位數房號，地圖會自動同步。', code: '房號', waitCode: '等待輸入房號。', connect: '連線',
       turnT: '將手機轉為橫向', turnP: '轉向後自動開戰。若沒有反應，請先關閉手機的「直向鎖定」。', portrait: '維持直向', pause: '暫停', goOn: '繼續對戰', again: '重新開局', toEd: '回到地圖編輯器', toMenu: '返回主選單',
@@ -346,7 +347,7 @@
   };
 
   /* 連線時，規則擋下動作的原因由 Host 寫好才送來。兩邊語言不同時，找出是哪一句，換成這邊的說法 */
-  CD.local = m => {
+  CD.local = (m, strict) => { // strict：對方是陌生人時，只顯示我們自己寫過的句子
     const TX = CD.TX, esc = q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const word = (A, w) => { for (const t of ['orig', 'goods', 'debt', 'thing']) for (const k in A[t]) if (A[t][k] === w) return TX[t][k]; for (const k in A.sk) if (A.sk[k].n === w) return TX.sk[k].n; return w; };
     const find = (A, a, b) => {
@@ -357,7 +358,7 @@
       }
       return '';
     };
-    if (typeof m !== 'string') return ''; for (const k in CD.LANG) if (CD.LANG[k] !== TX) { const r = find(CD.LANG[k], CD.LANG[k].no, TX.no); if (r) return r; } return m;
+    if (typeof m !== 'string') return ''; for (const k in CD.LANG) if (strict || CD.LANG[k] !== TX) { const r = find(CD.LANG[k], CD.LANG[k].no, TX.no); if (r) return r; } return strict ? '' : m;
   };
 
   /* 把固定文字填進網頁。內容都來自上面這份表，不含玩家輸入 */

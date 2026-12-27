@@ -22,13 +22,15 @@ export function rng(seed) {
 }
 
 /** A fresh, isolated copy of the engine. Returns the same `CD` namespace the page uses. */
-export function loadEngine({ seed = 1, storage = new Map(), lang } = {}) {
+export function loadEngine({ seed = 1, storage = new Map(), lang, globals } = {}) {
   if (lang) storage.set('cdj-lang', JSON.stringify(lang));   // without it the engine speaks Chinese, as it always did outside a browser
   const g = {
     console, setTimeout, clearTimeout, URL, performance,
     addEventListener() {},                       // game.js registers one debug shortcut at load time
     localStorage: { getItem: k => storage.has(k) ? storage.get(k) : null, setItem: (k, v) => { storage.set(k, String(v)); }, removeItem: k => { storage.delete(k); } }
+
   };
+  Object.assign(g, globals);                     // e.g. a stand-in for PeerJS, see quickmatch.test.mjs
   g.globalThis = g;
   const ctx = vm.createContext(g);
   vm.runInContext('Math', ctx).random = rng(seed);

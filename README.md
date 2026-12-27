@@ -20,7 +20,7 @@ A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or 
 - **13 heroes** with two skills each, from smoke and tow hooks to freezing a contract.
 - **11 built-in maps** with three height levels, tides, blackouts, trains, zip lines and one-way teleporters, plus a **map editor** whose maps can be shared as text.
 - **Three AI levels** that play under the same fog of war as you.
-- **Online 1v1** with a five-digit room code, peer to peer over WebRTC.
+- **Online 1v1**, peer to peer over WebRTC: quick match pairs you with whoever is waiting while you fight the AI, or invite a friend with a five-digit room code.
 - **Training ground and a guided tutorial.**
 - **Mouse and keyboard or dual-stick touch**, with a layout you can rearrange.
 - **English and Traditional Chinese.** Two players can use different languages in one match.
@@ -60,6 +60,10 @@ python3 -m http.server 8000      # then open http://localhost:8000
 ```
 
 The first visit needs an internet connection, because Three.js and PeerJS come from a CDN. To host your own copy, publish the repository root with any static host. `.nojekyll` is there for GitHub Pages.
+
+### Quick match
+
+Press **Quick match**. You fight the AI until another player turns up, then both of you switch over after a three second countdown. The map is a random small one, and strangers see your hero but not your name. There are no ranks. The two devices connect directly, so a technical rival might find your IP address; the game tells you this the first time.
 
 ### Online play across networks（跨網連線）
 

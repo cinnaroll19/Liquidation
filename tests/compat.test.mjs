@@ -44,7 +44,7 @@ test('a corrupted save is skipped instead of breaking the game', () => {
 /* Players' settings live under these keys. Renaming one silently resets it for everybody. */
 test('storage keys are unchanged', () => {
   const src = ['text', 'game', 'map_data', 'update', 'stage'].map(f => read(`js/${f}.js`)).join('\n');
-  for (const k of ['maps', 'draft', 'name', 'lv', 'gfx', 'ori', 'touch', 'mute', 'keys', 'zf', 'train', 'guide', 'coach', 'ver', 'lang']) assert.ok(src.includes(`'cdj-${k}'`), 'cdj-' + k);
+  for (const k of ['maps', 'draft', 'name', 'lv', 'gfx', 'ori', 'touch', 'mute', 'keys', 'zf', 'train', 'guide', 'coach', 'ver', 'lang', 'ip']) assert.ok(src.includes(`'cdj-${k}'`), 'cdj-' + k);
   assert.ok(src.includes(`'cdj-' + k`), 'cdj-hero and cdj-lv are read in a loop');
 });
 
