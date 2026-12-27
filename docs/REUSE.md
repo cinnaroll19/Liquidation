@@ -1,8 +1,8 @@
 # Parts you can reuse
 
-> 中文摘要：這頁只列實際能拆出去用的東西，並寫清楚各自還依賴什麼。授權尚未生效前，請先看 [LICENSING.md](LICENSING.md)。
+> 中文摘要：這頁只列實際能拆出去用的東西，並寫清楚各自還依賴什麼。程式採 MIT 授權，複製時請保留 [LICENSE](../LICENSE) 的聲明。
 
-No licence is in force yet: read [LICENSING.md](LICENSING.md) before copying code. These are files from a game, not published packages. There are no npm releases and no promise that their interfaces stay the same.
+Everything on this page is under the [MIT License](../LICENSE): keep the copyright notice when you copy a file. These are files from a game, not published packages. There are no npm releases and no promise that their interfaces stay the same.
 
 ## Works on its own today
 

@@ -1,6 +1,6 @@
 # Third-party notices
 
-The game loads the libraries below from public CDNs at run time. They are not copied into this repository; `package.json` pins the same versions for the tests only. Each keeps its own licence, whatever licence this project uses for its own code.
+The game loads the libraries below from public CDNs at run time. They are not copied into this repository; `package.json` pins the same versions for the tests only. Each keeps its own licence. The project's own work is under the [MIT License](LICENSE).
 
 | Component | Version | Used for | Where it comes from | Licence |
 |---|---|---|---|---|

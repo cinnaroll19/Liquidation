@@ -5,7 +5,7 @@
   "description": "A 1v1 isometric browser duel about borrowing weapons, settling the debt and shorting your opponent. This file is only for tests; the game itself has no build step.",
   "homepage": "https://cinnaroll19.github.io/Liquidation/",
   "repository": { "type": "git", "url": "git+https://github.com/cinnaroll19/Liquidation.git" },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node tools/serve.mjs",

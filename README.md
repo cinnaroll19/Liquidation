@@ -104,4 +104,4 @@ Bug reports, maps and small fixes are welcome. Start with [CONTRIBUTING.md](CONT
 
 ## Licence
 
-**No licence has been granted yet.** The maintainer intends to put the project's own code under the MIT License, and is still confirming what it will cover. Until a `LICENSE` file appears in this repository, all rights are reserved. [docs/LICENSING.md](docs/LICENSING.md) lists every kind of file and where it came from, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) covers other people's work.
+The project's own work is under the [MIT License](LICENSE): code, maps, sounds, textures, models, text, documentation and screenshots. Two things are not covered: the hourglass logo and app icon in `icons/`, and other people's work listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). [docs/LICENSING.md](docs/LICENSING.md) says where every kind of file came from.

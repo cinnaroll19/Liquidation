@@ -12,7 +12,7 @@
 
 - [ ] Saves and `cdj-*` keys still work / 舊存檔仍可讀
 - [ ] Protocol number raised, if the snapshot changed / 快照有改就加版號
-- [ ] I have the rights to everything I added, and named its source / 新增內容我有權利使用，並註明來源
+- [ ] I have the rights to everything I added, named its source, and agree to publish it under the MIT License / 新增內容我有權利使用、已註明來源，並同意以 MIT 授權公開
 - [ ] Substantial AI-written parts are mentioned above / 大量使用 AI 產生的部分已註明
 - [ ] `CHANGELOG.md` updated, if players or developers will notice
 

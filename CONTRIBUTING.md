@@ -2,11 +2,11 @@
 
 Thank you for taking a look. This is a small hobby project with one maintainer, so answers can take a few days. 可以用中文或英文，都歡迎。
 
-## Before you start: the licence
+## Licence of contributions
 
-No licence is in force yet (see [docs/LICENSING.md](docs/LICENSING.md)). Until that is settled, issues, maps to try and test results are the most useful contributions. **Please do not send large code changes yet.** Once a licence is in place, contributions will be accepted under that same licence.
+The project is under the [MIT License](LICENSE); [docs/LICENSING.md](docs/LICENSING.md) lists the exceptions. By sending a contribution you agree that it is published under the same licence. Please open an issue before starting on a large change, so that no work is wasted.
 
-授權確認之前，最有幫助的是回報問題、試玩結果和測試。大範圍的程式修改請先等授權生效。
+本專案採用 MIT License；送出貢獻，就表示同意用同一份授權公開。大範圍的修改請先開 Issue 討論。
 
 ## Report a bug
 

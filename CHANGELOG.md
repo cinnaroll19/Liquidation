@@ -8,7 +8,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Automated tests for syntax, rules, maps, save and protocol compatibility, AI matches and the real page in a browser, with a GitHub Actions workflow
 - Examples: headless AI matches, a map checker, and pages that use the network and audio modules on their own
 - English README, contribution guide, architecture and module documentation, issue and pull request templates
-- Licensing inventory and third-party notices
+- MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
 - The spawn points in the map editor are now called 甲方 and 乙方
