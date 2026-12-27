@@ -34,7 +34,7 @@ test('index.html refers only to files in the repository or to HTTPS', () => {
 test('scripts load in dependency order', () => {
   const order = [...read('index.html').matchAll(/<script src="js\/([a-z_]+)\.js"/g)].map(m => m[1]);
   const before = (a, b) => assert.ok(order.indexOf(a) >= 0 && order.indexOf(a) < order.indexOf(b), `${a} must load before ${b}`);
-  before('text', 'map_data'); before('map_data', 'game'); before('network', 'game'); before('ai', 'game'); before('editor', 'game'); before('game', 'update');
+  before('text', 'text_en'); before('text_en', 'map_data'); before('map_data', 'game'); before('network', 'game'); before('ai', 'game'); before('editor', 'game'); before('game', 'update');
 });
 
 test('no credentials are committed', () => {

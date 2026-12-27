@@ -46,7 +46,7 @@ Optional: `theme` (`harbor`, `site`, `market`, `metro`, `vault`), `dry` (low gro
 
 The editor keeps one map object, `CD.Editor.map`, and changes it only through `paint()` → `cell()`. `cell()` holds the rules for each brush and returns a message if a tile is not allowed there. After a stroke the map is normalised, the old version goes on the undo list, and the 3D view is rebuilt from the same `compile()` the game uses. What you see is therefore what will be played.
 
-To add a tile type: a symbol in `OBJ` in `map_data.js`, what it does in `compile()` and in the simulation, a brush in `BRUSH`, its name in `js/text.js`, its look in `CD.View`, and a row in the table above.
+To add a tile type: a symbol in `OBJ` in `map_data.js`, what it does in `compile()` and in the simulation, a brush in `BRUSH`, its name in `js/text.js` and `js/text_en.js`, its look in `CD.View`, and a row in the table above.
 
 ## Contributing a map
 

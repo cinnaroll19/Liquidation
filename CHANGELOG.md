@@ -5,6 +5,9 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ## Unreleased
 
 ### Added
+- English interface. New visitors get their browser's language, everyone can switch in the settings, and existing players keep Chinese until they do
+- Two players can use different languages in the same online match
+- The map mechanics cards have a second set of pictures with English labels
 - Automated tests for syntax, rules, maps, save and protocol compatibility, AI matches and the real page in a browser, with a GitHub Actions workflow
 - Examples: headless AI matches, a map checker, and pages that use the network and audio modules on their own
 - English README, contribution guide, architecture and module documentation, issue and pull request templates

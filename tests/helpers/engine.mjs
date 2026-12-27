@@ -22,7 +22,8 @@ export function rng(seed) {
 }
 
 /** A fresh, isolated copy of the engine. Returns the same `CD` namespace the page uses. */
-export function loadEngine({ seed = 1, storage = new Map() } = {}) {
+export function loadEngine({ seed = 1, storage = new Map(), lang } = {}) {
+  if (lang) storage.set('cdj-lang', JSON.stringify(lang));   // without it the engine speaks Chinese, as it always did outside a browser
   const g = {
     console, setTimeout, clearTimeout, URL, performance,
     addEventListener() {},                       // game.js registers one debug shortcut at load time
@@ -31,7 +32,7 @@ export function loadEngine({ seed = 1, storage = new Map() } = {}) {
   g.globalThis = g;
   const ctx = vm.createContext(g);
   vm.runInContext('Math', ctx).random = rng(seed);
-  for (const f of ['text', 'map_data', 'audio', 'network', 'ai', 'game']) vm.runInContext(read(`js/${f}.js`), ctx, { filename: `js/${f}.js` });
+  for (const f of ['text', 'text_en', 'map_data', 'audio', 'network', 'ai', 'game']) vm.runInContext(read(`js/${f}.js`), ctx, { filename: `js/${f}.js` });
   return g.CD;
 }
 

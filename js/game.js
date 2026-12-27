@@ -2777,7 +2777,7 @@
   /* 玩家 ID：最多 8 個字。對手的名字來自網路，一律重新清過、只用 textContent 顯示 */
   const Id = { me: '', op: '', clean: s => Array.from(String(s === undefined || s === null ? '' : s).slice(0, 80).normalize('NFC').replace(/[\p{C}\s]+/gu, ' ').trim()).slice(0, 8).join('').trim(), long: s => Array.from(s).reduce((n, c) => n + (c > '\u2e7f' ? 2 : 1), 0) > 8 };
   const foe = () => drill && sim && sim.O.act < 2 ? TX.dummy : mode === 'solo' ? 'AI' : Id.op || TX.foe;
-  const ai = () => { const n = foe(); return /[!-~]$/.test(n) ? n + ' ' : n; };   // 英數結尾接中文時多一個空格
+  const ai = () => TX.nm(foe());   // 接在句子前面的名字
   const who = i => i === me ? TX.you : ai();
   const K = {};
   const In = { x: 0, z: 0, ang: 0, pit: 0, f: false, px: 0, py: 0, has: false, mouse: true, sel: false, aim: null, arc: null, tx: 0, tz: 0, ty: 0, lock: false, look: { x: 0, z: 0 },
@@ -2950,7 +2950,7 @@
   function hud(S, dt) {
     const p = S.p[me], o = S.p[1 - me];
     { const k = CD.HEROES[p.hero].k, on = S.phase === 'play' && p.alive && p.cds[1] <= 0; In.swp = on && k[1] === 'swap' && !p.carry ? CD.swapTarget(S, me, In.skA && In.skA.k === 'swap' ? In.skA : In.mouse && In.aim ? In.aim : null) : null; const c = on && k[1] === 'scaf' ? CD.scafSpot(S, me) : null; In.scf = c && c.foot; } // 換牌會換到誰、鷹架會搭在哪
-    { const a = Id.me || TX.you, b = foe(); put('nmMe', a); put('nmOp', b); cls($('nmMe'), 'ln', Id.long(a)); cls($('nmOp'), 'ln', Id.long(b)); } { const w = q => { const h = CD.HEROES[q.hero].s; return innerWidth > 360 ? h + '・' + gunName(q) : q.ammo > 0 ? gunName(q) : h; }; put('wpMe', w(p)); put('wpOp', w(o)); }
+    { const a = Id.me || TX.you, b = foe(); put('nmMe', a); put('nmOp', b); cls($('nmMe'), 'ln', Id.long(a)); cls($('nmOp'), 'ln', Id.long(b)); } { const w = q => { const h = CD.HEROES[q.hero].s; return innerWidth > TX.fit ? h + TX.dot + gunName(q) : q.ammo > 0 ? gunName(q) : h; }; put('wpMe', w(p)); put('wpOp', w(o)); }
     pips('hpMe', p.hp); pips('hpOp', o.hp); pips('shMe', p.sh); pips('shOp', o.sh); cls($('shMe'), 'loan', p.shLoan); cls($('shOp'), 'loan', o.shLoan);
     pips('scMe', S.score[me]); pips('scOp', S.score[1 - me]); if (guide) { put('rndN', TX.gd.name); put('rndS', ''); } else if (S.st) { const t = S.st; put('rndN', t.shot ? Math.min(100, Math.round(t.hit / t.shot * 100)) + '%' : HT.train); put('rndS', t.shot ? HT.hits(t.hit, t.shot, t.run) : HT.noShot); } else { put('rndN', S.score[me] + ' : ' + S.score[1 - me]); put('rndS', HT.round(S.round)); }
     debtList('ldB', S, me, true); debtList('exB', S, 1 - me, false);
@@ -3130,7 +3130,7 @@
         B([win ? ET.won : ET.lost, w], win ? TN.win : TN.dead, { pri: 4, d: 3.1, en: win ? E.win : E.dead, lore: !win && owe ? TX.lore.broke : '' }); break;
       }
       case 'match': if (!quiet) setTimeout(() => { if (mode !== 'menu' && mode !== 'edit' && G() && G().phase === 'match') showEnd(e.w); }, 350); break;
-      case 'toast': if (mine && !quiet) { toast(e.m); X.no(); } break;
+      case 'toast': if (mine && !quiet) { toast(mode === 'client' ? CD.local(e.m) : e.m); X.no(); } break;
       case 'warn': {
         const g = SHORT[e.k]; const w = ai(); if (e.how === 'steal') B(ET.warn.steal(w, g), Y, { pri: 2, d: 2.2 });
         else B(ET.warn.short(w, GOODS[e.k], g), TN.warn, { pri: 2, d: 1.9 }); break;
@@ -3710,13 +3710,13 @@
     document.querySelectorAll('.seg[data-pick]').forEach(s => { const k = s.dataset.pick; PICKS[k].forEach((n, i) => { const b = document.createElement('button'); b.className = 'tb'; if (k === 'hero' && !s.classList.contains('hc')) b.textContent = CD.HEROES[i].s; else b.innerHTML = n; b.addEventListener('click', () => { Opt[k] = i; Maps.write('cdj-' + k, i); syncPicks(); if (k === 'hero') sendHero(); }); s.appendChild(b); }); }); syncPicks();
   }
   /* 設定的一列：「名稱：現在的值」拆成左右兩邊 */
-  const row = (b, s) => { const [a, v] = s.split('：'); b.innerHTML = '<span>' + a + '<i>：</i></span><b>' + v + '</b>'; };
+  const row = (b, s) => { const [a, v] = s.split('：'); b.innerHTML = '<span>' + a + '<i>' + TX.col + '</i></span><b>' + v + '</b>'; };
   function syncOpts() {
     document.querySelectorAll('[data-opt=ori]').forEach(b => { row(b, NT.ori(Opt.ori === 'land' ? NT.land : NT.port)); b.hidden = !mq('(pointer:coarse)'); }); document.querySelectorAll('[data-opt=keys]').forEach(b => { b.hidden = !document.body.classList.contains('touch'); });
     const t = NT[Opt.touch];
     document.querySelectorAll('[data-opt=touch]').forEach(b => { row(b, NT.touch(t)); });
     document.querySelectorAll('[data-opt=gfx]').forEach(b => { row(b, NT.gfx(GFX[Opt.gfx])); });
-    document.querySelectorAll('[data-opt=mute]').forEach(b => { row(b, NT.mute(Snd.mute ? NT.off : NT.on)); }); $('sM').innerHTML = CD.icon(Snd.mute ? 'soff' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? NT.sndOn : NT.sndOff);
+    document.querySelectorAll('[data-opt=mute]').forEach(b => { row(b, NT.mute(Snd.mute ? NT.off : NT.on)); }); document.querySelectorAll('[data-opt=lang]').forEach(b => { row(b, NT.lang(CD.LANGS[CD.lang])); b.hidden = mode !== 'menu'; }); $('sM').innerHTML = CD.icon(Snd.mute ? 'soff' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? NT.sndOn : NT.sndOff);
   }
   function reset() {
     memo.clear(); Ban.clear(); for (const k in K) K[k] = false; Object.assign(In, { x: 0, z: 0, f: false, sel: false, arc: null, aim: null, path: null, cut: null, lock: false, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, adv: false, due: 0, dash: null, chg: 0, hold: false, lead: null, far: 0, skd: null, skA: null, hist: [], ht: 0, back: null, look: { x: 0, z: 0 } }); $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';
@@ -3733,7 +3733,7 @@
     if (name !== undefined) pick = Math.max(0, list.findIndex(o => o.m.name === name)); pick = Math.min(pick, list.length - 1); showPick();
   }
   function showPick() {
-    const o = list[pick], v = Maps.validate(o.m); $('mapN').textContent = o.m.name; $('mapT').textContent = v.errors.length ? NT.bad(v.errors[0]) : NT.count(o.tag, o.m.w, o.m.h, pick + 1, list.length); cls($('mapT'), 'bad', !!v.errors.length);
+    const o = list[pick], v = Maps.validate(o.m); $('mapN').textContent = Maps.title(o.m); $('mapT').textContent = v.errors.length ? NT.bad(v.errors[0]) : NT.count(o.tag, o.m.w, o.m.h, pick + 1, list.length); cls($('mapT'), 'bad', !!v.errors.length);
     CD.thumb($('mapC'), o.m); $('bSolo').disabled = $('bHost').disabled = $('mapI').hidden = !!v.errors.length;
   }
   /* 2D 縮圖：任何尺寸都置中縮到剛好 */
@@ -3772,7 +3772,7 @@
     },
     sync() {
       const n = sim ? sim.gn : 0, on = n < CD.GEND, g = $('gd'), t = TX.gd.S[Math.min(n, TX.gd.S.length - 1)], ok = on && sim.nx >= 0, touch = document.body.classList.contains('touch'); g.hidden = !on; cls(g, 'open', true);
-      if (on) { $('gdT').textContent = TX.gd.name; $('gdF').textContent = TX.gd.skip; $('gdX').textContent = TX.gd.quit; $('gdN').textContent = n + 1 + '／' + CD.GEND; $('gdL').innerHTML = '<li class="' + (ok ? 'ok' : 'now') + '"><i>' + (ok ? '✓' : n + 1) + '</i><span><b>' + t[0] + (n === 1 && !ok ? '<u>' + TX.gd.hits(sim.hits, CD.GHITS) + '</u>' : '') + '</b><small>' + t[touch ? 2 : 1] + '</small></span></li>'; $('gdB').hidden = n !== 5 && n !== CD.GMECH; $('gdB').textContent = n === CD.GMECH ? TX.gd.cards : TX.gd.ok; }
+      if (on) { $('gdT').textContent = TX.gd.name; $('gdF').textContent = TX.gd.skip; $('gdX').textContent = TX.gd.quit; $('gdN').textContent = n + 1 + TX.of + CD.GEND; $('gdL').innerHTML = '<li class="' + (ok ? 'ok' : 'now') + '"><i>' + (ok ? '✓' : n + 1) + '</i><span><b>' + t[0] + (n === 1 && !ok ? '<u>' + TX.gd.hits(sim.hits, CD.GHITS) + '</u>' : '') + '</b><small>' + t[touch ? 2 : 1] + '</small></span></li>'; $('gdB').hidden = n !== 5 && n !== CD.GMECH; $('gdB').textContent = n === CD.GMECH ? TX.gd.cards : TX.gd.ok; }
       const h = on && !ok ? { 1: 'bFire', 2: 'bFire', 3: 'b2' }[n] : ''; for (const id of ['bFire', 'b2']) cls($(id), 'hint', id === h); $('hud').style.setProperty('--gh', on ? g.offsetHeight + 6 + 'px' : '0px');
     }
   };
@@ -3784,7 +3784,7 @@
     open(L, g) { this.L = L; this.i = 0; this.g = !!g; view('vMech'); this.draw(); },
     guide() { this.open(['river', 'altar', 'rune', 'seal', 'tide', 'train', 'dark', 'zip', 'tele', 'shard'], true); },
     draw() {
-      const k = this.L[this.i], t = TX.mech[k], n = this.L.length, im = $('mcI'), src = q => 'img/mech/' + q + '.webp'; im.src = src(k); im.alt = t[0]; $('mcT').textContent = t[0]; $('mcC').textContent = this.i + 1 + '／' + n; $('mcW').textContent = t[1]; $('mcA').textContent = t[2]; $('mcB').textContent = t[3];
+      const k = this.L[this.i], t = TX.mech[k], n = this.L.length, im = $('mcI'), src = q => 'img/mech/' + TX.img + q + '.webp'; im.src = src(k); im.alt = t[0]; $('mcT').textContent = t[0]; $('mcC').textContent = this.i + 1 + TX.of + n; $('mcW').textContent = t[1]; $('mcA').textContent = t[2]; $('mcB').textContent = t[3];
       const nx = this.L[this.i + 1]; if (nx) new Image().src = src(nx); $('mcP').disabled = !this.i; $('mcN').textContent = nx ? TX.ui.mcNext : this.g ? TX.ui.mcFight : TX.ui.ret; $('mcX').textContent = this.g ? TX.ui.mcSkip : TX.ui.ret; $('mcX').hidden = !nx;
     },
     go(d) { const i = this.i + d; if (i < 0) return; if (i >= this.L.length) return this.done(); this.i = i; Snd.ui(); this.draw(); $('menu').scrollTop = 0; },
@@ -3805,7 +3805,7 @@
     sync() {
       if (guide) return Tut.sync(); for (const id of ['bFire', 'b2']) cls($(id), 'hint', false); $('gdT').textContent = TX.ui.gdT; $('gdX').textContent = TX.ui.skip; $('gdB').textContent = TX.ui.gdLoan;
       const on = drill && !this.off, n = this.step(), touch = document.body.classList.contains('touch'), open = this.open === null ? !touch : this.open; if (drill && sim) sim.lesson = n; const g = $('gd');
-      g.hidden = !on; if (on) { cls(g, 'open', open); $('gdF').textContent = open ? TX.tr.fold : TX.tr.unfold; $('gdF').setAttribute('aria-expanded', open); $('gdN').textContent = this.d.filter(v => v).length + '／2'; $('gdL').innerHTML = this.T.map((t, i) => '<li class="' + (this.d[i] ? 'ok' : i + 1 === n ? 'now' : '') + '"><i>' + (this.d[i] ? '✓' : i + 1) + '</i><span><b>' + t[0] + '</b>' + (i + 1 !== n ? '' : '<small>' + t[touch ? 2 : 1] + '</small>') + '</span></li>').join(''); $('gdB').hidden = n !== 2; }
+      g.hidden = !on; if (on) { cls(g, 'open', open); $('gdF').textContent = open ? TX.tr.fold : TX.tr.unfold; $('gdF').setAttribute('aria-expanded', open); $('gdN').textContent = this.d.filter(v => v).length + TX.of + '2'; $('gdL').innerHTML = this.T.map((t, i) => '<li class="' + (this.d[i] ? 'ok' : i + 1 === n ? 'now' : '') + '"><i>' + (this.d[i] ? '✓' : i + 1) + '</i><span><b>' + t[0] + '</b>' + (i + 1 !== n ? '' : '<small>' + t[touch ? 2 : 1] + '</small>') + '</span></li>').join(''); $('gdB').hidden = n !== 2; }
       $('hud').style.setProperty('--gh', on ? g.offsetHeight + 6 + 'px' : '0px');
     }
   };
@@ -3829,7 +3829,7 @@
     if (m !== 'solo' && wantLand()) toast(NT.turn, 4); else if (document.body.classList.contains('touch') && !Opt.tip && !guide) { Opt.tip = true; toast(NT.touchTip, 4.5); }
   }
   function solo(m, ed) { Net.close(); drill = guide = false; fromEditor = !!ed; map = m; begin('solo', 0, Maps.compile(m)); }
-  function host(m) { map = m; fromEditor = false; if (mode === 'edit') toMenu(); $('hostMap').textContent = NT.hostMap(m.name); view('vHost'); Net.host(); }
+  function host(m) { map = m; fromEditor = false; if (mode === 'edit') toMenu(); $('hostMap').textContent = NT.hostMap(Maps.title(m)); view('vHost'); Net.host(); }
   function toMenu(msg) {
     Net.close(); Id.op = ''; const E = CD.Editor, drew = mode === 'edit' && E.touched ? E.map.name : map ? map.name : undefined; if (mode === 'edit') E.close(); mode = 'menu'; me = 0; V = null; if (drill) { drill = guide = false; map = null; } document.body.classList.remove('editing', 'train', 'guide'); demo(); reset(); $('hud').hidden = true; clearTags(); loadList(drew);
     view('vMain'); View.orbit = true; layout(); const n = $('netNote'); n.textContent = msg || ''; n.hidden = !msg;
@@ -3843,7 +3843,7 @@
   function pause() { $('pGo').textContent = guide ? TX.gd.goOn : drill ? NT.goTrain : NT.goOn; $('pT').textContent = guide ? TX.gd.name : drill ? HT.train : mode === 'solo' ? NT.pause : NT.online; $('pN').textContent = mode === 'solo' ? '' : NT.noPause; $('pRe').textContent = mode === 'client' ? NT.askHost : guide ? TX.gd.re : drill ? NT.reset : NT.again; view('vPause'); }
   function showEnd(w) {
     const S = G(); const win = w === me; $('endT').textContent = win ? NT.win : NT.lose; $('endE').textContent = win ? TX.en.win : TX.en.lose; cls($('vEnd'), 'lost', !win); $('endS').textContent = S.score[me] + ' : ' + S.score[1 - me];
-    $('endP').textContent = win ? TX.lore.win : TX.lore.lose; { const h = CD.HEROES[S.p[w].hero], q = $('endQ'); q.hidden = !h.e; q.textContent = h.e ? '「' + h.e + '」' : ''; q.dataset.by = h.n; } { // 因果帳本統計
+    $('endP').textContent = win ? TX.lore.win : TX.lore.lose; { const h = CD.HEROES[S.p[w].hero], q = $('endQ'); q.hidden = !h.e; q.textContent = h.e ? TX.q[0] + h.e + TX.q[1] : ''; q.dataset.by = h.n; } { // 因果帳本統計
       const a = S.tally[me], b = S.tally[1 - me], pc = t => t.shot ? NT.pct(t.hit, t.shot, Math.min(100, Math.round(t.hit / t.shot * 100))) : '0'; $('endMe').textContent = Id.me || TX.you; $('endWho').textContent = foe();
       $('endL').innerHTML = [[a.borrow, b.borrow], [a.settle, b.settle], [a.short, b.short], [pc(a), pc(b)], [a.best, b.best], [a.snipe, b.snipe]].map((r, i) => '<tr><th scope="row">' + NT.tally[i] + '</th><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
     }
@@ -3878,7 +3878,7 @@
       if (m.t === 'start') {
         if (m.v !== Net.PROTO) return Net.lost(NT.ver);
         try { map = Maps.normalize(m.map); } catch (e) { return Net.lost(NT.badMap(e.message)); }
-        fromEditor = false; Id.op = Id.clean(m.n); Net.send({ t: 'name', n: Id.me }); begin('client', 1, Maps.compile(map)); toast(NT.synced(map.name));
+        fromEditor = false; Id.op = Id.clean(m.n); Net.send({ t: 'name', n: Id.me }); begin('client', 1, Maps.compile(map)); toast(NT.synced(Maps.title(map)));
       } else if (mode !== 'client' || !V) return;
       else if (m.t === 's') { Net.unpack(V, m.s); Buf.push(m.k); Pred.sync(); updateKnow(V, me); }
       else if (m.t === 'e') { Net.unpack(V, m.s); Buf.push(m.k); Pred.sync(); m.l.forEach(onEvent); updateKnow(V, me); }
@@ -3899,12 +3899,15 @@
     tap('bHostRetry', () => Net.host()); tap('bCopy', () => copyText($('outCode').textContent).then(ok => flash('bCopy', ok, NT.copied, NT.copy)));
     const link = () => location.origin + location.pathname + '?room=' + $('outCode').textContent; $('bLink').hidden = !/^http/.test(location.protocol) || root.top !== root; // 本機檔案或嵌在別的頁面裡時，連結沒有意義
     tap('bLink', () => { const go = () => copyText(link()).then(ok => flash('bLink', ok, NT.copiedL, NT.link)); if (navigator.share && mq('(pointer:coarse)')) navigator.share({ title: NT.share, url: link() }).catch(e => { if (e.name !== 'AbortError') go(); }); else go(); });
-    tap('bOpts', () => Ov.open('vOpts')); tap('pOpts', () => Ov.open('vOpts')); tap('bHow', () => Ov.open('vHow')); for (const id of ['oX', 'hX']) tap(id, () => Ov.close()); for (const id of ['vOpts', 'vHow']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) Ov.close(); });
+    tap('bOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('pOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('bHow', () => Ov.open('vHow')); for (const id of ['oX', 'hX']) tap(id, () => Ov.close()); for (const id of ['vOpts', 'vHow']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) Ov.close(); });
     document.querySelectorAll('[data-desc=hero]').forEach(e => e.addEventListener('click', v => { if (v.target.closest('q')) cls(e, 'open', !e.classList.contains('open')); })); // 台詞平常一行，點一下看全文
     tap('bAgain', () => { if (mode !== 'solo') { $('bAgain').disabled = true; status('stEnd', '', NT.waitAgain); } if (mode === 'client') Net.send({ t: 'again' }); else wantAgain(0); });
     document.querySelectorAll('[data-back]').forEach(b => tap(b, () => toMenu())); for (const id of ['pEd', 'eEd']) tap(id, () => edit(map));
     tap('sX', pause); tap('pGo', () => view(null)); tap('pRe', () => { if (mode === 'client') { Net.send({ t: 'ask' }); view(null); toast(NT.asked); } else restart(); });
     tap('sM', toggleMute); document.querySelectorAll('[data-opt=mute]').forEach(b => tap(b, toggleMute));
+    document.querySelectorAll('[data-opt=lang]').forEach(b => tap(b, () => { // 文字在載入時就取好了，換語言要重新整理
+      const L = Object.keys(CD.LANGS), v = L[(L.indexOf(CD.lang) + 1) % L.length], ok = CD.keepLang(v), u = new URL(location.href); u.searchParams.delete('lang'); if (!ok) u.searchParams.set('lang', v); if (u.href === location.href) location.reload(); else location.replace(u.href);
+    }));
     document.querySelectorAll('[data-opt=gfx]').forEach(b => tap(b, () => { const k = Object.keys(GFX), v = k[(k.indexOf(Opt.gfx) + 1) % k.length]; Maps.write('cdj-gfx', v); if (v === 'auto') Maps.write('cdj-qt', 0); applyGfx(v); View.resize(); syncOpts(); }));
     document.querySelectorAll('[data-opt=touch]').forEach(b => tap(b, () => { Opt.touch = { auto: 'on', on: 'off', off: 'auto' }[Opt.touch]; Maps.write('cdj-touch', Opt.touch); applyTouch(); }));
     const setOri = v => { Opt.ori = v; Maps.write('cdj-ori', v); syncOpts(); if (v === 'port' && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (x) { /* 沒鎖過 */ } if (View.ok) layout(); };

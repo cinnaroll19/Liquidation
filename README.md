@@ -6,13 +6,13 @@
 
 A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or a shield before you have earned it, then reach the original contract to settle. If your opponent destroys the contract first, you have been shorted, and you are liquidated.
 
-**Play it: <https://cinnaroll19.github.io/Liquidation/>** (desktop or phone, nothing to install; the game's text is in Traditional Chinese)
+**Play it: <https://cinnaroll19.github.io/Liquidation/>** (desktop or phone, nothing to install; English and Traditional Chinese, chosen from your browser's language and switchable in the settings)
 
-![A duel in the Zero Clearing House: both players are in debt](docs/images/battle.webp)
+![A duel in the Zero Clearing House: both players are in debt](docs/images/en/battle.webp)
 
 | Lobby | Phone, landscape | Map editor |
 |---|---|---|
-| ![Lobby](docs/images/lobby.webp) | ![Touch controls](docs/images/phone.webp) | ![Map editor](docs/images/editor.webp) |
+| ![Lobby](docs/images/en/lobby.webp) | ![Touch controls](docs/images/en/phone.webp) | ![Map editor](docs/images/en/editor.webp) |
 
 ## Features
 
@@ -23,6 +23,7 @@ A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or 
 - **Online 1v1** with a five-digit room code, peer to peer over WebRTC.
 - **Training ground and a guided tutorial.**
 - **Mouse and keyboard or dual-stick touch**, with a layout you can rearrange.
+- **English and Traditional Chinese.** Two players can use different languages in one match.
 - **No build step.** Plain HTML, CSS and JavaScript; textures and sounds are generated in code.
 
 ## How a round works
@@ -73,7 +74,7 @@ Two devices connect directly where possible and fall back to a relay (TURN) othe
 | Map format and built-in maps, editor | `js/map_data.js`, `js/editor.js` | [Maps and editor](docs/MAPS.md) |
 | Rooms, WebRTC, snapshots | `js/network.js` | [Network](docs/NETWORK.md) |
 | Sounds, textures, icons | `js/audio.js`, `js/textures.js` | [Reusable parts](docs/REUSE.md) |
-| All text shown to players | `js/text.js` | [Architecture](docs/ARCHITECTURE.md#text-and-languages) |
+| All text shown to players | `js/text.js` (Chinese), `js/text_en.js` (English) | [Architecture](docs/ARCHITECTURE.md#text-and-languages) |
 
 The simulation does not know about the screen: it takes commands, advances in time steps and reports events. The local player, the AI and the remote player all use the same commands, so the whole rule set also runs in Node, and that is how it is tested.
 
@@ -96,7 +97,7 @@ npm run test:browser             # the real page in a real browser
 
 A young hobby project: the first public version is from 25 December 2026. It is maintained by [cinnaroll19](https://github.com/cinnaroll19), and most of the code was written with an AI coding assistant under the maintainer's direction. Changes are listed in the [changelog](CHANGELOG.md).
 
-Known limits: the interface is in Traditional Chinese only; both players need the same version of the page; there is no game server, so a modified page could cheat (the host decides the rules, and the guest receives the full state).
+Known limits: both players need the same version of the page; there is no game server, so a modified page could cheat (the host decides the rules, and the guest receives the full state).
 
 ## Contributing
 

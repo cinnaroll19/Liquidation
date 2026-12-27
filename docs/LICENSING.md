@@ -14,8 +14,8 @@ The project's own work is under the [MIT License](../LICENSE), copyright 2026 ci
 | Sounds | `js/audio.js` | Synthesised by code at run time; no audio files |
 | In-game 3D models | `js/game.js` | Built from shapes in code |
 | Showcase model and the scripts that make it | `js/models/magician.js`, `blender/*.py` | Generated with Blender by these scripts; no imported meshes or textures |
-| Hero names, lines and world text | `js/text.js` | Written for this project |
-| Screenshots | `img/mech/*.webp`, `docs/images/*.webp` | Taken from this game. The logo visible in `lobby.webp` is not covered |
+| Hero names, lines and world text | `js/text.js`, `js/text_en.js` | Written for this project |
+| Screenshots | `img/mech/**/*.webp`, `docs/images/**/*.webp` | Taken from this game. The logo visible in `lobby.webp` is not covered |
 | Tests, tools, examples, workflow | `tests/`, `tools/`, `examples/`, `.github/`, `package.json` | Written for this project |
 | Documentation | `*.md`, `docs/*.md` | Written for this project |
 

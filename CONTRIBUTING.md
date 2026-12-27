@@ -34,7 +34,7 @@ Browser tests: `npm ci && npx playwright install chromium && npm run test:browse
 - **Never break saves.** Keep the `cdj-*` names, and convert old maps instead of rejecting them.
 - **Raise the protocol number** when the snapshot changes. [docs/NETWORK.md](docs/NETWORK.md#changing-the-snapshot) says how, and a test reminds you.
 - **The AI does not cheat.** It may only use what a player could see.
-- **Text goes into `js/text.js`**, in Traditional Chinese as used in Taiwan.
+- **Text goes into `js/text.js`**, in Traditional Chinese as used in Taiwan, **and into `js/text_en.js`** under the same key. A test compares the two. If you can only write one of them, say so in the pull request.
 - **Only add material you have the rights to**: your own, or under a licence that allows it. Say where it comes from. No names, art, sound or maps from other games.
 - **No secrets** in the repository.
 - Say so if an AI tool wrote a substantial part of your change, and check it yourself first.

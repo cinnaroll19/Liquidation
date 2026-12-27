@@ -40,10 +40,10 @@
       CD.tap('edM', () => { Ed.mirror = !Ed.mirror; Ed.sync(); Ed.say(Ed.mirror ? X.mirOn : X.mirOff); });
       CD.tap('edDef', () => Ed.reset()); CD.tap('edBack', () => CD.Game.menu()); CD.tap('edFile', () => Ed.sheet(true)); CD.tap('shX', () => Ed.sheet(false));
       CD.tap('edTest', () => Ed.launch('test')); CD.tap('edHost', () => Ed.launch('host'));
-      $('edName').addEventListener('change', e => { Ed.commit(() => { Ed.map.name = e.target.value; }); e.target.value = Ed.map.name; });
+      $('edName').addEventListener('change', e => { Ed.commit(() => { Ed.map.name = e.target.value; }); e.target.value = Maps.title(Ed.map); });
       $('edName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
       // 存檔／載入／JSON 面板
-      CD.tap('shSave', () => { const ok = Maps.save(Ed.map); Ed.say(ok ? X.saved(Ed.map.name) : X.noSave); Ed.fill(); });
+      CD.tap('shSave', () => { const ok = Maps.save(Ed.map); Ed.say(ok ? X.saved(Maps.title(Ed.map)) : X.noSave); Ed.fill(); });
       CD.tap('shNew', () => { Ed.load(Maps.blank(Ed.map.w, Ed.map.h)); Ed.sheet(false); });
       CD.tap('shCopy', () => { const t = $('shJson').value = Maps.encode(Ed.map); CD.copyText(t).then(ok => { if (!ok) $('shJson').select(); Ed.say(ok ? X.copied : X.hold); }); });
       CD.tap('shPaste', () => {
@@ -74,13 +74,13 @@
 
     /* 換掉整張地圖（範本、讀檔、貼上地圖碼），可以復原 */
     load(m) { Ed.commit(() => { Ed.map = Maps.normalize(m); }); Ed.fit(); },
-    apply(t) { try { Ed.load(t); Ed.sheet(false); Ed.say(X.applied(Ed.map.name)); } catch (e) { Ed.say(e.message); } },
+    apply(t) { try { Ed.load(t); Ed.sheet(false); Ed.say(X.applied(Maps.title(Ed.map))); } catch (e) { Ed.say(e.message); } },
     commit(f) { const old = JSON.stringify(Ed.map); f(); Ed.map = Maps.normalize(Ed.map); Ed.push(old); Ed.sync(); },
     push(old) { if (old === JSON.stringify(Ed.map)) return; Ed.undo.push(old); if (Ed.undo.length > 60) Ed.undo.shift(); Ed.redo = []; Ed.dirty = true; Maps.label(Ed.map); Ed.touch(old); Maps.setDraft(Ed.map); },
     /* 這次第一筆改動：如果上次的草稿是另一張圖，先幫它存到「我的地圖」，不會被蓋掉 */
-    touch(old) { if (Ed.touched) return; Ed.touched = true; const d = Maps.draft(), n = d && JSON.stringify(d) !== old ? Maps.keep(d) : ''; if (n) Ed.say(X.kept(n)); },
+    touch(old) { if (Ed.touched) return; Ed.touched = true; const d = Maps.draft(), n = d && JSON.stringify(d) !== old ? Maps.keep(d) : ''; if (n) Ed.say(X.kept(Maps.title({ name: n }))); },
     /* 還原成內建的那一張；認不出是哪張（改過名字、自己畫的），就打開清單讓人選 */
-    reset() { const t = Maps.base(Ed.map); if (!t) { Ed.sheet(true); return Ed.say(X.pickTpl); } if (Maps.pure(Ed.map)) return Ed.say(X.isPure(t.name)); Ed.load(t); Ed.say(X.restored(t.name)); },
+    reset() { const t = Maps.base(Ed.map); if (!t) { Ed.sheet(true); return Ed.say(X.pickTpl); } if (Maps.pure(Ed.map)) return Ed.say(X.isPure(Maps.title(t))); Ed.load(t); Ed.say(X.restored(Maps.title(t))); },
     history(a, b) { if (!Ed[a].length) return; Ed[b].push(JSON.stringify(Ed.map)); Ed.map = Maps.normalize(Ed[a].pop()); Ed.dirty = true; Maps.setDraft(Ed.map); Ed.sync(); },
 
     pick(k) { Ed.brush = k; Ed.sync(); },
@@ -95,7 +95,7 @@
     sync() {
       document.querySelectorAll('.br').forEach(b => { const on = b.dataset.k === Ed.brush; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
       document.querySelectorAll('#edSize .tb').forEach(b => { const on = +b.dataset.w === Ed.map.w; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); $('edM').classList.toggle('sel', Ed.mirror); $('edTh').textContent = X.look(THN[Ed.map.theme || '']); for (const [id, k] of [['edTide', 'tide'], ['edDark', 'dark'], ['edDry', 'dry']]) { $(id).classList.toggle('sel', !!Ed.map[k]); $(id).setAttribute('aria-pressed', !!Ed.map[k]); } $('edU').disabled = !Ed.undo.length; $('edY').disabled = !Ed.redo.length;
-      if (document.activeElement !== $('edName')) $('edName').value = Ed.map.name;
+      if (document.activeElement !== $('edName')) $('edName').value = Maps.title(Ed.map);
       const v = Maps.validate(Ed.map), bad = v.errors.length; $('edMsg').textContent = bad ? '✖ ' + v.errors[0] : v.warns.length ? '△ ' + v.warns[0] : X.ok; $('edMsg').className = bad ? 'bad' : v.warns.length ? 'warn' : ''; $('edTest').disabled = $('edHost').disabled = !!bad;
     },
     launch(how) { const v = Maps.validate(Ed.map); if (v.errors.length) return Ed.say(v.errors[0]); if (Ed.touched) Maps.setDraft(Ed.map); const m = Maps.clone(Ed.map); if (how === 'test') { $('ed').hidden = true; Ed.fit(); CD.Game.test(m); } else CD.Game.host(m); },
@@ -171,7 +171,7 @@
       const box = $('shList'); box.textContent = '';
       const row = (m, kind, del) => {
         const e = document.createElement('div'), c = document.createElement('canvas'), n = document.createElement('div'), b = document.createElement('button'); e.className = 'mrow'; c.width = 90; c.height = 66; CD.thumb(c, m);
-        n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = m.name; n.lastChild.textContent = kind; b.className = 'btn sm'; b.textContent = X.load; CD.tap(b, () => { Ed.load(m); Ed.sheet(false); Ed.say(X.loaded(m.name)); }); e.append(c, n, b);
+        n.innerHTML = '<b></b><small></small>'; n.firstChild.textContent = Maps.title(m); n.lastChild.textContent = kind; b.className = 'btn sm'; b.textContent = X.load; CD.tap(b, () => { Ed.load(m); Ed.sheet(false); Ed.say(X.loaded(Maps.title(m))); }); e.append(c, n, b);
         if (del) { const x = document.createElement('button'); x.className = 'btn sm warn'; x.textContent = X.del; CD.tap(x, () => { if (x.dataset.ok) { Maps.remove(m.name); Ed.fill(); } else { x.dataset.ok = 1; x.textContent = X.sure; setTimeout(() => { delete x.dataset.ok; x.textContent = X.del; }, 2500); } }); e.append(x); }
         box.appendChild(e);
       };

@@ -8,7 +8,7 @@
   'use strict';
   if (typeof document === 'undefined' || window.self !== window.top || !/^https?:$/.test(location.protocol)) return;
   /* 剛好拿到「快取的舊網頁＋新的程式」時會缺文字檔：整組重抓、重載一次就好 */
-  if (!window.CD || !window.CD.TX) {
+  if (!window.CD || !window.CD.TX || !window.CD.addLang) {
     try { if (sessionStorage.getItem('cdj-heal')) return; sessionStorage.setItem('cdj-heal', 1); } catch (e) { return; }
     const own = [...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(e => e.src || e.href).filter(u => u.startsWith(location.origin + '/'));
     Promise.all([location.href.split(/[?#]/)[0], new URL('js/text.js', location.href.split(/[?#]/)[0]).href, ...own].map(u => fetch(u, { cache: 'reload' }))).then(() => location.reload(), () => {});

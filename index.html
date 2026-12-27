@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>清算 / LIQUIDATION</title>
-<meta name="description" content="《清算》LIQUIDATION：暗黑奇幻 3D 等角 1v1 競技場。在迷霧中預支未來、奪取原契、做空對手。手機與電腦皆可遊玩，附新手引導、訓練場與地圖編輯器。">
+<meta name="description" content="《清算》LIQUIDATION：暗黑奇幻 3D 等角 1v1 競技場。在迷霧中預支未來、奪取原契、做空對手。手機與電腦皆可遊玩，附新手引導、訓練場與地圖編輯器。 A 3D isometric 1v1 duel built around debt, in English and Chinese, for desktop and phone.">
 <link rel="icon" href="icons/icon-64.png" type="image/png" sizes="64x64">
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%230E1115'/%3E%3Cg fill='none' stroke='%23EAE3D2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='5.6' d='M14 13C22 8 42 8 50 13C49 22 34 23 32 32C30 41 15 42 14 51C22 56 42 56 50 51'/%3E%3Cpath stroke-width='3.4' d='M14 13C16 22 29 25 32 32C35 39 48 42 50 51'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='4.6' fill='%23D42A20'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -154,7 +154,7 @@
 <!-- ════════ 選單 ════════ -->
 <div id="menu" class="scr">
   <div class="card" id="vMain" hidden>
-    <div class="ttl"><div class="lock"><img src="icons/logo.jpg" width="224" height="224" alt=""><i></i><div><h1 data-t="title"></h1><p class="sub">LIQUIDATION</p></div></div><button id="bOpts" data-i="gear" data-tl="opts"><span id="idTag"></span></button></div>
+    <div class="ttl"><div class="lock"><img src="icons/logo.jpg" width="224" height="224" alt=""><i></i><div><h1 data-t="title"></h1><p class="sub" data-t="sub"></p></div></div><button id="bOpts" data-i="gear" data-tl="opts"><span id="idTag"></span></button></div>
     <div class="st bad" id="netNote" hidden></div>
     <div id="mapPick">
       <button id="mapP" class="tb" data-i="prev" data-tl="prevMap"></button>
@@ -260,7 +260,7 @@
     <div class="card">
       <div class="hd"><h2 data-t="opts"></h2><button id="oX" class="tb" data-i="close" data-tl="close"></button></div>
       <label id="idRow"><span data-t="id"></span><input id="inName" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" data-tp="id8"></label>
-      <div class="opts"><button data-opt="ori"></button><button data-opt="touch"></button><button data-opt="gfx"></button><button data-opt="mute"></button><button data-opt="keys" data-t="keys"></button><button data-opt="full" data-t="full"></button><button id="bVer" hidden></button></div>
+      <div class="opts"><button data-opt="ori"></button><button data-opt="touch"></button><button data-opt="gfx"></button><button data-opt="mute"></button><button data-opt="lang"></button><button data-opt="keys" data-t="keys"></button><button data-opt="full" data-t="full"></button><button id="bVer" hidden></button></div>
     </div>
   </div>
   <div class="scr ov side" id="vHow" role="dialog" aria-modal="true" data-tl="how" hidden>
@@ -272,6 +272,7 @@
 </div>
 
 <script src="js/text.js"></script>
+<script src="js/text_en.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- async：PeerJS 連不上時，打 AI 與地圖編輯器照常運作 -->
 <script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>

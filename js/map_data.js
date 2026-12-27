@@ -781,9 +781,12 @@
   }
   const remove = name => write(KEY_MAPS, saved().filter(o => o.name !== name));
 
-  /* 草稿和內建地圖同名時改叫「（改）」，清單上才分得出來 */
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), base = m => m && TEMPLATES.find(t => t.name === m.name.replace(/（改）$/, '')), pure = m => { const t = base(m); return !!t && same({ ...normalize(t), name: '' }, { ...normalize(m), name: '' }); };
-  const label = m => { if (m && TEMPLATES.some(t => t.name === m.name) && !pure(m)) m.name += MX.edited; return m; };
+  /* 草稿和內建地圖同名時改叫「（改）」，清單上才分得出來。存檔裡的名字不分語言，都用這個記號 */
+  const EDIT = '（改）';
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), base = m => m && TEMPLATES.find(t => t.name === m.name.replace(EDIT, '')), pure = m => { const t = base(m); return !!t && same({ ...normalize(t), name: '' }, { ...normalize(m), name: '' }); };
+  const label = m => { if (m && TEMPLATES.some(t => t.name === m.name) && !pure(m)) m.name += EDIT; return m; };
+  /* 畫面上顯示的名字：內建地圖換成目前語言的說法，玩家自己取的名字照原樣 */
+  const title = m => { const t = TEMPLATES.filter(q => m.name.startsWith(q.name)).sort((a, b) => b.name.length - a.name.length)[0], k = t && /^(（改）)?( \d+)?$/.exec(m.name.slice(t.name.length)); return k ? (MX.names[t.name] || t.name) + (k[1] ? MX.edited : '') + (k[2] || '') : m.name; };
   /* 另存一份，不蓋掉同名的舊存檔；存滿 30 張就不動，免得擠掉別人 */
   function keep(map) {
     const m = normalize(map), a = saved(); if (pure(m) || a.some(o => same(o, m))) return ''; if (a.length >= 30) return ''; const n = m.name.slice(0, 17); let i = 2; while (a.some(o => o.name === m.name)) m.name = n + ' ' + i++;
@@ -792,7 +795,7 @@
 
   CD.Maps = {
     padOK, LH, SIZES, DIR4, MARKS, NOMARK, FLOW, THEMES, TEMPLATES, TRAIN, clone, at, put, blank, resize, normalize, compile, validate, rampAt, saved, save, remove,
-    base, pure, label, keep, draft: () => label(safe(read(KEY_DRAFT, null))), setDraft: m => write(KEY_DRAFT, m),
+    base, pure, label, title, keep, draft: () => label(safe(read(KEY_DRAFT, null))), setDraft: m => write(KEY_DRAFT, m),
     read, write, encode: m => JSON.stringify(normalize(m))
   };
 })(typeof window !== 'undefined' ? window : globalThis);

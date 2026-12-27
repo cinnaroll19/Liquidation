@@ -16,14 +16,14 @@ before(async () => {
 after(async () => { await browser?.close(); server?.close(); });
 
 /** A new visitor. `saved` is what an earlier visit left in localStorage. */
-async function visitor(t, { width = 960, height = 540, touch = false, saved = {}, peer = true } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+async function visitor(t, { width = 960, height = 540, touch = false, saved = {}, peer = true, locale = 'zh-TW', fresh = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale });
   await ctx.route(u => u.hostname !== '127.0.0.1', r => r.abort());
   await ctx.route(/three(@[\d.]+\/build\/|\.js\/r128\/)three\.min\.js/, r => r.fulfill({ path: lib('three/build/three.min.js') }));
   await ctx.route(/GLTFLoader\.js/, r => r.fulfill({ path: lib('three/examples/js/loaders/GLTFLoader.js') }));
   if (peer) await ctx.route(/peerjs\.min\.js/, r => r.fulfill({ path: lib('peerjs/dist/peerjs.min.js') }));
   // Skip the tutorial question, and use the cheapest graphics: build servers draw without a graphics card
-  await ctx.addInitScript(s => { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); }, { 'cdj-guide': '{"n":0,"d":1}', 'cdj-gfx': '"lo"', ...saved });
+  if (!fresh) await ctx.addInitScript(s => { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); }, { 'cdj-guide': '{"n":0,"d":1}', 'cdj-gfx': '"lo"', ...saved });
   const errors = [];
   t.after(() => ctx.close());                    // also when the test fails: a match left running would slow down the rest
   return {
@@ -85,13 +85,51 @@ test('map editor: opens, paints and undoes', T, async t => {
   assert.deepEqual(v.errors, []);
 });
 
+const words = p => p.evaluate(() => [document.documentElement.lang, document.getElementById('bSolo').textContent, document.getElementById('mapN').textContent]);
+test('language: a new visitor gets the browser\'s language and can change it', T, async t => {
+  const v = await visitor(t, { locale: 'en-GB', fresh: true }), p = await v.open();
+  await p.waitForFunction(() => document.getElementById('mapN').textContent);
+  assert.deepEqual(await words(p), ['en', 'Play against AI', 'Zero Clearing House']);
+  await p.reload({ waitUntil: 'domcontentloaded' });               // now there are saved settings from the first visit
+  assert.equal((await words(p))[0], 'en');
+  await p.click('#bOpts'); await Promise.all([p.waitForEvent('load'), p.click('[data-opt=lang]')]);
+  assert.deepEqual(await words(p), ['zh-Hant', '單人對戰 AI', '零號清算所']);
+  assert.deepEqual(v.errors, []);
+});
+
+test('language: players from before the English version keep Chinese; ?lang=en is only for this visit', T, async t => {
+  const v = await visitor(t, { locale: 'en-US' }), p = await v.open();
+  await p.waitForFunction(() => document.getElementById('mapN').textContent);
+  assert.equal((await words(p))[0], 'zh-Hant');
+  await p.goto(base + '?lang=en', { waitUntil: 'domcontentloaded' }); assert.equal((await words(p))[0], 'en');
+  await p.goto(base, { waitUntil: 'domcontentloaded' }); assert.equal((await words(p))[0], 'zh-Hant');
+  assert.deepEqual(v.errors, []);
+});
+
+test('English: an AI match, the training ground and the editor run without errors', T, async t => {
+  const v = await visitor(t, { saved: { 'cdj-lang': '"en"' } }), p = await v.open();
+  await p.click('#bSolo'); await playing(p); await p.waitForTimeout(1500);
+  const shown = () => p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), o = []; while (w.nextNode()) { const e = w.currentNode.parentElement; if (e.checkVisibility() && !/SCRIPT|STYLE/.test(e.tagName) && /[\u3000-\u9fff\uff00-\uffef]/.test(w.currentNode.data)) o.push(w.currentNode.data); } return o; });
+  assert.deepEqual(await shown(), [], 'Chinese text in the English match');
+  await p.keyboard.press('Escape'); await p.click('#vPause [data-back]'); await p.click('#bTrain'); await playing(p); await p.waitForTimeout(800);
+  assert.deepEqual(await shown(), [], 'Chinese text in the English training ground');
+  await p.keyboard.press('Escape'); await p.click('#vPause [data-back]'); await p.click('#bEdit'); await p.waitForSelector('#ed:not([hidden])');
+  assert.deepEqual(await shown(), [], 'Chinese text in the English editor');
+  assert.deepEqual(v.errors, []);
+});
+
 test('two tabs of one browser can play each other without a network', T, async t => {
   const v = await visitor(t, { peer: false, width: 480, height: 300 }), host = await v.open();
   await host.click('#bHost');
   const code = await host.waitForFunction(() => /^\d{5}$/.exec(document.getElementById('outCode').textContent)?.[0]).then(h => h.jsonValue());
-  const guest = await v.open(); await guest.click('#bJoin'); await guest.fill('#inCode', code); await guest.click('#bGo');
+  // the host speaks Chinese, the guest English
+  const guest = await v.open('?lang=en'); await guest.click('#bJoin'); await guest.fill('#inCode', code); await guest.click('#bGo');
   await guest.waitForFunction(() => CD.Game.mode === 'client' && CD.Game.state?.phase === 'play');
-  await guest.bringToFront(); const x0 = await guest.evaluate(() => CD.Game.state.p[1].pos.x);
+  await guest.bringToFront(); let said = '';                     // too early to borrow: the host refuses and says why
+  for (let i = 0; i < 10 && !/opens in \d+ s$/.test(said); i++) { await guest.keyboard.press('1'); await guest.waitForTimeout(400); said = await guest.textContent('#toast'); }
+  assert.match(said, /^Longbow contract opens in \d+ s$/);
+  assert.equal(await guest.textContent('#nmOp'), 'Rival'); assert.equal(await host.textContent('#nmOp'), '對手');
+  const x0 = await guest.evaluate(() => CD.Game.state.p[1].pos.x);
   await guest.keyboard.down('a'); await guest.waitForTimeout(1200); await guest.keyboard.up('a'); await guest.waitForTimeout(500);
   const [x1, seen] = [await guest.evaluate(() => CD.Game.state.p[1].pos.x), await host.evaluate(() => CD.Game.state.p[1].pos.x)];
   assert.ok(Math.abs(x1 - x0) > .5, `guest moved from ${x0} to ${x1}`);

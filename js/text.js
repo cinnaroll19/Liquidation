@@ -2,7 +2,9 @@
    text.js — 所有玩家看得到的文字，集中在這裡
 
    ・世界觀：暗黑奇幻 × 金融契約。語氣冷、短、準；戰鬥提示先求一眼看懂，氛圍短句（lore）只在關鍵時刻出現一次。
-   ・新增語言：複製一份 zh 改成新的語言，加進 CD.LANG，再把 CD.TX 指過去。其他檔案只讀 CD.TX，不直接寫字。
+   ・英文在 text_en.js，鍵和這裡一模一樣；改了這裡的句子，那邊也要改（tests/text.test.mjs 會比對兩邊的鍵）。
+   ・再新增語言：照 text_en.js 做一個檔案，最後呼叫 CD.addLang，並在 index.html 載入、在 LANGS 加一列。
+   ・其他檔案只讀 CD.TX，不直接寫字。語言在載入時就決定，換語言要重新整理頁面。
    ・有數字或名字的句子寫成函式，語序不同的語言也能處理。
    ・網頁上固定的字用 data-t（文字）、data-tl（無障礙標籤）、data-tp（輸入框提示）對應到這裡的 ui。
    ・英雄台詞（w、e）是角色的聲音，不套用契約語氣。
@@ -30,6 +32,8 @@
 
   const zh = {
     you: '你', foe: '對手', dummy: '木人', sec: ' 秒',
+    /* 組句子用的小零件。nm：名字接在句子前面，英數結尾時和中文之間多一個空格 */
+    nm: n => /[!-~]$/.test(n) ? n + ' ' : n, dot: '・', of: '／', col: '：', q: ['「', '」'], img: '', fit: 360, // img：機制圖卡放在 img/mech/ 的哪個資料夾；fit：畫面比這個寬，上方才同時顯示英雄和武器
     debt: { gun: '武器債', shield: '護盾債' },
     goods: { gun: '奧術長弓', shield: '不朽神盾' },
     orig: { gun: '長弓原契', shield: '神盾原契' },
@@ -219,7 +223,7 @@
 
     /* ── 選單、結算、連線 ── */
     menu: {
-      lv: ['簡單', '普通', '困難'], next: '更換後，下一回合生效', ori: v => '手機方向：' + v, land: '橫向', port: '直向', on: '開', off: '關', auto: '自動', touch: v => '觸控按鈕：' + v, gfx: v => '畫質：' + v, gfxs: { auto: '自動', hi: '高', mid: '均衡', lo: '省電' }, mute: v => '音效：' + v, sndOn: '開啟音效', sndOff: '關閉音效',
+      lv: ['簡單', '普通', '困難'], next: '更換後，下一回合生效', ori: v => '手機方向：' + v, land: '橫向', port: '直向', on: '開', off: '關', auto: '自動', touch: v => '觸控按鈕：' + v, gfx: v => '畫質：' + v, gfxs: { auto: '自動', hi: '高', mid: '均衡', lo: '省電' }, mute: v => '音效：' + v, lang: v => '語言 Language：' + v, sndOn: '開啟音效', sndOff: '關閉音效',
       tpl: '內建地圖', draft: '編輯中的草稿', mine: '我的地圖', bad: e => '無法開戰：' + e, count: (t, w, h, i, n) => t + '・' + w + '×' + h + '（' + i + '/' + n + '）',
       turn: '將手機轉為橫向，視野更寬', touchTip: '左半邊按住移動・右下輕點＝快打・按住半秒後甩出放開＝重擊', hostMap: n => '使用地圖：' + n + '（開局時自動同步給對手）',
       goOn: '繼續對戰', goTrain: '繼續練習', pause: '暫停', online: '連線對戰進行中', noPause: '對局不會暫停，請儘速返回。', askHost: '請 Host 重新開局', reset: '重置場地', again: '重新開局',
@@ -238,6 +242,7 @@
 
     /* ── 地圖與編輯器 ── */
     map: {
+      names: {}, // 內建地圖的顯示名稱；中文就是地圖自己的名字
       seal: '查　封', noname: '未命名地圖', train: '訓練場', edited: '（改）', rows: (l, h) => l + '必須是 ' + h + ' 列', cols: (l, w) => l + '每列必須是 ' + w + ' 個字', f1: '1 樓圖層', f2: '2 樓圖層', json: '這不是有效的 JSON 地圖碼', form: '地圖碼格式不對', size: s => '地圖尺寸只支援 ' + s, lh: '高度圖層', lg: '物件圖層',
       marks: { p1: 'P1 出生點', p2: 'P2 出生點', gun: '長弓原契', shield: '神盾原契' }, miss: n => '缺少' + n, sameP: 'P1 和 P2 不能在同一格', sameG: '長弓原契和神盾原契不能在同一格', cutOff: '兩個出生點完全不相通', cant: (i, n) => 'P' + i + ' 走不到' + n, tideCut: '漲潮時兩邊會完全隔開，留一條踏石或橋', tideNo: '開了漲退潮，但沒有深水格', gateNo: '有閘門但沒有開關', zipNo: '滑索沒有終點', teleNo: '傳送艙入口沒有對應的出口', teleIdle: '有傳送艙出口，但沒有入口', ramp: '有斜坡沒接到高一階的地形', lad: '有梯口不在高地邊緣'
     },
@@ -252,7 +257,7 @@
 
     /* ── 網頁上固定的字（index.html 的 data-t／data-tl／data-tp） ── */
     ui: {
-      title: '清算', r1: '第 1 回合', zoomIn: '鏡頭拉近', zoomOut: '鏡頭拉遠', rotL: '鏡頭左轉 90 度', rotR: '鏡頭右轉 90 度', mute: '關閉音效', menu: '選單',
+      title: '清算', sub: 'LIQUIDATION', r1: '第 1 回合', zoomIn: '鏡頭拉近', zoomOut: '鏡頭拉遠', rotL: '鏡頭左轉 90 度', rotR: '鏡頭右轉 90 度', mute: '關閉音效', menu: '選單',
       trSet: '訓練設定<kbd>G</kbd>', trCd: '無冷卻', trGod: '無敵', me: '我方', op: '對手', act: '動作', spot: '位置', trHeroMe: '我的英雄，立即更換', trHeroOp: '對手英雄', trAct: '對手動作：站立、走動，或由 AI 還擊', trActNote: '簡單、普通、困難：AI 會還擊', trSpot: '對手站的位置', trFgod: '對手無敵', trReset: '重置場地', trLoan: '令對手預支', trGuide: '重看練習',
       gdA: '兩項契約練習', gdT: '契約練習', skip: '跳過', gdLoan: '令木人預支', ledger: '負債契約', expose: '對手負債', opts: '設定', idSet: '設定 ID', spin: '↻ 拖曳旋轉',
       legend: '<kbd>WASD</kbd>移動　<kbd>左鍵</kbd>射擊（按住蓄力）　<kbd>滾輪</kbd>縮放', b2: '預支武器債：奧術長弓', b3: '預支護盾債：不朽神盾', fire: '射擊：輕點快打，按住半秒後甩出放開為重擊',
@@ -321,8 +326,40 @@
     ]
   };
 
-  CD.LANG = { 'zh-Hant': zh };
-  CD.TX = zh;
+  /* ── 語言 ──
+     網址的 ?lang= 優先，其次是設定裡選過的（cdj-lang），都沒有才看瀏覽器：第一個認得的語言，認不得就用英文。
+     加入英文以前就玩過的人（已經有其他存檔）維持中文，不會突然換語言。在 Node 裡執行時一律中文 */
+  const LANGS = CD.LANGS = { 'zh-Hant': '中文', en: 'English' }, KEY = 'cdj-lang', norm = v => /^zh/i.test(v) ? 'zh-Hant' : /^en/i.test(v) ? 'en' : '';
+  function pick() {
+    let q = '', kept = '', played = false;
+    try { q = norm((/[?&]lang=([\w-]+)/.exec(location.search) || [])[1] || ''); } catch (e) { /* 沒有網址 */ }
+    try { for (let i = 0; i < localStorage.length; i++) if (/^cdj-/.test(localStorage.key(i))) played = true; const v = JSON.parse(localStorage.getItem(KEY)); if (LANGS[v]) kept = v; } catch (e) { /* 不能存檔，或存檔壞了 */ }
+    if (kept || typeof navigator === 'undefined') return q || kept || 'zh-Hant';
+    const v = played ? 'zh-Hant' : q || [].concat(navigator.languages || navigator.language || []).map(norm).find(Boolean) || 'en';
+    CD.keepLang(v); return q || v;
+  }
+  CD.keepLang = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  CD.LANG = {}; CD.lang = pick();
+  /* 還沒輪到選中的語言時先用中文；英文檔載入失敗也有字可看 */
+  CD.addLang = (k, t) => {
+    CD.LANG[k] = t; if (CD.TX && k !== CD.lang) return; CD.TX = t;
+    if (typeof document !== 'undefined' && document.getElementById) { document.documentElement.lang = k; CD.applyText(); }
+  };
+
+  /* 連線時，規則擋下動作的原因由 Host 寫好才送來。兩邊語言不同時，找出是哪一句，換成這邊的說法 */
+  CD.local = m => {
+    const TX = CD.TX, esc = q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const word = (A, w) => { for (const t of ['orig', 'goods', 'debt', 'thing']) for (const k in A[t]) if (A[t][k] === w) return TX[t][k]; for (const k in A.sk) if (A.sk[k].n === w) return TX.sk[k].n; return w; };
+    const find = (A, a, b) => {
+      for (const k in a) {
+        const v = a[k]; if (v === m) return b[k]; if (typeof v === 'object') { const r = find(A, v, b[k]); if (r) return r; }
+        if (typeof v !== 'function') continue; const g = esc(v('\u0001', '\u0002')).replace('\u0001', '(?<a>.+)').replace('\u0002', '(?<b>.+)'), h = new RegExp('^' + g + '$').exec(m);
+        if (h) return b[k](word(A, h.groups.a), h.groups.b && word(A, h.groups.b));
+      }
+      return '';
+    };
+    if (typeof m !== 'string') return ''; for (const k in CD.LANG) if (CD.LANG[k] !== TX) { const r = find(CD.LANG[k], CD.LANG[k].no, TX.no); if (r) return r; } return m;
+  };
 
   /* 把固定文字填進網頁。內容都來自上面這份表，不含玩家輸入 */
   CD.applyText = () => {
@@ -332,5 +369,5 @@
     D.querySelectorAll('[data-tp]').forEach(e => { e.placeholder = ui[e.dataset.tp]; });
     const h = D.getElementById('howL'); if (h) h.innerHTML = CD.TX.how.map(q => '<li><b>' + q[0] + '</b>' + q[1] + '</li>').join('');
   };
-  if (typeof document !== 'undefined' && document.getElementById) CD.applyText();
+  CD.addLang('zh-Hant', zh);
 })(typeof window !== 'undefined' ? window : globalThis);
