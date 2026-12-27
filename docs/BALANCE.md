@@ -1,0 +1,97 @@
+# Balance measurements
+
+> 中文摘要：以下數字全部來自 AI 互打，不是真人對戰。每組 156 場（13 位英雄所有配對各一次），改前改後用同一組種子。原契從第 8 秒提早到第 5 秒解封，困難難度下「還沒解封就打完」的回合從 19.7% 降到 0。借債變得更看時機：亂借會輸，確定自己先走得到原契才借就划算。保管費每回合最多領 3 次，扛著原契躲的打法不再把回合拖過 40 秒。
+
+Everything here was measured with `tools/duel-metrics.mjs`: two AI players, no browser, 156 matches per column (every ordered pair of the 13 heroes once), and the same seeds before and after. **No people were measured.** The AI aims, borrows and chases differently from a person, so read the figures as a comparison between two rule sets, not as a forecast.
+
+```sh
+node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1                          # the current rules
+node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1 --set open=8 --set cap=0  # the rules before
+```
+
+To play the old rules, add `?open=8&cap=0` to the address. In an online match the host's values count.
+
+## Contracts open after 5 seconds instead of 8
+
+The first shot falls after about 1.5 seconds. With 8 seconds of waiting, many rounds were nearly over when borrowing became possible.
+
+| Zero Clearing House | Normal, before | Normal, after | Hard, before | Hard, after |
+|---|---|---|---|---|
+| Round length, median (10% to 90%) | 13.0 s (8.8 to 19.7) | 13.1 s (9.3 to 20.5) | 9.6 s (7.4 to 14.0) | 10.6 s (7.7 to 16.9) |
+| Over before the contracts opened | 3.9% | 0% | 19.7% | 0% |
+| Somebody at 3 health or less when they opened | 53.3% | 10.1% | 76.3% | 24.2% |
+| First loan, median | 8.7 s | 5.6 s | 8.5 s | 5.6 s |
+| Rounds with a loan | 79.1% | 77.2% | 55.6% | 80.1% |
+| Rounds in which a contract was used | 87.7% | 100% | 60.1% | 99.4% |
+| Loans settled | 48.8% | 65.8% | 33.7% | 52.6% |
+| Loans defaulted | 2.2% | 2.6% | 1.9% | 3.3% |
+| Owed contract destroyed | 28.6% | 22.6% | 28.7% | 24.9% |
+| … and that killed the debtor | 65.9% | 79.0% | 34.0% | 48.9% |
+| Rounds decided by a debt | 27.1% | 22.8% | 9.1% | 15.8% |
+| From loan to death, median | 4.4 s | 6.1 s | 3.5 s | 4.8 s |
+| The only borrower wins | 52.0% | 46.8% | 69.7% | 58.7% |
+| Player 1 wins | 50.0% | 50.9% | 48.9% | 46.2% |
+
+About 1,170 rounds per column: a share near 50% is uncertain by ±3 points. The columns "after" also include the limit on the storage fee and the slower camera flash.
+
+**6 seconds** gave nearly the same as 5, except that on hard somebody was already at 3 health or less in 41.7% of the rounds.
+
+**Other maps** (78 matches each, normal, only the opening time changed):
+
+| | Decided by a debt | Somebody at 3 or less at opening | The only borrower wins |
+|---|---|---|---|
+| 退潮港口 | 17.3% → 24.5% | 54.6% → 15.7% | 50.2% → 37.2% |
+| 打烊的夜市 | 28.1% → 47.1% | 62.4% → 18.7% | 56.6% → 28.9% |
+| 雙月深林 | 41.8% → 48.9% | 38.9% → 6.2% | 38.6% → 24.9% |
+| 裂谷王座 | 44.7% → 31.1% | 21.3% → 0.3% | 30.1% → 36.0% |
+
+### What it costs
+
+Borrowing early is riskier, because the rival is still healthy enough to come and destroy the contract. One side was forbidden to borrow (78 matches each, normal, ±4 points):
+
+| Wins of the side that never borrows | Zero Clearing House | 打烊的夜市 |
+|---|---|---|
+| 8 seconds | 47.4% | 46.7% |
+| 5 seconds | 51.0% | 54.9% |
+| 5 seconds, the other side borrows only when it can reach the contract first | 48.6% | 47.9% |
+
+So a careless loan is now a mistake, and a loan next to the contract still pays, if only just: these last two are within the margin of error. We prefer that to 8 seconds, where the decision often came too late to matter. The normal AI still borrows carelessly on purpose, to give the player something to punish.
+
+## The storage fee is paid three times a round at most
+
+Carrying a contract heals 1 every 2 seconds. A special AI picked one up whenever it could, ran, and healed to full before it fought. It met the ordinary AI of the same difficulty, every hero pair from both sides (78 to 156 matches each).
+
+| Hides and heals, then fights | Round wins | Median | 90% | Longer than 40 s |
+|---|---|---|---|---|
+| Normal, no limit | 48.5% ±2.9 | 20.6 s | 50.5 s | 19.4% |
+| Normal, every 3 s instead of 2 | 27.5% ±3.9 | 21.2 s | 47.5 s | 15.9% |
+| **Normal, three times** | 49.0% ±4.0 | 18.5 s | 24.8 s | 0% |
+| Normal, four times | 49.9% ±4.0 | 19.4 s | 25.7 s | 0.2% |
+| Hard, no limit | 32.3% ±2.8 | 15.8 s | 44.8 s | 12.8% |
+| **Hard, three times** | 42.2% ±4.0 | 14.7 s | 20.2 s | 0% |
+
+Hiding was never the better way to win. It only made rounds long. One that never stops running (40 matches without a limit, 26 with it) won 30.7% of its rounds and took more than 40 seconds in 51.5% of them; with the limit, 14.2% and 4.1%. A longer interval made carrying worthless and did not stop the stalling. In ordinary AI matches the limit is hardly ever reached: about 0.3 payments a round before and after.
+
+## The builder's wall
+
+More than 7,000 random pushes on all eleven maps, with the rival standing, walking away, sideways or towards the wall: nobody ended up inside a wall, outside the map or unable to move, and no contract was buried. `tests/push.test.mjs` repeats a part of it.
+
+| Rival 2 to 5 tiles away (about 150 pushes a row, 430 for standing still) | Hit | Pinned | Health lost |
+|---|---|---|---|
+| Short wall, sidestep at once | 10% | 3% | 0 |
+| Short wall, sidestep after 0.2 s | 54% | 9% | 0 |
+| Poured wall, stands still | 67% | 20% | 0.67 |
+| Poured wall, sidestep after 0.2 s | 58% | 19% | 0.58 |
+
+The poured wall is three tiles wide, so stepping aside late seldom helps; shooting it is the counter, two shots per tile. It has to be placed first, where the rival can see it.
+
+## Heroes
+
+Share of rounds won, normal and hard together, Zero Clearing House, ±5 points each:
+
+| | Ranger | Tow | Seer | Lawyer | Builder | Magician | Fireman | Surgeon | Accountant | Courier | Photographer | Lineman | Cook |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Before | 48.5 | 48.2 | 51.8 | 52.2 | 51.9 | 52.0 | 52.7 | 41.6 | 55.4 | 48.9 | 49.6 | 49.5 | 47.5 |
+| After | 48.8 | 48.6 | 43.3 | 48.1 | 54.4 | 48.6 | 51.5 | 50.7 | 57.2 | 49.3 | 48.6 | 48.8 | 52.1 |
+
+The Accountant (57.2%) and the Seer (43.3%) are the ones to watch. No hero was changed because of this table; the camera flash was slowed because its counter did not work, and the Photographer stayed at the same level.
