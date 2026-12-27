@@ -463,8 +463,8 @@ input.code::placeholder { color: #333A43; }
 #vMain .pd strong { display: none; } #vMain .pd { margin-top: 8px; } #lvRow { margin-top: 10px; }
 /* 霧面玻璃：只有電腦高畫質開。幀率不夠時第一個關掉它，解析度不受影響（見 game.js 的降級階梯）。
    卡片的模糊放在 ::before，因為直接加在卡片上會改變裡面固定定位的展示台 */
-.glass .card { background: var(--pan); } .glass .card::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
-.glass .card::before, .glass #trP, .glass #gd, .glass .debt, .glass #edTop, .glass #edBrush, .glass #pad, .glass #layT { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); } .glass #edTop, .glass #edBrush { background: var(--pan); }
+.glass:not(.touch) .card { background: var(--pan); } .glass:not(.touch) .card::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+.glass:not(.touch) .card::before, .glass:not(.touch) #trP, .glass:not(.touch) #gd, .glass:not(.touch) .debt, .glass:not(.touch) #edTop, .glass:not(.touch) #edBrush, .glass:not(.touch) #pad, .glass:not(.touch) #layT { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); } .glass:not(.touch) #edTop, .glass:not(.touch) #edBrush { background: var(--pan); }
 /* 矮的直向手機：各區塊收緊，主按鈕不必捲動就看得到 */
 @media (orientation: portrait) and (max-height: 700px) { #vMain { padding-top: 14px; padding-bottom: 12px; } #vMain #mapPick { margin-top: 8px; padding: 5px 8px; } #vMain #lvRow .tb { height: 38px; } #vMain .btns { margin-top: 10px; gap: 7px; } #vMain .btn { min-height: 44px; } }
 @media (orientation: portrait) and (max-height: 640px) { #menu { padding-top: calc(8px + var(--st)); padding-bottom: calc(8px + var(--sb)); } #vMain #mapT { display: none; } #vMain .seg.hc .tb { height: 74px; } #vMain .seg.hc canvas { height: 32px; } #vMain .pd q { display: none; } #vMain .sks span { min-height: 0; } #vMain .sks small { display: none; } }

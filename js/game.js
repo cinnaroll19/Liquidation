@@ -2534,8 +2534,8 @@
   };
   /* 觸控為主、螢幕不大或核心數少 → 手機；觸控筆電、大平板核心夠多就用電腦那套 */
   CD.device = () => { const co = mq('(pointer:coarse)'), s = Math.min(screen.width || innerWidth, screen.height || innerHeight), n = navigator.hardwareConcurrency || 4; return co ? (s < 1100 || n <= 6 ? 'mobile' : 'desktop') : n <= 2 && s < 800 ? 'mobile' : 'desktop'; };
-  /* 降級階梯：先關面板的霧面模糊（只有電腦有，畫面本身不變）→ 降解析度（每次 .25，最低 1）→ 關粒子 → 換簡化材質。陰影、假 AO、CSS 後製不在階梯上，永遠不關 */
-  const rungs = (P, dpr) => { const L = []; let p = Math.max(1, Math.min(P.pr, dpr)); if (P.glass) L.push({ pr: p, parts: true, simple: false, glass: true }); for (; p > 1.001; p = Math.max(1, p - .25)) L.push({ pr: p, parts: true, simple: false }); L.push({ pr: 1, parts: true, simple: false }, { pr: 1, parts: false, simple: false }, { pr: 1, parts: false, simple: true }); return L; };
+  /* 降級階梯：先關面板的霧面模糊（只有滑鼠操作時有；觸控的按鍵區可能鋪滿整個畫面，一律不開）→ 降解析度（每次 .25，最低 1）→ 關粒子 → 換簡化材質。陰影、假 AO、CSS 後製不在階梯上，永遠不關 */
+  const rungs = (P, dpr) => { const L = []; let p = Math.max(1, Math.min(P.pr, dpr)); if (P.glass && !mq('(pointer:coarse)')) L.push({ pr: p, parts: true, simple: false, glass: true }); for (; p > 1.001; p = Math.max(1, p - .25)) L.push({ pr: p, parts: true, simple: false }); L.push({ pr: 1, parts: true, simple: false }, { pr: 1, parts: false, simple: false }, { pr: 1, parts: false, simple: true }); return L; };
 
   Object.assign(View, {
     prof: 'desktop', lvl: 0, gfx: 'auto', dbg: false, noP: false,
