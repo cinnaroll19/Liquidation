@@ -1355,7 +1355,7 @@
   /* 擴散的地面光波 */
   const WAVE_FN = `uniform float uT;uniform vec4 uW[6];uniform vec3 uC[6];
     vec3 waves(vec3 c,vec3 w){for(int i=0;i<6;i++){float t=uT-uW[i].z,a=1.-t/1.15;if(a<=0.)continue;float d=distance(w.xz,uW[i].xy)-t*uW[i].w;c+=uC[i]*a*a*exp(-d*d*6.)*.55;}return c;}`;
-  /* 地表：左半天輝草地、右半夜魘焦土，高地與斜坡是石磚；uSp = 細節圖（R 陰影、G 泥土、B 水域） */
+  /* 地表：左半甲方草地、右半乙方焦土，高地與斜坡是石磚；uSp = 細節圖（R 陰影、G 泥土、B 水域） */
   const GROUND_FN = `uniform sampler2D tG,tA,tS,tO,uSp,uLm;uniform float uMid,uTh,uLk;varying vec2 vR;
     vec3 groundColor(vec3 w){
       vec2 p=w.xz;float L=w.y/${LH.toFixed(3)};vec3 sp=texture2D(uSp,(p+.5)/uMS).rgb;
@@ -1618,7 +1618,7 @@
 
     /* —— 模型 —— */
     geo(k, f) { const G = this._geo = this._geo || {}; if (!G[k]) { const b = new Builder(1200); f(b); G[k] = b.done(); } return G[k]; },
-    /* 天輝：深綠暗金針葉樹；夜魘：枯褐暗紫的古樹 */
+    /* 甲方：深綠暗金針葉樹；乙方：枯褐暗紫的古樹 */
     treeGeo(i) {
       return this.geo('tree' + i, g => {
         const bark = i ? 0x5c4840 : 0x6e4f35;
@@ -1768,7 +1768,7 @@
         if (c === '.' && lv === 1 && !th && h1 > .5) { const n = h1 > .8 ? 3 : 2; for (let i = 0; i < n; i++) tuft(x + hs(x, z, i + 20) * .8 - .4, y, z + hs(x, z, i + 30) * .8 - .4, sd, hs(x, z, i + 40)); if (h1 > .93) g.add(ball(.16), { x: x + .3, y: y + .03, z: z - .28, sx: .12, sy: .08, sz: .1, ry: h1 * 9 }, sd ? 0x6d656c : 0x8f8b7c, 0, 'rock'); }
         if (!lv && !ramp && '.<>^v'.includes(c) && h1 > .8) g.add(ball(.16), { x: x + .32 - h1 * .2, y: .05, z: z + .3, sx: .15, sy: .11, sz: .13, ry: h1 * 9 }, 0x7d7f7c, 0, 'rock');
       }
-      /* 一叢草；夜魘側是枯草與碎晶 */
+      /* 一叢草；乙方側是枯草與碎晶 */
       function tuft(x, y, z, sd, r) { for (let i = 0; i < 4; i++) { const a = r * 9 + i * 1.6, h = .13 + hs(x, z, i) * .13; gd.add(cone(3), { x: x + Math.cos(a) * .05, y: y + h * .45, z: z + Math.sin(a) * .05, sx: .026, sy: h, sz: .026, rx: Math.sin(a) * .4, rz: -Math.cos(a) * .4, w: .25, k: .3 }, sd ? 0x9a7a60 : r > .6 ? 0xb4c060 : 0x8aa850, .42, 'plain'); } if (r > .86) gd.add(octa(), { x, y: y + .2, z, s: .035, w: .3 }, sd ? 0xd2502a : 0xf0e2a0, .45); }
       // 高地突角的火盆：每塊高地最多兩個
       const cnt = {}, cand = []; for (let k = 0; k < N; k++) if (M.lv[k] === 2 && !'#cTR'.includes(M.g[k])) { const x = k % W, z = (k / W) | 0, low = (a, b) => inB(M, x + a, z + b) && M.lv[k + a + b * W] < 2; for (const a of [-1, 1]) for (const b of [-1, 1]) if (low(a, 0) && low(0, b)) cand.push([x + a * .36, z + b * .36, M.plat[k], a * (x < CX ? 1 : -1) + b * .5]); }
@@ -2164,7 +2164,7 @@
       const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .17, map: Tex('glow'), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); pts.frustumCulled = false; s.add(pts);
       this.sp = { g, P, C, a: Array.from({ length: M }, () => ({ l: 0, L: 1, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, g: 0, r: 0, gg: 0, b: 0 })), n: 0 };
       this.bm = Array.from({ length: 40 }, () => { const g = new THREE.Group(), q = part('beam', () => { const c = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); c.rotateZ(Math.PI / 2); return c; }); const a = this.mesh(q, this.glow(0xffffff, 1), g), b = this.mesh(q, this.glow(0xffffff, .5), g); g.visible = false; s.add(g); return { g, a, b, l: 0, L: 1, w: 1, n: 1 }; }); this.bn = 0;
-      // 奧術飛彈：箭形彈芯＋光暈＋拖尾。天輝金青、夜魘暗紫
+      // 奧術飛彈：箭形彈芯＋光暈＋拖尾。甲方金青、乙方暗紫
       const tail = part('tail', () => { const c = new THREE.CylinderGeometry(1, .05, 1, 8, 1, true); c.rotateZ(-Math.PI / 2); c.translate(-.5, 0, 0); return c; }), dart = part('dart', () => { const c = new THREE.ConeGeometry(1, 1, 4); c.rotateZ(-Math.PI / 2); return c; });
       this.bu = Array.from({ length: 14 }, () => { const g = new THREE.Group(), a = this.mesh(dart, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), g), b = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex('glow'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), c = this.mesh(tail, this.glow(0xffffff, .7), g), d = this.mesh(tail, this.glow(0xffffff, .5), g); g.add(b); a.scale.set(.42, .07, .07); b.scale.set(.85, .85, 1); c.scale.set(1.5, .07, .07); d.scale.set(1.5, .13, .13); g.visible = false; s.add(g); return { g, a, b, c, d2: d, l: 0, id: 0, p: 0, d: null, col: 0 }; }); this.bun = 0;
       // 瞄準預覽：貼地的發光虛線＋擋住時的紅叉
@@ -3539,7 +3539,7 @@
   };
   /* 俯視地形圖：小地圖、選單縮圖、編輯器存檔清單共用 */
   function paintMap(x, M, s, tree, crate) {
-    const LV = [['#235a66', '#5d7034', '#b0a588'], ['#235a66', '#54433c', '#85788a']]; // 天輝側、夜魘側
+    const LV = [['#235a66', '#5d7034', '#b0a588'], ['#235a66', '#54433c', '#85788a']]; // 甲方側、乙方側
     const TH = { harbor: [['#7f8e92', '#5f7078', '#a9b4b8'], ['#7f8e92', '#56626e', '#a2a9b6']], site: [['#5c5240', '#8c7654', '#b9ab8c'], ['#5c5240', '#7c6b56', '#aea290']], market: [['#33343e', '#4a4a5a', '#8d8c9e'], ['#33343e', '#54465a', '#978a9c']], metro: [['#4a5254', '#7e8a88', '#b4bebc'], ['#4a5254', '#747e8a', '#aab4be']], vault: [['#12161c', '#252c36', '#b9c2cb'], ['#12161c', '#29303a', '#b9c2cb']] }[M.theme];
     for (let i = 0; i < M.N; i++) {
       const a = (i % M.W) * s, b = ((i / M.W) | 0) * s, g = M.g[i]; const sd = i % M.W > (M.W - 1) / 2 ? 1 : 0; const lv = M.lv[i], wt = M.wet[i] || (g === 's' && !M.dry); x.fillStyle = wt ? (g === 'w' ? '#163f50' : '#2b6f80') : TH ? TH[sd][lv] : lv || !M.dry ? LV[sd][lv] : '#4c4a40'; x.fillRect(a, b, s, s); { const q = { s: '#c8c0a8', p: '#c89a5c', G: '#e0b040', O: '#9aa4a8', S: '#ffb040', P: '#ff4a38', X: '#ffd070', n: '#ff7a9a', t: '#6a5038', M: '#58d5e8', m: '#8d99a4' }[g]; if (q && g === 't') { x.fillStyle = q; x.fillRect(a, b, s, s); x.fillStyle = '#c8d0d4'; x.fillRect(a + s * .4, b, s * .2, s); } else if (q) { x.fillStyle = q; x.fillRect(a + s * .16, b + s * .16, s * .68, s * .68); } else if (g === '=') { x.fillStyle = '#b07e50'; x.fillRect(a, b, s, s); } else if ('<>^v'.includes(g)) { x.fillStyle = 'rgba(190,236,240,.6)'; if ('<>'.includes(g)) x.fillRect(a + s * .1, b + s * .42, s * .8, s * .16); else x.fillRect(a + s * .42, b + s * .1, s * .16, s * .8); } } const c = (f, n) => { x.fillStyle = f; x.fillRect(a + s * n, b + s * n, s * (1 - 2 * n), s * (1 - 2 * n)); };
