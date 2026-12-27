@@ -15,6 +15,10 @@ Written from the commit history. There are no numbered releases yet, so entries 
 
 ### Changed
 - The spawn points in the map editor are now called 甲方 and 乙方
+- Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
+
+### Fixed
+- Being hit by the train could leave you wedged against cover or a barricade. You now fly over low cover and always land on free ground beside the track
 
 ## 2026-12-27 · protocol 23
 

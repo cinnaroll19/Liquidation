@@ -1,7 +1,7 @@
 /* The core loop: borrow → settle, default, or get shorted. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadEngine, startMatch } from './helpers/engine.mjs';
+import { DT, loadEngine, rng, startMatch } from './helpers/engine.mjs';
 
 const CD = loadEngine();
 /* Two players far apart on an empty map, so that nothing but the tested action happens. */
@@ -107,4 +107,43 @@ test('malformed commands from the network are ignored', () => {
   for (const c of [null, undefined, 7, 'x', {}, { a: 'nope' }, { a: 'b', k: 99 }, { a: 'skill' }, { a: 'pick', k: -1 }, { a: 'in', x: NaN, z: Infinity, g: 'a' }, { a: 'mv', l: 'x' }, { a: 'mv', l: [[NaN]] }]) assert.doesNotThrow(() => m.sim.cmd(0, c), JSON.stringify(c));
   m.run(1);
   for (const p of m.p) assert.ok([p.pos.x, p.pos.y, p.pos.z, p.ang].every(Number.isFinite));
+});
+
+test('train: whoever is hit lands on free ground beside the track, whatever stands there', () => {
+  const next = rng(11); let hits = 0;
+  for (let n = 0; n < 60; n++) {
+    const map = CD.Maps.blank(25, 19), put = CD.Maps.put; map.theme = 'metro';
+    for (let z = 0; z < 19; z++) for (let x = 5; x < 20; x++) {
+      if (x >= 11 && x <= 13) put(map.g, x, z, 't');
+      else if (next() < .4) put(map.g, x, z, 'cc#xT'[Math.floor(next() * 5)]);   // cover, wall, barricade, tree
+    }
+    const { sim } = startMatch(CD, map), S = sim.S, p = S.p[0], z = 1 + Math.floor(next() * 17), x = 11 + Math.floor(next() * 3);
+    S.time = 9.5; sim.warp(S.p[1], { x: 0, z: 0 }); sim.warp(p, { x, z });
+    let hit = false; for (let i = 0; i < 240 && !hit; i++) { sim.step(DT); hit = sim.out.some(e => e.e === 'crash' && e.p === 0); sim.out.length = 0; }
+    assert.ok(hit); hits++;
+    for (let i = 0; i < 60; i++) { sim.step(DT); sim.out.length = 0; }
+    const at = `map ${n}: from ${x},${z} to ${p.pos.x.toFixed(2)},${p.pos.z.toFixed(2)}`;
+    assert.ok(CD.walkable(S, Math.round(p.pos.x), Math.round(p.pos.z)), at + ' is inside something');
+    assert.ok(p.pos.x < 10.4 || p.pos.x > 13.6, at + ' is still on the track');
+    assert.equal(p.air, false);
+  }
+  assert.equal(hits, 60);
+});
+
+test('tow hook: drags the rival over first, then slows them', () => {
+  const m = setup(), [p, o] = m.p; p.hero = 1; o.hero = 3; o.debts.length = 0;
+  m.sim.warp(p, { x: 5, z: 9 }); m.sim.warp(o, { x: 11, z: 9 }); p.ang = 0;
+  const hp = o.hp; m.sim.cmd(0, { a: 'skill', s: 1, x: 11, z: 9 });
+  let hit = false, drag = 0; for (let i = 0; i < 120; i++) { m.sim.step(DT); hit ||= m.sim.out.some(e => e.e === 'hooked'); m.sim.out.length = 0; if (hit && o.dash > 0) { drag++; assert.equal(o.slow, 0, 'slowed while being dragged'); } if (hit && !(o.dash > 0)) break; }
+  assert.ok(hit && drag > 3); assert.equal(o.hp, hp - 1);
+  m.sim.step(DT); assert.ok(o.slow > 1 && o.slow <= 1.2, 'slow ' + o.slow);
+  assert.ok(Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 2.2, 'not pulled close enough');
+});
+
+test('fire hose: pushes the rival back and stops them shooting for a moment', () => {
+  const m = setup(), [p, o] = m.p; p.hero = 6; o.hero = 3;
+  m.sim.warp(p, { x: 8, z: 9 }); m.sim.warp(o, { x: 11, z: 9 }); p.ang = 0; o.ang = Math.PI; o.cd = 0;
+  m.sim.cmd(0, { a: 'skill', s: 0, x: 11, z: 9 });
+  m.sim.step(DT); assert.ok(o.cd > .7 && o.cd <= .8, 'cooldown ' + o.cd);
+  m.run(1); assert.ok(o.pos.x > 12.5, 'pushed only to ' + o.pos.x); assert.equal(o.cd, 0);
 });

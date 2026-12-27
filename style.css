@@ -476,7 +476,7 @@ input.code::placeholder { color: #333A43; }
 :lang(en) .seg.hc .tb b { font-size: 11.5px; line-height: 1.45; letter-spacing: -.02em; } :lang(en) .seg.hc .tb small { font-size: 10.5px; }
 :lang(en) .plate { right: 8px; white-space: normal; } :lang(en) .plate:has(+ .spin) { right: 96px; }
 @media (orientation: landscape) and (max-height: 500px) { :lang(en) .plate:has(+ .spin) { right: 6px; line-height: 1.2; } }
-:lang(en) .seg.hl .tb { padding-left: 0; padding-right: 0; font-size: 11px; font-weight: 700; letter-spacing: -.035em; }
+:lang(en) #trP .seg.hl, :lang(en) .train.touch #trP .seg.hl { grid-template-columns: repeat(auto-fill, minmax(49px, 1fr)); } :lang(en) #trP .seg.hl .tb { padding-left: 0; padding-right: 0; font-size: 11px; font-weight: 700; letter-spacing: -.035em; }
 @media (max-width: 480px), (max-width: 740px) and (max-height: 500px) {
   :lang(en) .sks span { padding: 5px 7px 6px; column-gap: 4px; } :lang(en) .sks b { font-size: 11.5px; line-height: 1.55; letter-spacing: -.02em; } :lang(en) .sks .ic { margin-right: 3px; } :lang(en) .sks small { font-size: 11px; }
   :lang(en) #bOpts { gap: 5px; } :lang(en) #mapPick b { font-size: 15px; } :lang(en) #mapPick small { font-size: 11.5px; } :lang(en) #mapI { padding-right: 0; font-size: 12.5px; white-space: nowrap; }

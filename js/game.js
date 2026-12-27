@@ -41,8 +41,8 @@
   const SK = {
     dash: { cd: 7.5 },
     smoke: { cd: 14, r: 7 },
-    trap: { cd: 9 },
-    hook: { cd: 9, r: 8 },
+    trap: { cd: 7.5 },
+    hook: { cd: 7.5, r: 8 },
     surge: { cd: 11 },
     rewind: { cd: 25 },
     stay: { cd: 23 },
@@ -51,14 +51,14 @@
     scaf: { cd: 16 },
     decoy: { cd: 16 },
     swap: { cd: 15, r: 8 },
-    surf: { cd: 8 },
-    breach: { cd: 10 },
+    surf: { cd: 6.5 },
+    breach: { cd: 8 },
     suture: { cd: 9 },
     numb: { cd: 7.5 },
     audit: { cd: 13 },
     freeze: { cd: 20 },
-    ontime: { cd: 12 },
-    parcel: { cd: 5.5, r: 4 },
+    ontime: { cd: 10 },
+    parcel: { cd: 4.8, r: 4 },
     blur: { cd: 14 },
     zoom: { cd: 12 },
     trip: { cd: 13 },
@@ -69,10 +69,10 @@
   const HEROES = [{ k: ['dash', 'smoke'] }, { k: ['trap', 'hook'] }, { k: ['surge', 'rewind'] }, { k: ['stay', 'mute'] }, { k: ['wall', 'scaf'] }, { k: ['decoy', 'swap'] }, { k: ['surf', 'breach'] }, { k: ['suture', 'numb'] }, { k: ['audit', 'freeze'] }, { k: ['ontime', 'parcel'] }, { k: ['blur', 'zoom'] }, { k: ['trip', 'fuse'] }, { k: ['parry', 'oil'] }];
   for (const k in SK) Object.assign(SK[k], TX.sk[k]); HEROES.forEach((h, i) => Object.assign(h, TX.hero[i])); // 名稱、說明、台詞都在 text.js
   const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, SCAFT = 8, FAKET = 3;
-  const SURFR = 5, SURFW = .62, PUSH = 2, BREACHR = 2.2, SEW = .7, SUREV = 1.1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = 1, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
+  const SURFR = 5, SURFW = .62, PUSH = 2, SOAK = .8, BREACHR = 2.2, SEW = .7, SUREV = 1.1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = 1, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
   const TIMERS = ['drow', 'cast', 'dose', 'audit', 'sure', 'blur', 'zoom', 'par', 'shv']; // 後七位英雄的計時：昏沉、縫合中、麻醉彈上膛、盤點、如期、失焦、景深、奉還、被推開
   const SMOKE_R = 2.4, SMOKE_T = 6, HOOKV = 21, HOOK_R = .65, BACK = 3;
-  const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .4, TRAPR = 1.2, SURGE = 5, SURGEV = 1.1;
+  const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .4, TRAPR = 1.2, TOWED = 1.2, SURGE = 5, SURGEV = 1.1;
 
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -281,6 +281,7 @@
   /* ════════ 3. 移動物理與彈道 ════════
      drive()：連續移動。Host、本機玩家、AI、線上 Client 的本機預測都用同一份，結果才會一致。
      角色是半徑 0.3 的圓：先走 X 再走 Z，每次都把圓推出障礙物，撞到牆角自然滑過去 */
+  const flung = (S, p) => !!S.M.train && p.air && p.stun > .5 && Math.hypot(p.kx, p.kz) > .1; // 被列車撞飛的半空中：越過矮掩體與路障。全由快照裡有的東西推算，Client 預測才會一致
   function blockR(S, p, i, j, qx, qz) { // 回傳障礙半寬（0 = 可通過，負數 = 圓形）
     const M = S.M; if (!inB(M, i, j)) return .5; const k = j * M.W + i, h = floorIn(M, k, i, j, qx, qz);
     if (h > p.pos.y + UP && !(M.rd[k] >= 0 && p.pos.y > M.lv[k] * LH - .1)) { // 高一階的岩壁走不上去；階梯從側面也踩得上去
@@ -288,7 +289,7 @@
       if (M.rd[a] < 0 || M.rd[k] >= 0 || M.lv[k] !== M.lv[a] + 1 || h > p.pos.y + LH * .55) return .5; // 站在階梯上半段，可以從旁邊跨上岸
     }
     if (p.pos.y - h > LH * 1.35 && !p.air) return .5;        // 落差兩階：有護欄，不能跳
-    const g = M.g[k]; return g === '#' || S.wl[k] || S.dp[k] ? .5 : g === 'c' || S.cr[k] ? .46 : S.tree[k] ? -.46 : 0;
+    const g = M.g[k]; return g === '#' || S.wl[k] || S.dp[k] ? .5 : g === 'c' || S.cr[k] ? (flung(S, p) ? 0 : .46) : S.tree[k] ? -.46 : 0;
   }
   function resolve(S, p, cap) {
     const a = p.pos, ci = Math.round(a.x), cj = Math.round(a.z);
@@ -327,7 +328,7 @@
     if (p.climb) return;
     let m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; m = 1; } if (p.stun > 0 || p.cast > 0) ix = iz = m = 0;
     const dash = p.dash > 0 && p.stun <= 0; if (dash) { ix = p.dx; iz = p.dz; m = 1; p.dash = Math.max(0, p.dash - dt); }
-    const sp = SPEED * (p.carry && !(p.sure > 0) ? CARRY : 1) * (p.bk === 'haste' ? HASTE : 1) * (p.boost > 0 ? BOOSTV : 1) * (p.surge > 0 ? SURGEV : 1) * (p.sure > 0 ? SUREV : p.slow > 0 ? .5 : p.drow > 0 ? DROWV : 1) * (dash ? DASHV : 1) * (S.M.water && !p.air && !dash && !(p.sure > 0) && wading(S, p) ? WADE : 1), n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, a = p.pos, slip = !dash && !(p.sure > 0) && !p.air && p.i !== undefined && S.oils && oiled(S, p) ? .09 : 1, wk = S.M.water && !p.air ? clamp(Math.round(a.z), 0, S.M.D - 1) * S.M.W + clamp(Math.round(a.x), 0, S.M.W - 1) : -1, wet = wk >= 0 && S.M.wet[wk] === 1 && !S.M.lv[wk], fd = wet && S.M.fl[wk] >= 0 ? DIRS[S.M.fl[wk]] : null, fx = fd ? fd[0] * FLOWV : 0, fz = fd ? fd[1] * FLOWV : 0; // 踩在油上：加速、煞車、轉彎都只剩一成
+    const sp = SPEED * (p.carry && !(p.sure > 0) ? CARRY : 1) * (p.bk === 'haste' ? HASTE : 1) * (p.boost > 0 ? BOOSTV : 1) * (p.surge > 0 ? SURGEV : 1) * (p.sure > 0 ? SUREV : p.slow > 0 ? .5 : p.drow > 0 ? DROWV : 1) * (dash ? DASHV : 1) * (S.M.water && !p.air && !dash && !(p.sure > 0) && wading(S, p) ? WADE : 1), n = Math.max(1, Math.ceil(dt / .017), Math.ceil(Math.hypot(p.kx || 0, p.kz || 0) * dt / .2)), h = dt / n, a = p.pos, slip = !dash && !(p.sure > 0) && !p.air && p.i !== undefined && S.oils && oiled(S, p) ? .09 : 1, wk = S.M.water && !p.air ? clamp(Math.round(a.z), 0, S.M.D - 1) * S.M.W + clamp(Math.round(a.x), 0, S.M.W - 1) : -1, wet = wk >= 0 && S.M.wet[wk] === 1 && !S.M.lv[wk], fd = wet && S.M.fl[wk] >= 0 ? DIRS[S.M.fl[wk]] : null, fx = fd ? fd[0] * FLOWV : 0, fz = fd ? fd[1] * FLOWV : 0; // 踩在油上：加速、煞車、轉彎都只剩一成
     for (let s = 0; s < n; s++) {
       const k = 1 - Math.exp(-h * (m ? ACC : DEC) * slip); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k;
       if (!m && Math.hypot(p.vx, p.vz) < .06) p.vx = p.vz = 0;
@@ -629,7 +630,7 @@
     surf(S, p) {
       const o = S.p[1 - p.i], j = 1 - p.i, x = Math.cos(p.ang), z = Math.sin(p.ang), f = S.fakes[j]; let n = 0;
       const wet = (q, pad = 0) => { const a = q.x - p.pos.x, b = q.z - p.pos.z, l = Math.hypot(a, b); return l < SURFR + pad && (l < 1 || (a * x + b * z) / l > Math.cos(SURFW + pad / Math.max(l, 1))); };
-      if (o.alive && !o.climb && !dodge(S, o) && wet(o.pos) && hookFree(S, p.pos, o.pos)) { n = 1; this.rip(o); const a = o.pos.x - p.pos.x, b = o.pos.z - p.pos.z; startDash(o, a || x, b || z); o.dash = o.shv = PUSH / (SPEED * DASHV); o.rev = Math.max(o.rev, 1); }
+      if (o.alive && !o.climb && !dodge(S, o) && wet(o.pos) && hookFree(S, p.pos, o.pos)) { n = 1; this.rip(o); const a = o.pos.x - p.pos.x, b = o.pos.z - p.pos.z; startDash(o, a || x, b || z); o.dash = o.shv = PUSH / (SPEED * DASHV); o.cd = Math.max(o.cd, SOAK); o.rev = Math.max(o.rev, 1); }
       if (f && wet(f.pos) && hookFree(S, p.pos, f.pos)) this.pop(j, true);
       for (const i of [0, 1]) { if (S.smokes[i] && wet(S.smokes[i], SMOKE_R)) S.smokes[i] = null; if (S.oils[i] && wet(S.oils[i], OILR)) S.oils[i] = null; }
       p.rev = Math.max(p.rev, .8); p.face = p.ang; p.faceT = .3; this.emit('surf', { p: p.i, g: r3(p.ang), n });
@@ -807,7 +808,7 @@
     /* 拖吊鉤：直線飛出去，碰到牆就停；鉤中扣 1 點血並把人拖過來，他背上的真貨會掉在原地 */
     hooking(S, i, h, o, dt) {
       const p = S.p[i];
-      if (h.hit) { h.x = o.pos.x; h.z = o.pos.z; h.y = o.pos.y + CHEST; if (o.dash <= 0 || !o.alive || !p.alive) S.hooks[i] = null; return; }
+      if (h.hit) { h.x = o.pos.x; h.z = o.pos.z; h.y = o.pos.y + CHEST; if (o.dash <= 0 || !o.alive || !p.alive) { S.hooks[i] = null; if (o.alive && p.alive) o.slow = Math.max(o.slow, TOWED); } return; } // 拖到定位才開始減速，不然拖不遠
       const L = Math.min(HOOKV * dt, SK.hook.r - h.l), a = { x: h.x, y: h.y, z: h.z }, T = hookRun(S, h.f, a, h.dx, h.dz, L), w = T < 1;
       { const f = S.fakes[1 - i]; if (f) { const u = clamp((f.pos.x - a.x) * h.dx + (f.pos.z - a.z) * h.dz, 0, L * T); if (Math.abs(f.pos.y - h.f) < LH * 1.35 && Math.hypot(a.x + h.dx * u - f.pos.x, a.z + h.dz * u - f.pos.z) < HOOK_R) { this.pop(1 - i, true); S.hooks[i] = null; return; } } }
       if (o.alive && !o.climb && !dodge(S, o)) {
@@ -860,6 +861,17 @@
       }
     }
     /* ── 會動的地形 ── */
+    /* 列車把人拋上月台：先挑好落點，離軌道約三格的空地優先。飛得過矮掩體與路障，飛不過牆、樹和高一階的地形；所以不會停在掩體裡，也不會留在軌道上 */
+    fling(p, s) {
+      const S = this.S, M = S.M, a = p.pos, z0 = p.cell.z, e = s < 0 ? M.train.x0 : M.train.x1, L = M.lv[idx(M, p.cell)];
+      const open = (u, v) => { const x = Math.round(u), z = Math.round(v), k = z * M.W + x; return inB(M, x, z) && M.g[k] !== '#' && !S.wl[k] && !S.tree[k] && M.lv[k] <= L; };
+      const free = (x, z) => { // 整個身體的寬度都要過得去
+        if (!walkable(S, x, z)) return false; const l = Math.hypot(x - a.x, z - a.z), nx = -(z - a.z) / l * RAD, nz = (x - a.x) / l * RAD;
+        for (let t = .1; t <= 1; t += .1) { const u = a.x + (x - a.x) * t, v = a.z + (z - a.z) * t; if (!open(u, v) || !open(u + nx, v + nz) || !open(u - nx, v - nz)) return false; } return true;
+      };
+      for (const dz of [0, 1, -1, 2, -2]) for (const d of [3, 2, 4, 1]) { const x = e + s * d, z = z0 + dz; if (!free(x, z)) continue; p.kx = (x - a.x) * 10.6; p.kz = (z - a.z) * 10.6; p.air = true; p.vy = 6; return; }
+      let b = null, bs = 1e9; for (let z = 0; z < M.D; z++) for (let x = 0; x < M.W; x++) { const q = Math.hypot(x - a.x, z - a.z); if (q < bs && (x < M.train.x0 || x > M.train.x1) && walkable(S, x, z)) { bs = q; b = { x, z }; } } if (b) this.warp(p, b); // 兩邊都堵死：直接放到最近的空地
+    }
     land(c) { let b = null, bs = 1e9; const S = this.S, M = S.M; for (let z = 0; z < M.D; z++) for (let x = 0; x < M.W; x++) { const d = Math.hypot(x - c.x, z - c.z); if (d < bs && walkable(S, x, z)) { bs = d; b = cellAt(M, x, z); } } return b || cellAt(M, c.x, c.z); }
     put(k, c) { const q = this.S.items[k], o = GOODS2.find(n => n !== k), e = this.S.items[o]; if (e.on && e.by < 0 && same(e, c)) { const d = DIRS.find(([a, b]) => walkable(this.S, c.x + a, c.z + b)); if (d) c = cellAt(this.S.M, c.x + d[0], c.z + d[1]); } Object.assign(q, { x: c.x, y: c.y, z: c.z }); }
     world(dt) {
@@ -879,7 +891,7 @@
         const t = trainAt(S), mid = (M.train.x0 + M.train.x1) / 2;
         for (const p of S.p) {
           this.trT[p.i] = Math.max(0, this.trT[p.i] - dt); if (!t || !p.alive || p.climb || this.trT[p.i] > 0 || p.pos.x < M.train.x0 - .7 || p.pos.x > M.train.x1 + .7 || p.pos.z < t[0] || p.pos.z > t[1]) continue;
-          const s = Math.abs(p.pos.x - mid) < .15 ? (p.i ? 1 : -1) : Math.sign(p.pos.x - mid); this.trT[p.i] = 3; this.rip(p); p.dash = 0; p.kx = s * 32; p.kz = 0; p.vx = p.vz = 0; p.stun = Math.max(p.stun, 1);
+          const s = Math.abs(p.pos.x - mid) < .15 ? (p.i ? 1 : -1) : Math.sign(p.pos.x - mid); this.trT[p.i] = 3; this.rip(p); p.dash = 0; p.vx = p.vz = 0; this.fling(p, s); p.stun = Math.max(p.stun, 1);
           const k = p.carry; if (k) { this.drop(p); let c = null; for (let d = 6; d > 1 && !c; d--) { const x = Math.round(mid) + s * d; if (walkable(S, x, p.cell.z)) c = cellAt(M, x, p.cell.z); } if (c) this.put(k, c); }
           this.emit('crash', { p: p.i, x: r2(p.pos.x), z: r2(p.pos.z) });
         }
