@@ -54,9 +54,19 @@ A pair leaves the matching server after five seconds, which frees the seat. Five
 | `hi`, `ok`, `me` | Quick match | The seat accepts, the visitor confirms, each side's hero |
 | `bye`, `full` | Either | Leaving, room already taken |
 
-After 9 seconds without any message the connection counts as lost. A browser tab in the background gets no animation frames, so a small worker keeps the host running.
+After 1.5 seconds without a message the score bar says that the connection is weak. After 9 seconds it counts as lost. There is no way back into a match that was cut off. A browser tab in the background gets no animation frames, so a small worker keeps the host running.
 
 **Prediction** (`Pred` in `js/game.js`): the guest runs the same `drive()` function as the host and corrects itself when a snapshot says otherwise. **Interpolation** (`Buf`): the opponent is shown slightly in the past. **Lag compensation**: the host checks shots against where the target was on the guest's screen.
+
+**When the other side is gone** (`bye`, a closed link, or the 9 seconds):
+
+| Moment | Quick match | Room code |
+|---|---|---|
+| Countdown | Looks for the next player, AI match goes on | – |
+| During the match | Looks for the next player, starts an AI match | Main menu, with the reason |
+| Match decided or result page open | The result stays, rematch is off | The same |
+| Versions differ | Main menu, with the reason | Join screen, with the reason |
+| You have not touched the game for 2.5 minutes | Main menu, with the reason | As above, by moment |
 
 ## Changing the snapshot
 

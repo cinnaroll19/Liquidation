@@ -5,6 +5,10 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ## Unreleased
 
 ### Added
+- Result page: a review of every round. How it ended (combat, default or short), the moment that mattered, and when contracts were borrowed, settled or destroyed. Everything comes from what was recorded in the match. Enter starts a rematch, and the button stays in view
+- `tools/duel-metrics.mjs` measures how rounds play out, with paired seeds; the figures behind the changes below are in `docs/BALANCE.md`. `?open=8`, `?pay=3` and `?cap=0` in the address change the opening time, the storage fee interval and its limit for your own matches
+- A warning when the connection is weak, and warnings for the moving wall, the frying pan and the loaded dose
+- Cancel a charged shot with the right mouse button, and an aimed skill on the phone by dragging back to the centre
 - Quick match: pairs you with another waiting player. You fight the AI meanwhile and switch over after a three second countdown. No server of our own, no ranks, and strangers do not see your name
 - English interface. New visitors get their browser's language, everyone can switch in the settings, and existing players keep Chinese until they do
 - Two players can use different languages in the same online match
@@ -15,6 +19,10 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- **Protocol 25.** Both contracts open after 5 seconds instead of 8. Before, somebody was already down to 3 health in every second round when borrowing became possible, and on hard one round in five was over
+- The storage fee is paid at most three times a round. Hiding with a contract did not win more rounds, but one in five of them took longer than 40 seconds
+- The camera flash charges for 0.35 s first. Turning away was always meant to be the counter, but nobody could do it in time
+- Quick match: when a rival leaves in the middle of a match, the search goes on by itself, as the README said. When they leave after the match, the result stays on the screen, also in rooms
 - **Protocol 24.** Builder: Scaffolding is replaced by Bulldoze, which works with the poured wall. Push the wall 5 tiles: a hit deals 1 and shoves the rival along, pinning them stuns for 0.6 s, and the wall stays as cover. Without a wall a single block pushes them back. The AI avoids standing in front of a wall
 - Storage fee: carrying a contract heals 1 every 2 seconds, or gives 1 shield at full health. Carrying one away used to be worse than equipping or destroying it on the spot. The AI carries more often when it is hurt
 - The spawn points in the map editor are now called 甲方 and 乙方
@@ -22,6 +30,8 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
 
 ### Fixed
+- The light around a player who settled a debt covered them for about a second
+- "No such room" now also mentions that both sides need the same version
 - Being hit by the train could leave you wedged against cover or a barricade. You now fly over low cover and always land on free ground beside the track
 
 ## 2026-12-27 · protocol 23

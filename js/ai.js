@@ -26,7 +26,7 @@
       this.hist = []; this.fool = null; this.fk = false; this.vis = false; this.seeT = 0; this.last = null; this.scan = {};
       this.owe = { gun: 0, shield: 0 }; this.roll = {}; this.said = {};
       this.chT = 0; this.jk = false; this.shotT = rand(.1, .4); this.holdT = 0; this.tacT = 0; this.spot = null; this.ambushT = 0;
-      this.borrowT = CD.OPEN + rand(.2, .9); // 真貨出現後，留一點反應時間
+      this.borrowT = CD.TUNE.open + rand(.2, .9); // 真貨出現後，留一點反應時間
       this.perch = Math.random() < .45 ? rand(5, 11) : 0;     // 開局想先佔高地，最多待到第幾秒
       // 開局打算：搶真槍 / 搶護盾 / 先偷藏真槍再借 / 直接借
       this.plan = r < .3 ? 'gun' : r < .5 ? 'shield' : r < .74 ? 'stash' : 'loan';
@@ -221,7 +221,7 @@
 
       // ⑤ 搶真貨：裝備，或先扛去樹林藏好
       const want = this.plan === 'shield' ? ['shield', 'gun'] : ['gun', 'shield'];
-      if (!((this.plan === 'loan' && S.time < CD.OPEN + 2.5) || (this.perch > S.time && this.plan !== 'stash'))) for (const k of want) {
+      if (!((this.plan === 'loan' && S.time < CD.TUNE.open + 2.5) || (this.perch > S.time && this.plan !== 'stash'))) for (const k of want) {
         const m = know[k], q = S.items[k], home = CD.homeOf(S, k);
         if (!q.on && home && q.re > 0 && q.re < 5 && !(k === 'gun' ? me.ammo : me.sh)) { // 快重鑄好了：先到神壇旁邊卡位
           const n = this.cost(S, me, home); if (n < q.re + 1.5 && n > q.re - 1.2 && !this.vis) { this.mode = 'grab'; this.goal = home; return; }

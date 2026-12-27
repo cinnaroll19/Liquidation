@@ -147,8 +147,76 @@ test('two tabs: quick match pairs strangers while they fight the AI', T, async t
   await Promise.all(pages.map(p => p.waitForFunction(() => /^(host|client)$/.test(CD.Game.mode) && CD.Game.state?.phase === 'play' && document.getElementById('qf').hidden)));
   const see = p => p.evaluate(() => ({ mode: CD.Game.mode, size: CD.Game.state.M.W + '×' + CD.Game.state.M.D, floor: [...CD.Game.state.M.g].join(''), name: document.getElementById('nmOp').textContent })), [a, b] = await Promise.all(pages.map(see));
   assert.deepEqual([a.mode, b.mode].sort(), ['client', 'host']); assert.equal(a.size, '25×19'); assert.equal(a.floor, b.floor); assert.deepEqual([a.name, b.name], ['對手', 'Rival'], 'strangers do not see the name you chose');
-  await pages[1].evaluate(() => CD.Game.menu());                 // one of them leaves
-  await pages[0].waitForFunction(() => CD.Game.mode === 'menu' && /快速匹配/.test(document.getElementById('netNote').textContent));
+  await pages[0].evaluate(() => { const e = document.getElementById('toast'); window.said = ''; new MutationObserver(() => { window.said += e.textContent; }).observe(e, { childList: true, characterData: true, subtree: true }); });
+  await pages[1].evaluate(() => CD.Game.menu());                 // one of them leaves in the middle: the other goes on looking, against the AI again
+  await pages[0].waitForFunction(() => CD.Game.mode === 'solo' && CD.Net.quick && !CD.Net.link && /正在找下一位/.test(window.said));
+  await pages[1].bringToFront(); await pages[1].click('#bQuick');   // and whoever comes next is found
+  await Promise.all(pages.map(p => p.waitForFunction(() => /^(host|client)$/.test(CD.Game.mode) && CD.Game.state?.phase === 'play')));
+  assert.deepEqual(v.errors, []);
+});
+
+test('two tabs: cancelling the search, and leaving during the countdown', T, async t => {
+  const v = await visitor(t, { peer: false, width: 640, height: 360, saved: { 'cdj-ip': '1' } }), [a, b] = [await v.open(), await v.open()];
+  await a.bringToFront(); await a.click('#bQuick'); await a.waitForFunction(() => CD.Net.quick && CD.Game.mode === 'solo');
+  await a.keyboard.press('Escape'); await a.click('#pQ');        // stop looking: the AI match goes on
+  assert.deepEqual(await a.evaluate(() => [CD.Net.quick, CD.Game.mode]), [false, 'solo']);
+  await b.bringToFront(); await b.click('#bQuick'); await b.waitForTimeout(1500);
+  assert.equal(await b.evaluate(() => !!CD.Net.link), false, 'someone who cancelled is not found');
+  await a.evaluate(() => CD.Game.menu()); await a.bringToFront(); await a.click('#bQuick');
+  await a.waitForFunction(() => CD.Net.link && !document.getElementById('qf').hidden); await a.evaluate(() => CD.Game.menu());   // gone before the match starts
+  await b.waitForFunction(() => CD.Game.mode === 'solo' && CD.Net.quick && !CD.Net.link && document.getElementById('qf').hidden);
+  await b.waitForTimeout(3500); assert.equal(await b.evaluate(() => CD.Game.mode), 'solo', 'the countdown must not start a match against nobody');
+  assert.deepEqual(v.errors, []);
+});
+
+/** Opens a room in one tab and joins it from the other. */
+async function room(v, hold) {
+  const host = await v.open(), guest = await v.open(); if (hold) await hold(host, guest);
+  await host.bringToFront(); await host.click('#bHost');
+  const code = await host.waitForFunction(() => /^\d{5}$/.exec(document.getElementById('outCode').textContent)?.[0]).then(h => h.jsonValue());
+  await guest.bringToFront(); await guest.click('#bJoin'); await guest.fill('#inCode', code); await guest.click('#bGo'); return [host, guest];
+}
+const both = (P, f, a) => Promise.all(P.map(p => p.waitForFunction(f, a)));
+
+test('two tabs: the review of the rounds, a rematch, and a rival who leaves afterwards', T, async t => {
+  const v = await visitor(t, { peer: false, width: 640, height: 360 }), P = await room(v), [host, guest] = P;
+  const finish = async () => {
+    await both(P, () => CD.Game.state?.phase === 'play');
+    await host.evaluate(() => { const s = CD.Game.sim; s.S.score = [4, 0]; s.kill(s.S.p[1], 'heavy'); });
+    await both(P, () => !document.getElementById('vEnd').hidden);
+  };
+  await finish();
+  const read = p => p.evaluate(() => ({ n: document.querySelectorAll('#rcT button').length, k: document.getElementById('rcK').textContent, h: document.getElementById('rcH').textContent }));
+  const [h, g] = [await read(host), await read(guest)];
+  assert.equal(h.n, 1); assert.equal(g.n, 1); assert.match(h.k, /勝.*對手遭重擊擊倒/); assert.match(g.k, /敗.*你遭重擊擊倒/); assert.match(h.h, /原契解封前就分出勝負/);
+  await guest.click('#bAgain'); await host.waitForFunction(() => !document.getElementById('stEnd').hidden); await host.click('#bAgain');
+  await both(P, () => CD.Game.state?.phase !== 'match' && CD.Game.state.score.join() === '0,0' && document.getElementById('menu').hidden);
+  await finish(); assert.equal((await read(guest)).n, 1, 'the review starts afresh');
+  await host.evaluate(() => CD.Game.menu());                     // the result stays on the screen, only the rematch is off
+  await guest.waitForFunction(() => document.getElementById('bAgain').disabled && !document.getElementById('vEnd').hidden && /離開/.test(document.getElementById('stEnd').textContent));
+  assert.deepEqual(v.errors, []);
+});
+
+test('two tabs: a slow, uneven connection and a dead one', T, async t => {
+  const v = await visitor(t, { peer: false, width: 480, height: 300 }), P = await room(v), [host, guest] = P;
+  await both(P, () => CD.Game.state?.phase === 'play');
+  // 120 to 280 ms one way, in order, and a switch that holds everything back
+  await Promise.all(P.map(p => p.evaluate(() => { const l = CD.Net.link, send = l.send; let at = 0, q = []; window.hold = false; window.go = () => { window.hold = false; q.splice(0).forEach(o => send(o)); }; l.send = o => { at = Math.max(at, performance.now() + 120 + Math.random() * 160); setTimeout(() => window.hold ? q.push(o) : send(o), at - performance.now()); }; })));
+  await guest.bringToFront(); const x = p => p.evaluate(() => CD.Game.state.p[1].pos.x), x0 = await x(guest);
+  await guest.keyboard.down('a'); await guest.waitForTimeout(900); await guest.keyboard.up('a'); await guest.waitForTimeout(1500);
+  assert.ok(Math.abs(await x(guest) - x0) > .5, 'the guest can move'); assert.ok(Math.abs(await x(guest) - await x(host)) < .35, 'and both agree where to');
+  await Promise.all(P.map(p => p.evaluate(() => { window.hold = true; })));
+  const says = w => guest.waitForFunction(w => /連線不穩/.test(document.getElementById('rndS').textContent) === w, w);
+  await says(true); await guest.waitForTimeout(3000); assert.equal(await guest.evaluate(() => CD.Game.mode), 'client', 'a pause of a few seconds is not the end');
+  await Promise.all(P.map(p => p.evaluate(() => window.go()))); await says(false); await guest.waitForTimeout(800); assert.ok(Math.abs(await x(guest) - await x(host)) < .35);
+  await Promise.all(P.map(p => p.evaluate(() => { window.hold = true; })));
+  await both(P, () => CD.Game.mode === 'menu' && /連線對戰已結束/.test(document.getElementById('netNote').textContent));
+  assert.deepEqual(v.errors, []);
+});
+
+test('two tabs: different versions do not play each other', T, async t => {
+  const v = await visitor(t, { peer: false, width: 480, height: 300 }), [, guest] = await room(v, h => h.evaluate(() => { CD.Net.PROTO++; }));
+  await guest.waitForFunction(() => CD.Game.mode === 'menu' && /版本不同/.test(document.getElementById('stJoin').textContent + document.getElementById('netNote').textContent));
   assert.deepEqual(v.errors, []);
 });
 

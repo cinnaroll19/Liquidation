@@ -13,10 +13,12 @@
   'use strict';
   const CD = root.CD = root.CD || {};
 
+  const x2 = n => n + (n === 1 ? ' time' : ' times');
+  const mid = w => w === 'You' ? 'you' : w, was = w => w + (w === 'You' ? ' were' : ' was');   // who did it, in the middle of a sentence and before a passive
   const low = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : '';   // a name in the middle of a sentence. The HUD may build a line before it has a name
 
   const en = {
-    you: 'You', foe: 'Rival', dummy: 'Dummy', sec: ' s',
+    end: '. ', you: 'You', foe: 'Rival', dummy: 'Dummy', sec: ' s',
     nm: n => n, dot: ' · ', of: '/', col: ': ', img: 'en/', fit: 480,
     debt: { gun: 'Bow debt', shield: 'Shield debt' },
     goods: { gun: 'Arcane Longbow', shield: 'Undying Shield' },
@@ -85,7 +87,7 @@
       early: (g, s) => g + ' opens in ' + s + ' s', reforge: (g, s) => g + ' reforges in ' + s + ' s',
       iced: s => 'Contract frozen for ' + s + ' s', muteShort: 'Silenced: you cannot short', myIce: 'You froze this contract. Wait for it to thaw',
       altar: s => 'Altar dormant for ' + s + ' s', carryIced: 'The contract you carry is frozen', putFirst: 'Put the contract down before destroying it',
-      carry: { dash: 'You cannot vault while carrying a contract', hook: 'You cannot tow while carrying a contract', rewind: 'You cannot redraw while carrying a contract', swap: 'You cannot swap while carrying a contract', parcel: 'You cannot throw while carrying a contract', fire: 'You cannot shoot while carrying a contract' },
+      undo: 'Cancelled', carry: { dash: 'You cannot vault while carrying a contract', hook: 'You cannot tow while carrying a contract', rewind: 'You cannot redraw while carrying a contract', swap: 'You cannot swap while carrying a contract', parcel: 'You cannot throw while carrying a contract', fire: 'You cannot shoot while carrying a contract' },
       backBlocked: 'Your old position is blocked', nothingToStay: 'No debt and no wounds: nothing to stay', needSight: 'You must see your rival first', far7: 'Too far: 7 tiles at most',
       noWall: 'No free ground ahead for a wall', noBull: 'The wall cannot move that way', noSwap: 'No double, and no crate within 8 tiles', noDecoy: 'You have no double on the field', noBreach: 'Nothing ahead to break',
       fullHp: 'Full health: nothing to suture', noFreeze: 'No contract to freeze', far2: 'Too far: 2 tiles at most', drowsy: 'Numbed: you cannot use skills', fused: 'A fuse box blocks your skills. Shoot it first',
@@ -109,7 +111,7 @@
         settle: o => 'Space: touch the ' + low(o) + ' and settle', short: o => 'Space: destroy the ' + low(o) + ' and short your rival',
         climb: 'Space: climb the ladder', take: o => 'Space: equip the ' + low(o) + '   F: carry it', cold: 'The altar is dormant', none: 'F: put the contract down, then Space to destroy it', zip: 'Space: slide down (one way)', cut: 'Space: cut the line. Whoever is on it falls', gateB: 'Space: put the gates back', gate: 'Space: switch the gates', pawn: 'Space: pay 1 health for a free advance (revealed for 4 s)'
       },
-      round: n => 'Round ' + n, train: 'Training', hits: (h, s, r) => 'Hits ' + h + '/' + s + ' · streak ' + r, noShot: 'Shoot to see your accuracy',
+      round: n => 'Round ' + n, weak: 'Weak signal', train: 'Training', hits: (h, s, r) => 'Hits ' + h + '/' + s + ' · streak ' + r, noShot: 'Shoot to see your accuracy',
       seen: 'Seen', smoke: 'Hidden in mist', hidden: 'Hidden',
       bad: { stun: s => 'Stunned: ' + s + ' s', blur: s => 'Out of focus: 2 tiles for ' + s + ' s', drow: s => 'Numbed: no skills for ' + s + ' s', jam: 'Fuse box: no skills. Shoot the box', oil: 'Grease: hard to turn', mute: s => 'Silenced: no borrowing or shorting for ' + s + ' s', root: s => 'Held: no leaping for ' + s + ' s', slow: 'Held: half speed' },
       buff: { cast: 'Suturing. Stand still', par: 'Pan up', sure: 'On schedule', audit: 'Auditing', zoom: 'Range +5', dose: 'Next hit numbs', surge: 'Lucky direction', boost: 'Settled: faster', ext: 'Next debt +5 s', haste: 'Haste', veil: 'Hidden', sight: 'Insight' },
@@ -135,13 +137,13 @@
       due: { gun: (s, n) => 'Settle the longbow within ' + s + ' s, or lose ' + n + ' health', shield: (s, n) => 'Settle the shield within ' + s + ' s, or lose ' + n + ' health' },
       draw: ['Both liquidated', 'Nobody scores this round'], won: 'Liquidation successful', lost: 'You are liquidated',
       why: {
-        sniper: w => w + ' was run through by the longbow', pistol: w => w + ' was shot down by an arcane bolt', heavy: w => w + ' was shot down by a heavy shot', hook: w => w + ' was finished by the tow hook', breach: w => w + ' was finished by the axe', bull: w => w + ' was run down by a wall', parcel: w => w + ' was finished by a parcel',
+        sniper: w => was(w) + ' run through by the longbow', pistol: w => was(w) + ' shot down by an arcane bolt', heavy: w => was(w) + ' shot down by a heavy shot', hook: w => was(w) + ' finished by the tow hook', breach: w => was(w) + ' finished by the axe', bull: w => was(w) + ' run down by a wall', parcel: w => was(w) + ' finished by a parcel',
         short: (w, o) => 'Shorted: the ' + low(o) + ' owed by ' + (w === 'You' ? 'you' : w) + ' was destroyed', late: (w, t) => 'Defaulted: ' + (w === 'You' ? 'you' : w) + ' did not settle the ' + low(t) + ' and had too little health left'
       },
       stamp: { short: 'SHORTED', late: 'DEFAULTED' },
       warn: { steal: (w, o) => [w + ' is taking the ' + low(o), 'Touch it first, or settle up close'], short: (w, g, o) => [w + ' is about to short your ' + g, 'Touch the ' + low(o) + ' first, or stop them'] },
       snareMe: ['Clamp shut', 'Your rival is slowed, held and revealed'], snare: ['You stepped on a clamp', 'No leaping for 1.2 s, half speed'], tgt: d => 'Hit at ' + d + ' tiles', run: n => n + ' in a row',
-      hook: 'Tow hook! Step aside', mend: 'The mist heals 1', keep: 'Storage fee: healed 1', keepSh: 'Storage fee: 1 shield', hookMe: ['Towed', 'Deals 1. Your rival is right in front of you'], hookMeG: ['Towed', 'The shield took the damage. Your rival is right in front of you'], hooked: ['You were towed', 'Shoot back or get away'],
+      hook: 'Tow hook! Step aside', bullW: 'Moving wall! Step aside', lens: 'Flash coming! Turn away', parryW: 'The pan is up. Hold your fire', numbW: 'Their next shot is dosed', mend: 'The mist heals 1', keep: 'Storage fee: healed 1', keepSh: 'Storage fee: 1 shield', keepEnd: '. That was the last one this round', hookMe: ['Towed', 'Deals 1. Your rival is right in front of you'], hookMeG: ['Towed', 'The shield took the damage. Your rival is right in front of you'], hooked: ['You were towed', 'Shoot back or get away'],
       rewindOp: w => w + ' redrew the chart. They land at the ripple', rewindHeal: 'Back to 3 s ago, healed 1', rewind: 'Back to where you were 3 s ago',
       stayHeal: 'Stay of execution: healed 1', stay: 'Stay of execution: debts +5 s (+2.5 s under liquidation)', stayOp: w => [w + ' got a stay of execution', 'Their debts +5 s. Don’t rush the finish'],
       muteMe: ['Silenced', 'Your rival cannot borrow or short for 2.5 s'], mute: ['You are silenced', 'No borrowing or shorting for 2.5 s'],
@@ -192,6 +194,17 @@
       only: 'Borrow a longbow in this step', notyet: 'No borrowing in this step', late: n => 'Too late. In a real match you lose ' + n + ' health and the longbow, and the round goes on. Try again'
     },
 
+    rc: {
+      tab: n => 'Round ' + n, kind: { fight: 'Combat', late: 'Default', short: 'Short', draw: 'Draw' }, mark: { fight: 'C', late: 'D', short: 'S', draw: '–' }, win: 'Won', lose: 'Lost', sec: t => t + ' s',
+      hits: (a, x, b, y) => 'You hit ' + x2(a) + ' for ' + x + ', your rival ' + x2(b) + ' for ' + y, none: 'Nobody touched a contract this round',
+      log: { borrow: (w, g) => w + ' borrowed the ' + g, free: (w, g) => w + ' borrowed the ' + g + ' (nothing owed)', settle: (w, g) => w + ' settled the ' + g, take: (w, g) => w + ' equipped the real ' + g, short: (w, g) => w + ' destroyed the ' + g + ' contract', lapse: (w, g, n) => w + ' defaulted on the ' + g + ', −' + n },
+      key: {
+        short: (w, f, g, a, b) => w + ' borrowed the ' + g + ' at ' + a + ' s. At ' + b + ' s ' + mid(f) + ' destroyed the contract', race: (w, f, g, a, b) => 'Both owed the ' + g + '. ' + f + ' settled first at ' + b + ' s, which shorted ' + mid(w),
+        late: (w, f, g, a, b) => w + ' borrowed the ' + g + ' at ' + a + ' s and had not settled by ' + b + ' s', due: (w, f, g, a) => w + ' had already lost health by defaulting on the ' + g + ' at ' + a + ' s',
+        bow: (w, f, how, a, n, s) => w + ' ' + { borrow: 'borrowed', free: 'borrowed', settle: 'settled', take: 'equipped' }[how] + ' the longbow at ' + a + ' s, then dealt ' + s + ' with ' + n + (n > 1 ? ' arrows' : ' arrow'),
+        early: () => 'It was over before the contracts opened', behind: (w, f, a, b) => 'When the contracts opened, ' + mid(w) + ' had ' + a + ' health and ' + mid(f) + ' had ' + b, block: (w, f, n) => (w === 'You' ? 'Your' : 'Your rival’s') + ' shield stopped ' + n + ' shots', owed: (w, f, g, a) => w + ' went down still owing the ' + g + ' borrowed at ' + a + ' s'
+      }
+    },
     menu: {
       lv: ['Easy', 'Normal', 'Hard'], next: 'Takes effect next round', ori: v => 'Phone held：' + v, land: 'Landscape', port: 'Portrait', on: 'On', off: 'Off', auto: 'Auto', touch: v => 'Touch buttons：' + v, gfx: v => 'Graphics：' + v, gfxs: { auto: 'Auto', hi: 'High', mid: 'Balanced', lo: 'Low' }, mute: v => 'Sound：' + v, lang: v => 'Language 語言：' + v, sndOn: 'Sound on', sndOff: 'Sound off',
       tpl: 'Built-in', draft: 'Editor draft', mine: 'My map', bad: e => 'Cannot start: ' + e, count: (t, w, h, i, n) => t + ' · ' + w + '×' + h + ' (' + i + '/' + n + ')',
@@ -199,13 +212,13 @@
       goOn: 'Resume', goTrain: 'Resume', pause: 'Paused', online: 'Online match', noPause: 'The match does not pause. Hurry back.', askHost: 'Ask host to restart', reset: 'Reset field', again: 'Restart',
       win: 'Final victory', lose: 'Bankrupt', tally: ['Borrowed', 'Settled', 'Kills by shorting', 'Hits (accuracy)', 'Best streak', 'Longbow hits'], pct: (h, s, p) => h + '/' + s + ' (' + p + '%)', rematch: 'Your rival wants a rematch',
       joined: k => 'Rival joined (' + k + ')', linked: 'Connected to the host. Getting the map…', ask: 'Your rival asks to restart: open the menu and choose Restart', ver: 'You and your rival have different versions. Please reload the page.', badMap: e => 'The map received is broken: ' + e, synced: n => 'Map received: ' + n, ended: w => 'Online match over: ' + w,
-      qSeek: t => 'Finding rival ' + t, qBad: 'Reconnecting', qTip: 'Looking for a rival. Fight the AI meanwhile; you switch over after a 3 second countdown', qHit: 'Rival found', qFoe: n => 'Rival: ' + n, qNext: 'They left. Looking for the next one', qIdle: 'No input for a while, so the search has stopped', qStop: 'Search stopped', qLeft: ' Press Quick match again to find someone else.',
+      qSeek: t => 'Finding rival ' + t, qBad: 'Reconnecting', qTip: 'Looking for a rival. Fight the AI meanwhile; you switch over after a 3 second countdown', qHit: 'Rival found', qFoe: n => 'Rival: ' + n, qNext: 'They left. Looking for the next one', qGone: w => w + ' Looking for the next one, fight the AI meanwhile', qIdle: 'No input for a while, so the search has stopped', qStop: 'Search stopped', qLeft: ' Press Quick match again to find someone else.',
       manual: 'Copy it by hand', copied: 'Copied', copy: 'Copy room code', copiedL: 'Link copied', link: 'Send invite link', share: 'LIQUIDATION 清算', waitCode: 'Waiting for a room code.', waitAgain: 'Waiting for your rival…', asked: 'Asked the host to restart', noFull: 'Full screen is not available', timeout: 'Timed out. Your rival did not answer.',
       no3: 'Three.js did not load. The first visit needs a connection to fetch the 3D library. Check it and reload.', noGL: 'This browser cannot use WebGL right now. Turn on hardware acceleration, or use a recent Chrome, Safari, Edge or Firefox.'
     },
     lay: { keys: { b2: 'Bow', b3: 'Shield', bChop: 'Chop', bSk0: 'Skill 1', bSk1: 'Skill 2', bGrab: 'Carry', bUse: 'Use', bFire: 'Shoot', mm: 'Minimap', sys: 'Camera and menu', stick: 'Stick' }, saved: 'Layout saved', same: 'Layout unchanged', hint: 'Drag to move, pinch to resize', stick: v => 'Stick: ' + v, fix: 'Fixed', float: 'Floating' },
     net: {
-      left: 'Your rival left the room.', full: 'The room is full.', noRoom: 'No such room. Check that the host is still waiting.', noRtc: 'This browser does not support WebRTC.', rtc: 'WebRTC failed. A firewall or VPN may be blocking it.', noServer: 'Cannot reach the PeerJS server.', tab: 'two tabs, one device', connecting: 'Connecting to the PeerJS server…',
+      left: 'Your rival left the room.', full: 'The room is full.', noRoom: 'No such room. Check that the host is still waiting and that both of you have the same version (reload to update).', noRtc: 'This browser does not support WebRTC.', rtc: 'WebRTC failed. A firewall or VPN may be blocking it.', noServer: 'Cannot reach the PeerJS server.', tab: 'two tabs, one device', connecting: 'Connecting to the PeerJS server…',
       tabOnly: w => w + ' For now only another tab of this browser can join. Solo play and the map editor still work.', off: w => w + ' Online play is not available right now. Solo play and the map editor still work.', noPeer: 'PeerJS did not load (offline or a restricted network).', noStart: 'PeerJS could not start.', silent: 'The PeerJS server does not answer.', open: 'The room is open. Waiting for your rival…',
       gone: 'Your rival disconnected.', broken: 'Connection lost.', code: 'A room code has 5 digits, for example 48291.', find: c => 'Looking for room ' + c + '…', noPeerJoin: 'PeerJS did not load (offline or a restricted network), and no other tab has this room. Solo play still works.', slow: 'Timed out. Check the code, or ask the host for a new room.', hostGone: 'The host disconnected.', rtcFail: 'The room exists, but the two networks cannot reach each other. One of you should try Wi-Fi or another network.'
     },
@@ -237,7 +250,7 @@
       mapI: 'Map mechanics', mcHap: 'What happens', mcDo: 'What to do', mcPrev: 'Previous', mcNext: 'Next', mcFight: 'To the fight', mcSkip: 'Skip to the fight', tut: 'Tutorial', askT: 'First contract', askP: 'The tutorial takes about three minutes and teaches one thing at a time. You can replay it from the main menu.', askGo: 'Start the tutorial', askNo: 'Skip and fight', tutT: 'Tutorial complete', tutP: 'You know the price now. The ledger starts here.', tutN: 'Not covered: each hero’s skills. Try them in Training. Map mechanics can be read again next to the map picker.', tutSolo: 'Fight the easy AI',
       copyCode: 'Copy room code', link: 'Send invite link', newCode: 'New room code', ret: 'Back', joinNote: 'Enter the 5-digit code from the host. The map is sent to you.', code: 'Room code', waitCode: 'Waiting for a room code.', connect: 'Connect',
       turnT: 'Turn your phone sideways', turnP: 'The match starts once you turn it. If nothing happens, switch off portrait lock.', portrait: 'Stay in portrait', pause: 'Paused', goOn: 'Resume', again: 'Restart', toEd: 'Back to the editor', toMenu: 'Main menu',
-      tally: 'The ledger', rematch: 'Rematch', fullT: 'Play without the address bar', fullP: 'A web page cannot close Safari’s address bar. Open the game from your home screen instead:', full1: 'Tap Share in Safari (the box with an arrow)', full2: 'Choose Add to Home Screen. If it offers Open as Web App, switch it on', full3: 'Close this page and open 清算 from the home screen', fullB: 'Got it, play like this for now', no3d: 'The 3D scene could not start', reload: 'Reload'
+      tally: 'The ledger', rounds: 'Round by round', rematch: 'Rematch', fullT: 'Play without the address bar', fullP: 'A web page cannot close Safari’s address bar. Open the game from your home screen instead:', full1: 'Tap Share in Safari (the box with an arrow)', full2: 'Choose Add to Home Screen. If it offers Open as Web App, switch it on', full3: 'Close this page and open 清算 from the home screen', fullB: 'Got it, play like this for now', no3d: 'The 3D scene could not start', reload: 'Reload'
     },
 
     mech: {
@@ -261,8 +274,8 @@
       ['Default', 'Too late: you lose 3 health and the item, and the round goes on. Only at 3 health or less does a default liquidate you.'],
       ['Short', 'While your rival is in debt, reach the contract they owe and destroy it. After a 2.5 s countdown they are liquidated, however much health they have.'],
       ['Quick and heavy shots', 'A tap is a quick shot: 1 damage, locks on within 7 tiles, unlikely to hit farther out. Hold for half a second, flick towards your rival and let go for a heavy shot (on a computer, hold the left button and let go on the target): 2 damage, half again as fast. The yellow frame is the predicted point. Letting go without a flick aims at where they are now, which mostly misses someone who moves. Charging slows you, your glowing hand can be seen, and a hit resets the charge. Drag back to the centre to cancel.'],
-      ['Carry and hide', 'Take a contract with you and hide it in the trees before you borrow, or carry it off and let your rival chase you. Carrying pays a storage fee: heal 1 every 2 s, or gain 1 shield at full health. While a contract is away from its shrine and someone is in debt, an echo shows roughly where it is every 3 s.'],
-      ['Opening and reforging', 'The first 8 s of each round are a plain fight: no contracts, no borrowing. Beams mark the shrines for the last 3 s, then both open at once. A used contract is reforged on its shrine after 20 s, with a beam for the last 4 s.'],
+      ['Carry and hide', 'Take a contract with you and hide it in the trees before you borrow, or carry it off and let your rival chase you. Carrying pays a storage fee: heal 1 every 2 s, or gain 1 shield at full health, up to 3 times a round. While a contract is away from its shrine and someone is in debt, an echo shows roughly where it is every 3 s.'],
+      ['Opening and reforging', 'The first 5 s of each round are a plain fight: no contracts, no borrowing. Beams mark the shrines for the last 3 s, then both open at once. A used contract is reforged on its shrine after 20 s, with a beam for the last 4 s.'],
       ['Trees', 'You are hidden inside. A rival sees you only up close, from above, or within 3 tiles in the same trees. Shooting reveals you. Walls block sight and bolts, trees do not. They look different on each map: in the Zero Clearing House they are curtains of light, with the same rules.'],
       ['High ground', 'Three levels: river, ground and high. From above you see far and into the trees. From below you cannot see who is above unless they shoot or are in debt. Go up by ramp or ladder. You will not slip off an edge, only push over it.'],
       ['Field of view', 'You see only the half circle you face. Turn round to see behind you. Very close rivals and shooters are exceptions. If someone shoots from behind, a red arc at the edge of the screen shows the direction.'],

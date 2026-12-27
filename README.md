@@ -28,7 +28,7 @@ A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or 
 
 ## How a round works
 
-1. For the first 8 seconds both contracts are sealed. Shoot, dodge, take position. Tap for 1 damage, hold half a second for 2. You have 7 health.
+1. For the first 5 seconds both contracts are sealed. Shoot, dodge, take position. Tap for 1 damage, hold half a second for 2. You have 7 health.
 2. The contracts appear. Now you can **borrow**: a longbow with 2 arrows (12 s to repay) or a shield (10 s).
 3. **Settle** by touching the matching contract. You keep the item.
 4. **Default** if the time runs out: you lose 3 health and the item.
@@ -75,6 +75,7 @@ Two devices connect directly where possible and fall back to a relay (TURN) othe
 |---|---|---|
 | Rules, 3D view, HUD, input | `js/game.js` | [Architecture](docs/ARCHITECTURE.md) |
 | Computer opponent | `js/ai.js` | [AI](docs/AI.md) |
+| Pace and balance figures | `tools/duel-metrics.mjs` | [Balance](docs/BALANCE.md) |
 | Map format and built-in maps, editor | `js/map_data.js`, `js/editor.js` | [Maps and editor](docs/MAPS.md) |
 | Rooms, WebRTC, snapshots | `js/network.js` | [Network](docs/NETWORK.md) |
 | Sounds, textures, icons | `js/audio.js`, `js/textures.js` | [Reusable parts](docs/REUSE.md) |

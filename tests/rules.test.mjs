@@ -10,8 +10,8 @@ const beside = (m, i, item) => m.sim.warp(m.p[i], { x: item.x - 1, z: item.z });
 
 /* Written out on purpose: the other tests read these constants, so they would not notice a changed value. */
 test('the numbers match the rules published in the README', () => {
-  assert.deepEqual({ rounds: CD.WIN, health: CD.MAXHP, sealed: CD.OPEN, gunDebt: CD.RULE.gun, shieldDebt: CD.RULE.shield, defaultCosts: CD.LATE, reforge: CD.REFORGE, charge: CD.CHG },
-    { rounds: 5, health: 7, sealed: 8, gunDebt: 12, shieldDebt: 10, defaultCosts: 3, reforge: 20, charge: .5 });
+  assert.deepEqual({ rounds: CD.WIN, health: CD.MAXHP, sealed: CD.TUNE.open, gunDebt: CD.RULE.gun, shieldDebt: CD.RULE.shield, defaultCosts: CD.LATE, reforge: CD.REFORGE, charge: CD.CHG },
+    { rounds: 5, health: 7, sealed: 5, gunDebt: 12, shieldDebt: 10, defaultCosts: 3, reforge: 20, charge: .5 });
 });
 
 test('both contracts stay sealed for the opening seconds, and nobody can borrow', () => {
@@ -19,7 +19,7 @@ test('both contracts stay sealed for the opening seconds, and nobody can borrow'
   assert.equal(m.S.items.gun.on, false);
   m.sim.cmd(0, { a: 'b', k: 0 });
   assert.equal(m.p[0].debts.length, 0);
-  m.run(CD.OPEN + .1);
+  m.run(CD.TUNE.open + .1);
   assert.ok(m.saw('open') && m.S.items.gun.on && m.S.items.shield.on);
   m.sim.cmd(0, { a: 'b', k: 0 });
   assert.equal(m.p[0].debts.length, 1);
@@ -187,4 +187,37 @@ test('storage fee: a carried contract heals 1 every 2 s, then gives one shield, 
   m.run(1.7); assert.equal(p.hp, CD.MAXHP - 2, 'nothing before two seconds'); m.run(.4); assert.equal(p.hp, CD.MAXHP - 1); m.run(2); assert.equal(p.hp, CD.MAXHP); assert.equal(p.sh, 0);
   m.run(2); assert.equal(p.sh, 1); m.run(4); assert.equal(p.sh, 1, 'one shield at most');
   p.hp--; m.run(1); m.sim.cmd(0, { a: 'grab' }); m.run(4); assert.equal(p.carry, null); assert.equal(p.hp, CD.MAXHP - 1, 'no fee once it is put down');
+});
+
+test('bulldoze: while the wall moves, both sides are in cover, and shots wear it down', () => {
+  for (const by of [0, 1]) {
+    const m = builder(7, 14), q = m.p[by], foe = m.p[1 - by]; m.sim.cmd(0, { a: 'skill', s: 0 }); m.run(.1); m.sim.cmd(0, { a: 'skill', s: 1 }); m.run(.2);
+    q.ang = by ? Math.PI : 0; q.cd = 0; const hp = foe.hp; m.sim.cmd(by, { a: 'fire', g: q.ang, p: 0 }); const out = m.run(.3);
+    assert.ok(out.some(e => e.e === 'crack'), 'player ' + by + ' should hit the wall'); assert.ok(!out.some(e => e.e === 'imp' && e.h)); assert.equal(foe.hp, hp);
+  }
+});
+
+test('camera flash: it warns first, and turning away in time avoids it', () => {
+  for (const turn of [false, true]) {
+    const m = setup(), [p, o] = m.p; p.hero = 10; o.hero = 3; m.sim.warp(p, { x: 8, z: 9 }); m.sim.warp(o, { x: 13, z: 9 }); p.ang = 0; o.ang = o.face = Math.PI;
+    m.sim.cmd(0, { a: 'skill', s: 0 }); const first = m.run(.3); assert.ok(first.some(e => e.e === 'lens') && !first.some(e => e.e === 'blur')); assert.equal(o.blur, 0);
+    if (turn) o.ang = o.face = 0;
+    const e = m.run(.1).find(e => e.e === 'blur'); assert.equal(e.n, turn ? 0 : 1); assert.equal(o.blur > 1.5, !turn);
+  }
+});
+
+/* The review on the result page only repeats what was recorded. */
+test('round review: how a round ended, and the moment that mattered', () => {
+  const S = m => m.S, feed = (R, m, t) => { for (const e of m.run(t).splice(0)) R.feed(e, S(m)); }, m = setup(), R = new CD.Recap(); R.feed({ e: 'go' }, m.S);
+  m.sim.cmd(1, { a: 'b', k: 1 }); feed(R, m, .1); beside(m, 0, m.S.items.shield); m.sim.cmd(0, { a: 'use' }); feed(R, m, 3);
+  const r = R.rounds.at(-1); assert.ok(r, 'the round is recorded'); assert.deepEqual([r.w, r.c, CD.Recap.kind(r)], [0, 'shield', 'short']);
+  assert.deepEqual(Array.from(r.log, q => q.e + q.p), ['borrow1', 'short0']);
+  const k = CD.Recap.key(r); assert.deepEqual([k[0], k[1]], ['short', 1]); assert.ok(k.includes('shield'));
+  assert.equal(CD.Recap.kind({ w: -1 }), 'draw'); assert.equal(CD.Recap.kind({ w: 0, c: 'gun', sh: 0 }), 'late'); assert.equal(CD.Recap.kind({ w: 0, c: 'heavy' }), 'fight');
+});
+
+test('storage fee: one every two seconds, health first, then a shield, three times a round at most', () => {
+  const m = setup(), p = m.p[0], q = m.S.items.gun; p.hp = 5; m.sim.warp(p, { x: q.x - 1, z: q.z }); m.sim.cmd(0, { a: 'grab' }); m.run(.1); assert.equal(p.carry, 'gun');
+  m.run(1.8); assert.equal(p.hp, 5); m.run(.3); assert.equal(p.hp, 6); m.run(4); assert.deepEqual([p.hp, p.sh], [7, 1]);
+  p.hp = 3; p.sh = 0; m.run(8); assert.deepEqual([p.hp, p.sh], [3, 0], 'nothing more this round'); assert.deepEqual(m.events.filter(e => e.e === 'keep').map(e => e.n), [2, 1, 0]);
 });

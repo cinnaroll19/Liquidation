@@ -136,6 +136,7 @@ splash() { S.noise('bandpass', 1400, 420, .7, .5, .6, 0, .03); S.noise('highpass
     ice() { for (const [f, d] of [[2093, 0], [2637, .05], [3136, .1]]) S.tone('sine', f, f * .98, .3, .12, d); S.noise('highpass', 4200, 6500, 1, .25, .2); },
     toss() { S.noise('bandpass', 500, 1300, 1.2, .22, .35, 0, .05); },
     thud() { S.tone('sine', 130, 46, .2, .6); S.noise('lowpass', 700, 200, 1, .16, .5); },
+    charge() { S.tone('sine', 700, 2900, .3, .13); S.tone('triangle', 1400, 4200, .3, .05); },
     shutter() { S.noise('highpass', 3800, 3000, 1, .035, .45); S.noise('highpass', 2800, 2200, 1, .045, .4, .07); S.tone('sine', 2600, 3600, .3, .06, .1); },
     focus() { S.tone('sine', 740, 1180, .14, .16); S.tone('sine', 1180, 1180, .07, .16, .16); },
     zap(b) { S.tone('sawtooth', b ? 120 : 90, b ? 110 : 60, b ? .22 : .3, .22, 0, .002, 1800); S.noise('bandpass', 3400, 1700, 2.5, b ? .14 : .24, b ? .3 : .5); },

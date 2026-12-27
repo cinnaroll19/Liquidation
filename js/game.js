@@ -19,7 +19,9 @@
   const STEP = .15, SPEED = 1 / STEP, RAD = .3, ACC = 24, DEC = 30, GRAV = 26, UP = .36, CLIMB = .32, RISE = 14, GRIP = .66, CARRY = .85, AXE = 2.5, DIAG = Math.SQRT2;
   /* 節奏 */
   const LIQ = 2.5, WIN = 5, MAXHP = 7, LATE = 3, MAXDEBT = 2, RADAR = 2, REVEAL = 1.5;
-  const OPEN = 8, OPEN_T = 3, REFORGE = 20, FORGE_T = 4, ECHO = 3, ECHO_R = 2.5, PAY = 2;   // 真貨第幾秒才出現、出現前幾秒預告、真貨重鑄、重鑄預告、共鳴波紋的間隔與誤差、保管費幾秒付一次
+  const OPEN_T = 3, REFORGE = 20, FORGE_T = 4, ECHO = 3, ECHO_R = 2.5; // 出現前幾秒預告、真貨重鑄、重鑄預告、共鳴波紋的間隔與誤差
+  /* 節奏參數：網址加 ?open=8&pay=3 就能換一組來比較（g3.js 的 boot），連線時以房主為準。open 真貨第幾秒解封、pay 保管費幾秒付一次、cap 每人每回合最多領幾次（0 = 不限） */
+  const TUNE = CD.TUNE = { open: 5, pay: 2, cap: 3 };
   const ROOT = 1.2, PUFF = .45, BOOST = 2.5, BOOSTV = 1.18; // 禁位移、煙中開槍暴露、平帳加速
   const BSPD = 30, RANGE = [13, 26], GCD = [.55, 1], CHG = .5, CHGV = .72, HSPD = 45, HCD = .8; // 重擊：瞄住 CHG 秒放開，傷害 2、彈速 HSPD、冷卻 HCD；蓄力時移動剩 CHGV。
     // 手槍彈速、射程（手槍／狙擊）、冷卻
@@ -70,7 +72,7 @@
   for (const k in SK) Object.assign(SK[k], TX.sk[k]); HEROES.forEach((h, i) => Object.assign(h, TX.hero[i])); // 名稱、說明、台詞都在 text.js
   const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, FAKET = 3;
   const PUSHN = 5, PUSHW = .15, PUSHT = .085, PUSHD = 1.6, PUSHH = 1, PIN = .13, PINT = .6, PUSHL = 1.5, PUSHS = .3; // 一路推平：最多推幾格、起步前停多久（看得到、來得及閃）、每格幾秒、撞到人推開多遠、灌漿牆扣幾血、抵住多久算夾住、夾暈幾秒、停下後牆至少再撐幾秒、短牆撐幾秒
-  const SURFR = 5, SURFW = .62, PUSH = 2, SOAK = .8, BREACHR = 2.2, SEW = .7, SUREV = 1.1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = 1, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
+  const SURFR = 5, SURFW = .62, PUSH = 2, SOAK = .8, BREACHR = 2.2, SEW = .7, SUREV = 1.1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = 1, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, BLURW = .35, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
   const TIMERS = ['drow', 'cast', 'dose', 'audit', 'sure', 'blur', 'zoom', 'par', 'shv']; // 後七位英雄的計時：昏沉、縫合中、麻醉彈上膛、盤點、如期、失焦、景深、奉還、被推開
   const SMOKE_R = 2.4, SMOKE_T = 6, HOOKV = 21, HOOK_R = .65, BACK = 3;
   const DASH = .16, DASHV = 2.4, SLOW = 1.6, TRAPT = 30, ARM = .4, TRAPR = 1.2, TOWED = 1.2, SURGE = 5, SURGEV = 1.1;
@@ -319,7 +321,7 @@
   /* 越嶺衝刺中子彈、箭和鎖鏈都打不到；被鎖鏈拖著走也會用到 p.dash，不算閃避 */
   const dodge = (S, p) => p.hero === 0 && p.dash > 0 && !(p.shv > 0) && !(S.hooks[1 - p.i] && S.hooks[1 - p.i].hit);
   const hushed = p => p.drow > 0 || !!p.jam; // 封技：麻醉中，或站在對手的短路箱旁
-  const keeping = p => !!p.carry && p.alive && (p.hp < MAXHP || !p.sh); // 扛著真貨、血沒滿或沒有護盾：正在領保管費
+  const keeping = p => !!p.carry && p.alive && (p.hp < MAXHP || !p.sh) && !(TUNE.cap && p.kn >= TUNE.cap); // 扛著真貨、血沒滿或沒有護盾、這回合還沒領完：正在領保管費
   const canDash = p => p.hero === 0 && !hushed(p) && !(p.root > 0) && !p.carry && p.stun <= 0 && !p.climb && !p.air;
   const oiled = (S, p) => { const q = S.oils[1 - p.i]; return !!q && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < OILR && Math.abs(q.y - p.pos.y) < .7; };
   /* 涉水：踏石、橋面、斜坡都不算 */
@@ -425,7 +427,7 @@
   const platOf = (S, c) => S.M.plat[idx(S.M, c)];
   const near = (S, p, c, r = 1.5) => Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < r && Math.abs(p.pos.y - S.M.fy[idx(S.M, c)]) < LH * .75;
   /* 對槍期：前 8 秒場上沒有真貨，也不能預支。訓練場沒有這段 */
-  const early = S => !S.tg && S.time < OPEN && GOODS2.every(k => !S.items[k].on);
+  const early = S => !S.tg && S.time < TUNE.open && GOODS2.every(k => !S.items[k].on);
   const omen = S => early(S) ? OPEN_T : FORGE_T; // 光柱提前幾秒亮
   function borrowBlock(S, i, k) {
     const p = S.p[i];
@@ -571,13 +573,13 @@
     for (const k of ['traps', 'smokes', 'hooks', 'walls', 'fakes', 'frz', 'pkgs', 'fuses', 'oils']) S[k] = [null, null];
     S.hi = false; S.brk = []; S.pk = []; S.gt = 0; S.zp = M.zips.map(() => 1); S.tp = M.tps.map(() => 0); S.pw = M.pawn.map(() => ({ cd: 0, g: 0 })); S.gl = { t: 0, by: -1, cd: 0 }; S.rip = [null, null];
     S.tkey = ''; setTerrain(S, [], M.crates);
-    for (const k of GOODS2) { const q = M.items[k] || { x: 0, y: 0, z: 0 }; S.items[k] = { on: false, x: q.x, y: q.y, z: q.z, by: -1, re: M.items[k] ? OPEN : 0 }; S.echo[k] = null; }
+    for (const k of GOODS2) { const q = M.items[k] || { x: 0, y: 0, z: 0 }; S.items[k] = { on: false, x: q.x, y: q.y, z: q.z, by: -1, re: M.items[k] ? TUNE.open : 0 }; S.echo[k] = null; }
     for (const w of S.know) for (const k of GOODS2) w[k] = { st: 'gone' };
     S.frag = M.shards.map(() => ({ on: true, t: 0 }));
     S.p = [0, 1].map(i => {
       const was = old[i] || {}, s = M.spawn[i] || { x: i ? M.W - 2 : 1, y: 1, z: M.D >> 1 }, ang = s.x > M.W / 2 ? Math.PI : 0;
       return {
-        i, alive: true, hp: MAXHP, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, chg: 0, stun: 0, axe: 0, rev: 0, carry: null, kt: 0,
+        i, alive: true, hp: MAXHP, sh: 0, shLoan: false, ammo: 0, gunLoan: false, cd: 0, chg: 0, stun: 0, axe: 0, rev: 0, carry: null, kt: 0, kn: 0, snap: 0,
         cell: { x: s.x, y: s.y, z: s.z }, pos: cellPos(M, s), vx: 0, vz: 0, vy: 0, kx: 0, kz: 0, air: false, climb: null,
         ang, pit: 0, face: ang, faceT: 0, debts: [], in: { x: 0, z: 0, f: false }, bk: null, bt: 0, vt: 0, hero: was.nhero === undefined ? was.hero || 0 : was.nhero, nhero: was.nhero, cds: [0, 0], hist: [], slow: 0, root: 0, puff: 0, boost: 0, surge: 0, mute: 0, hide: 0, drow: 0, cast: 0, dose: 0, audit: 0, sure: 0, blur: 0, zoom: 0, par: 0, shv: 0, jam: 0, back: null, fr: 0, tc: !!was.tc, free: 0, wd: 0, dash: 0, dx: 0, dz: 0, // bk／bt：身上的符文與剩餘秒數
         ut: 0, gt: 0, ct: 0, ft: 0, fa: 0, fp: 0, warnT: 0,
@@ -670,9 +672,10 @@
       if (S.pkgs[p.i]) { S.pkgs[p.i] = null; setTerrain(S, S.chopped, S.crates); } S.pkgs[p.i] = { x: q.x, z: q.z, a: r2(p.pos.x), b: r2(p.pos.z), y: r2(p.pos.y), f: BOXF, t: BOXT, k: -1 }; p.rev = Math.max(p.rev, .8); p.face = Math.atan2(q.z - p.pos.z, q.x - p.pos.x); p.faceT = .3; this.emit('parcel', { p: p.i });
     },
     /* 攝影師 */
-    blur(S, p) {
+    blur(S, p) { p.snap = BLURW; p.rev = Math.max(p.rev, BLURW + .3); this.emit('lens', { p: p.i }); }, // 按下後先亮鏡頭，BLURW 秒後才閃：對手看得到、聽得到，來得及轉身
+    flash(S, p) {
       const o = S.p[1 - p.i], d = Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z), hit = o.alive && d < BLURD && inFront(o, p.pos) && lineClear(S, o.cell, p.cell, Math.max(S.M.eye[idx(S.M, o.cell)], S.M.lv[idx(S.M, p.cell)])) && !smoked(S, o.pos, p.pos);
-      if (hit) { o.blur = BLUR; o.vt = 0; } p.rev = Math.max(p.rev, .3); this.emit('blur', { p: p.i, n: hit ? 1 : 0 });
+      if (hit) { o.blur = BLUR; o.vt = 0; } this.emit('blur', { p: p.i, n: hit ? 1 : 0 });
     },
     zoom(S, p) { p.zoom = ZOOM; this.emit('zoom', { p: p.i }); },
     /* 電工 */
@@ -758,8 +761,8 @@
     gear(dt) {
       const S = this.S;
       for (const p of S.p) { // 保管費：扛著真貨每 2 秒回 1 血，滿血就換成 1 層護盾
-        if (!keeping(p)) { p.kt = 0; continue; } if ((p.kt += dt) < PAY) continue; p.kt = 0;
-        const s = p.hp >= MAXHP ? 1 : 0; if (s) p.sh = 1; else p.hp++; this.emit('keep', { p: p.i, s });
+        if (!keeping(p)) { p.kt = 0; continue; } if ((p.kt += dt) < TUNE.pay) continue; p.kt = 0;
+        const s = p.hp >= MAXHP ? 1 : 0; if (s) p.sh = 1; else p.hp++; p.kn++; this.emit('keep', { p: p.i, s, n: TUNE.cap ? TUNE.cap - p.kn : -1 });
       }
       for (const i of [0, 1]) {
         const o = S.p[1 - i], t = S.traps[i], h = S.hooks[i];
@@ -847,7 +850,7 @@
     step(dt) {
       const S = this.S; this.tick++; this.clock += dt;
       if (this.freeze > 0) { this.freeze -= dt; return; }
-      if (S.phase === 'ready') { S.pt -= dt; for (const p of S.p) { for (const s of p.q) if (s.n) p.ack = s.n; p.q.length = 0; } if (S.pt <= 0) { S.phase = 'play'; this.emit('go'); } return; }
+      if (S.phase === 'ready') { S.pt -= dt; for (const p of S.p) { for (const s of p.q) if (s.n) p.ack = s.n; p.q.length = 0; } if (S.pt <= 0) { S.phase = 'play'; this.emit('go', { o: TUNE.open }); } return; }
       if (S.phase === 'match') return;
       if (S.phase === 'over') {
         S.pt -= dt; for (const p of S.p) if (p.alive) { if (p.climb) this.climbing(p, dt); else drive(S, p, 0, 0, dt); } this.bullets(dt);
@@ -1007,6 +1010,7 @@
       p.cds[0] = Math.max(0, p.cds[0] - dt); p.cds[1] = Math.max(0, p.cds[1] - dt);
       { const h = p.hist, l = h[h.length - 1]; if (!p.climb && !p.air && (!l || S.time - l.t >= .1)) h.push({ t: S.time, x: p.pos.x, y: p.pos.y, z: p.pos.z, hp: p.hp }); while (h.length > 1 && h[1].t <= S.time - BACK) h.shift(); p.back = backOf(p); } // 重排命盤用：最近 3 秒走過的地方
       if (p.bk && p.bt <= 0) p.bk = null;
+      if (p.snap > 0 && (p.snap -= dt) <= 0) this.cast.flash.call(this, S, p);
       { const o = S.p[1 - p.i]; if (inFront(p, o.pos)) { p.vt = 0; p.vt = seesFoe(S, p.i) ? KEEP : 0; } else p.vt = Math.max(0, (p.vt || 0) - dt); }
       p.chg = p.in.h && !p.ammo && !p.carry && !p.climb && !(p.stun > 0) && !(p.cast > 0) ? Math.min(CHG, p.chg + dt) : 0; // 蓄力：冷卻中也能先蓄
       if (p.climb) this.climbing(p, dt);
@@ -1210,12 +1214,41 @@
     }
   }
 
+  /* 回合回顧：只照抄規則發出的事件和當下的血量，不推測。連線時兩邊各自從收到的事件記，不必多傳資料 */
+  class Recap {
+    constructor() { this.rounds = []; this.r = null; }
+    feed(e, S) {
+      if (e.e === 'round' || !this.r) { if (e.e === 'match' || e.e === 'over') return; this.r = { n: S.round, w: -1, c: '', sh: false, t: 0, open: null, hp: null, log: [], hit: [0, 0], dmg: [0, 0], block: [0, 0], bow: [[], []] }; }
+      const r = this.r, t = Math.round(S.time * 10) / 10, add = (p, k) => r.log.push({ t, p, e: e.e, k }), same = (p, k) => r.log.some(q => q.e === 'settle' && q.p === p && q.k === k && q.t === t);
+      if (e.e === 'open') r.open = S.p.map(p => p.hp);
+      else if (e.e === 'borrow') r.log.push({ t, p: e.p, e: e.free ? 'free' : 'borrow', k: e.k });
+      else if (e.e === 'settle' || e.e === 'take') add(e.p, e.k); else if (e.e === 'short') r.log.push({ t, p: e.by, e: same(e.by, e.k) ? 'race' : 'short', k: e.k }); // race：兩人同欠一件，對方先結清
+      else if (e.e === 'lapse') add(e.p, e.c);
+      else if (e.e === 'imp' && e.h) { r.hit[e.p]++; r.dmg[e.p] += e.n; if (e.h === 2) r.block[1 - e.p]++; if (e.s) r.bow[e.p].push([t, e.n]); }
+      else if (e.e === 'over') { r.w = e.w; r.c = e.c; r.sh = !!e.sh; r.t = t; r.hp = S.p.map(p => p.hp); this.rounds.push(r); this.r = null; }
+    }
+    /* 這一回合怎麼分出勝負：short 做空、late 違約、fight 戰鬥、draw 平手 */
+    static kind(r) { return r.w < 0 ? 'draw' : r.c !== 'gun' && r.c !== 'shield' ? 'fight' : r.sh ? 'short' : 'late'; }
+    /* 最能說明結果的一筆紀錄，照固定順序挑。回傳 [名稱, 誰, ...數字]，文字在 TX.rc.key */
+    static key(r) {
+      const w = r.w, l = 1 - w, kind = Recap.kind(r), last = f => r.log.filter(f).pop(); if (kind === 'draw') return null;
+      if (kind === 'short') { const s = last(q => /^(short|race)$/.test(q.e) && q.p === w && q.k === r.c), b = last(q => q.e === 'borrow' && q.p === l && q.k === r.c && (!s || q.t <= s.t)); if (!s || !b) return null; return [s.e, l, r.c, b.t, s.t]; }
+      if (kind === 'late') { const b = last(q => q.e === 'borrow' && q.p === l && q.k === r.c); return b ? ['late', l, r.c, b.t, r.t] : null; }
+      const got = r.bow[w].length && r.log.filter(q => q.p === w && q.k === 'gun' && /^(borrow|free|settle|take)$/.test(q.e) && q.t <= r.bow[w][0][0]).pop(), n = r.bow[w].filter(q => q[1]).length, sum = r.bow[w].reduce((a, q) => a + q[1], 0);
+      if (got && sum >= 3) return ['bow', w, got.e, got.t, n, sum];
+      const due = last(q => q.e === 'lapse' && q.p === l); if (due) return ['due', l, due.k, due.t];
+      if (!r.open || r.open[l] <= 0) return ['early', l]; if (r.open[l] <= 3 && r.open[w] - r.open[l] >= 2) return ['behind', l, r.open[l], r.open[w]];
+      if (r.block[w] >= 2) return ['block', w, r.block[w]];
+      const owe = r.log.filter(q => q.p === l && q.e === 'borrow' && !r.log.some(x => x.k === q.k && x.t >= q.t && (x.p === l && (x.e === 'settle' || x.e === 'lapse')))).pop(); return owe ? ['owed', l, owe.k, owe.t] : null;
+    }
+  }
+
   /* 給 ai.js、editor.js、network.js 使用 */
   Object.assign(CD, { tideT, darkT, trainT, TIDE1, DARK1, TRAIN1, tideHi, tideWarn, darkOn, lit, trainAt, trainWarn, sealN, sealMax, sealed, homeOf, wading, TIDE, TIDEW, TRAIN, TRAINW, TRAINL, GLASST, GLASSCD, PAWNCD, PAWNG, RIPT, DARK0, DARKT, DARKR, SIGNR, SEAL0, SEALT, FLOWV,
-    MAXHP, LATE, WIN, RULE, PAY, keeping,
-    FRT, FRX, FRN, OPEN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, ROOT, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, PUSHN, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, bullPath, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
+    MAXHP, LATE, WIN, RULE, keeping,
+    FRT, FRX, FRN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, ROOT, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, PUSHN, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, bullPath, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
     inFront, setTerrain, walkable, isBush, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, teleAt, TELECD, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
-    debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim
+    debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim, Recap
   });
 
   /* ════════ 訓練場：同一套規則，但不分勝負 ════════
@@ -2368,7 +2401,8 @@
       const f = this.ru[this.run = (this.run + 1) % this.ru.length], m = f.o.material; m.map = Tex(k); m.blending = k === 'scorch' ? THREE.NormalBlending : THREE.AdditiveBlending; m.color.set(k === 'scorch' ? 0xffffff : c);
       Object.assign(f, { x, y, z, r0, r1, L, l: L, spin, op }); f.o.visible = true; return f;
     },
-    column(x, y, z, c, r, L) { const f = this.co[this.con = (this.con + 1) % this.co.length]; f.o.position.set(x, y + 2.5, z); f.o.material.color.set(c); f.l = f.L = L; f.r = r; f.o.visible = true; },
+    /* 光柱。k：最濃到多少；立在活人身上的要調低，不然會把人蓋成一片白，對手趁機看不清他在哪 */
+    column(x, y, z, c, r, L, k = 1) { const f = this.co[this.con = (this.con + 1) % this.co.length]; f.o.position.set(x, y + 2.5, z); f.o.material.color.set(c); f.l = f.L = L; f.r = r; f.k = k; f.o.visible = true; },
     /* 閃電：把直線切段、每個轉折亂跳一點 */
     bolt(a, b, c, w, L, j = .3, n = 6) {
       let p = a; for (let i = 1; i <= n; i++) { const k = i / n, e = i < n ? j : 0, q = { x: a.x + (b.x - a.x) * k + rand(-e, e), y: a.y + (b.y - a.y) * k + rand(-e, e) * .6, z: a.z + (b.z - a.z) * k + rand(-e, e) }; this.beam(p, q, c, w, L * rand(.7, 1.2)); p = q; }
@@ -2528,7 +2562,7 @@
       for (const o of this.bm) { if (o.l <= 0) { o.g.visible = false; continue; } o.l -= dt; const k = Math.max(0, o.l / o.L), w = o.w * (.25 + .75 * k); o.a.scale.set(o.n, w * .4, w * .4); o.b.scale.set(o.n, w * 1.35, w * 1.35); o.a.material.opacity = k; o.b.material.opacity = k * .6; }
       for (const o of this.rg) { if (o.l <= 0) { o.o.visible = false; continue; } o.l -= dt; const k = 1 - Math.max(0, o.l / o.L); o.o.scale.setScalar(.1 + o.r * (1 - (1 - k) * (1 - k))); o.o.material.opacity = (1 - k) * o.k; }
       for (const f of this.ru) if (f.o.visible) { f.l -= dt; if (f.l <= 0) { f.o.visible = false; continue; } const k = 1 - f.l / f.L, e = f.r1 < f.r0 ? k * k : 1 - (1 - k) * (1 - k), r = (f.r0 + (f.r1 - f.r0) * e) * 2; f.o.scale.set(r, 1, r); f.o.material.opacity = f.op * (f.r1 < f.r0 ? Math.min(1, k * 5) : Math.min(1, (1 - k) * 1.6)); this.lie(f.o, f.x, f.z, f.y, f.spin * (f.r1 < f.r0 ? k * k * 9 : k * 1.6), .055); }
-      for (const f of this.co) if (f.o.visible) { f.l -= dt; if (f.l <= 0) { f.o.visible = false; continue; } const k = 1 - f.l / f.L, r = f.r * (k < .15 ? k / .15 : 1 - (k - .15) * .75); f.o.scale.set(r, 5, r); f.o.rotation.y = k * 3; f.o.material.opacity = Math.min(1, (1 - k) * 1.5); }
+      for (const f of this.co) if (f.o.visible) { f.l -= dt; if (f.l <= 0) { f.o.visible = false; continue; } const k = 1 - f.l / f.L, r = f.r * (k < .15 ? k / .15 : 1 - (k - .15) * .75); f.o.scale.set(r, 5, r); f.o.rotation.y = k * 3; f.o.material.opacity = Math.min(1, (1 - k) * 1.5) * f.k; }
     },
     marker(k, c, col, on = true) { const m = this.mk[k]; m.visible = !!(on && c); if (!m.visible) return; this.lie(m, c.x, c.z, gy(c.x, c.z), 0, .07); const s = 1.12 + Math.sin(this.t * 7) * .06; m.scale.set(s, 1, s); if (col !== undefined) m.material.color.set(col); },
     aimUI(S, me, ui) {
@@ -2984,7 +3018,8 @@
     { const k = CD.HEROES[p.hero].k, on = S.phase === 'play' && p.alive && p.cds[1] <= 0; In.swp = on && k[1] === 'swap' && !p.carry ? CD.swapTarget(S, me, In.skA && In.skA.k === 'swap' ? In.skA : In.mouse && In.aim ? In.aim : null) : null; const b = on && k[1] === 'bull' ? CD.bullPath(S, me) : null; In.bp = b && Math.max(...b.n) ? b : null; In.bl = In.bp && b.big ? b.c.map((c, j) => ({ x: c % S.M.W + b.d[0] * b.n[j], z: ((c / S.M.W) | 0) + b.d[1] * b.n[j] })) : null; } // 換牌會換到誰、牆會推到哪
     { const a = Id.me || TX.you, b = foe(); put('nmMe', a); put('nmOp', b); cls($('nmMe'), 'ln', Id.long(a)); cls($('nmOp'), 'ln', Id.long(b)); } { const w = q => { const h = CD.HEROES[q.hero].s; return innerWidth > TX.fit ? h + TX.dot + gunName(q) : q.ammo > 0 ? gunName(q) : h; }; put('wpMe', w(p)); put('wpOp', w(o)); }
     pips('hpMe', p.hp); pips('hpOp', o.hp); pips('shMe', p.sh); pips('shOp', o.sh); cls($('shMe'), 'loan', p.shLoan); cls($('shOp'), 'loan', o.shLoan);
-    pips('scMe', S.score[me]); pips('scOp', S.score[1 - me]); if (guide) { put('rndN', TX.gd.name); put('rndS', ''); } else if (S.st) { const t = S.st; put('rndN', t.shot ? Math.min(100, Math.round(t.hit / t.shot * 100)) + '%' : HT.train); put('rndS', t.shot ? HT.hits(t.hit, t.shot, t.run) : HT.noShot); } else { put('rndN', S.score[me] + ' : ' + S.score[1 - me]); put('rndS', Quick.on ? Quick.line() : HT.round(S.round)); } cls($('rndS'), 'qk', Quick.on); cls($('rndS'), 'bad', Quick.on && Quick.bad);
+    const weak = !!Net.link && mode !== 'solo' && performance.now() - Net.seen > 1500; // 1.5 秒沒收到對方的訊息：先說一聲，9 秒才算斷線
+    pips('scMe', S.score[me]); pips('scOp', S.score[1 - me]); if (guide) { put('rndN', TX.gd.name); put('rndS', ''); } else if (S.st) { const t = S.st; put('rndN', t.shot ? Math.min(100, Math.round(t.hit / t.shot * 100)) + '%' : HT.train); put('rndS', t.shot ? HT.hits(t.hit, t.shot, t.run) : HT.noShot); } else { put('rndN', S.score[me] + ' : ' + S.score[1 - me]); put('rndS', weak ? HT.weak : Quick.on ? Quick.line() : HT.round(S.round)); } cls($('rndS'), 'qk', Quick.on); cls($('rndS'), 'bad', weak || Quick.on && Quick.bad);
     debtList('ldB', S, me, true); debtList('exB', S, 1 - me, false);
     actions(S, p);
     const c = $('count');
@@ -3091,13 +3126,13 @@
     const quiet = mode === 'menu', fx = !document.hidden, X = quiet ? MUTE : Snd, B = (t, c, o) => { if (!quiet) Ban.show(t, c, Object.assign({ key: /^(go|omen|open|round)$/.test(e.e) ? '' : e.e + (e.k === undefined ? '' : e.k) + (e.p === me ? '+' : '') }, o)); };
     const mine = e.p === me, P = e.p !== undefined && S.p[e.p] ? S.p[e.p].pos : null, seen = quiet || mine || (P && (seesFoe(S, me) || !S.p[me].alive)), c = e.c;
     const A = TN.good, R = TN.bad, Y = TN.info, Q = TN.jam, E = TX.en, RU = (k, q, c, r0, r1, L, sp, op) => View.rune(k, q.x, gy(q.x, q.z), q.z, c, r0, r1, L, sp, op);
-    if (drill) guide ? Tut.on(e) : Coach.on(e);
+    if (drill) guide ? Tut.on(e) : Coach.on(e); else if (!quiet) Review.log.feed(e, S);
     switch (e.e) {
       case 'round':
         In.cut = null; In.ping = null; In.echo = {}; In.rear = null; View.cut = true; View.bu.forEach(o => { o.g.visible = false; }); View.pl.forEach(o => { o.imp = false; o.jp = null; });
         if (mode === 'client') for (const k of GOODS2) S.know[me][k] = { st: 'gone' };
         if (!quiet) { Ban.clear(); Liq.clear(); } break;
-      case 'go': X.go(); B([ET.go[0], drill ? '' : (S.M.alts ? ET.goMap : ET.goAt)(CD.OPEN)], Y, { d: S.M.alts ? 2 : 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
+      case 'go': if (e.o) CD.TUNE.open = e.o; X.go(); B([ET.go[0], drill ? '' : (S.M.alts ? ET.goMap : ET.goAt)(CD.TUNE.open)], Y, { d: S.M.alts ? 2 : 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
       case 'shot': {
         const col = COL.p[e.p], sn = e.w === 1, rr = !mine && !quiet && S.p[me].alive && !CD.inFront(S.p[me], e.a) && (In.rear = { x: e.a.x, z: e.a.z, t: .9 }), done = mode === 'client' && mine && performance.now() - (In.shotAt || -1e9) < 450; if (done) In.shotAt = 0; else if (sn) X.sniper(); else if (e.hv) X.heavy(); else X.pistol(); if (!fx) break;
         if (!done) { View.pl[e.p].kick = 1; muzzle(e.a, e.g, sn, col); if (!sn) View.shoot(e.id, e.p, e.a, e.g, e.v, col, P.y, e.hv); if (mine && !quiet) View.bump(sn ? .42 : e.hv ? .34 : .16); }
@@ -3127,7 +3162,7 @@
         B([ET.advBy(who(e.p), ET.adv[e.k]), mine ? ET.advMe[e.k](Math.round(q ? q.t : CD.RULE[e.k]), CD.LATE) : ET.advOp[e.k]], TN.adv, { pri: 1, en: E.adv, lore, d: lore ? 2.6 : 2 }); break;
       }
       case 'settle': {
-        X.settle(); if (fx) { View.rune('pact', P.x, P.y, P.z, 0x8affd8, 1.05, 1.7, 1, 1.5); View.rune('rune', P.x, P.y, P.z, 0xffe08a, .4, 2.3, .9, -1); View.column(P.x, P.y, P.z, 0xb89a50, .62, 1.1); View.column(P.x, P.y, P.z, 0x3aa088, .36, .9); View.wave(P.x, P.z, 0x5a5a28, 7); View.spark(P.x, P.y + .3, P.z, 0xffe6a0, 40, 2, -2.2, 1.1, 1.2); View.spark(P.x, P.y + .3, P.z, 0x8affd8, 24, 2, -2.2, 1, 1); if (c) View.shard(c[0], gy(c[0], c[2]) + .8, c[2], COL[e.k], 20, 2.6, .6); }
+        X.settle(); if (fx) { View.rune('pact', P.x, P.y, P.z, 0x8affd8, 1.05, 1.7, 1, 1.5); View.rune('rune', P.x, P.y, P.z, 0xffe08a, .4, 2.3, .9, -1); View.column(P.x, P.y, P.z, 0xb89a50, .62, .8, .22); View.wave(P.x, P.z, 0x5a5a28, 7); View.spark(P.x, P.y + .3, P.z, 0xffe6a0, 40, 2, -2.2, 1.1, 1.2); View.spark(P.x, P.y + .3, P.z, 0x8affd8, 24, 2, -2.2, 1, 1); if (c) View.shard(c[0], gy(c[0], c[2]) + .8, c[2], COL[e.k], 20, 2.6, .6); }
         { const t = ET.settle[e.k === 'gun' && e.plus ? 'gunPlus' : e.k]; B([mine ? t[0] : ET.settleOp(who(e.p)), t[1]], TN.ok, { pri: 1, en: E.ok }); } break;
       }
       case 'short': {
@@ -3186,7 +3221,7 @@
       case 'smoke': X.smoke(); if (fx) View.ring(e.x, gy(e.x, e.z), e.z, 0xa8d0b8, CD.SMOKE_R, .5, .5); break;
       case 'hook': if (seen) { X.hook(); if (fx) View.pl[e.p].kick = 1; } if (!mine && !quiet && seen) toast(ET.hook, 1.2); break;
       case 'hookEnd': if (fx && e.w) { View.spark(e.x, e.y, e.z, 0xffe0a0, 12, 3); if (Math.hypot(S.p[me].pos.x - e.x, S.p[me].pos.z - e.z) < 9) X.guard(); } break;
-      case 'keep': if (seen || mine) { const c = TINT_N[S.p[e.p].carry] || 0x7ee05a; if (!quiet) { if (e.s) X.guard(); else X.mend(); } if (fx) { View.ring(P.x, P.y - .1, P.z, c, 1.2, .4, .8); View.spark(P.x, P.y + .9, P.z, e.s ? c : 0x9aff7a, 16, 2.2); } } if (mine && !quiet) toast(e.s ? ET.keepSh : ET.keep, 1.2); break;
+      case 'keep': if (seen || mine) { const c = TINT_N[S.p[e.p].carry] || 0x7ee05a; if (!quiet) { if (e.s) X.guard(); else X.mend(); } if (fx) { View.ring(P.x, P.y - .1, P.z, c, 1.2, .4, .8); View.spark(P.x, P.y + .9, P.z, e.s ? c : 0x9aff7a, 16, 2.2); } } if (mine && !quiet) toast((e.s ? ET.keepSh : ET.keep) + (e.n ? '' : ET.keepEnd), e.n ? 1.2 : 1.8); break;
       case 'mend': if (seen || mine) { if (!quiet) X.mend(); if (fx) { View.ring(P.x, P.y - .1, P.z, 0x7ee05a, 1.5, .45, .9); View.spark(P.x, P.y + .5, P.z, 0x9aff7a, 22, 2.4); } } if (mine && !quiet) toast(ET.mend, 1.6); break;
       case 'hooked': X.hooked(); if (e.n) X.hit(); else X.guard(); View.pl[1 - e.p].flash = .12; if (fx) { View.spark(e.x, gy(e.x, e.z) + .7, e.z, 0xffd8a0, 30, 4); View.ring(e.x, gy(e.x, e.z), e.z, 0xffb060, 1.6, .35, .9); View.bump(.3); } if (mine) { B(e.n ? ET.hookMe : ET.hookMeG, A, { d: 1.4 }); buzz(30); } else { B(ET.hooked, R, { d: 1.4 }); buzz(70); } break;
       case 'rewind': { if (mine) { In.hist.length = 0; In.back = null; } const q = (c, z) => { RU('clock', { x: c[0], z: c[2] }, 0x9ad8ff, .4, z, .7, -3); View.column(c[0], gy(c[0], c[2]), c[2], 0x9ad8ff, .35, .6); }; X.rewind(); if (fx) { if (seen || mine) { q(e.a, 2.2); View.leap(e.p, e.a, e.b); View.spark(e.a[0], e.a[1] + .6, e.a[2], COL.gho, 34, 2.6, 0, .7); } q(e.b, 1.6); } if (!mine && !quiet) { In.ping = { x: e.b[0], z: e.b[2], t: performance.now() }; toast(ET.rewindOp(ai()), 1.8); } if (mine && !quiet) toast(e.heal ? ET.rewindHeal : ET.rewind, 1.6); break; }
@@ -3219,7 +3254,7 @@
       case 'gate': X.build(); if (!quiet) toast(mine ? ET.gateMe : ET.gate, 1.3); break;
       case 'pawn': X.hit(); X.borrow(); { const q = S.M.pawn[e.n]; if (fx && q) { RU('pact', q, COL.rd, .3, 2.4, 1, 2); View.column(q.x, gy(q.x, q.z), q.z, COL.rd, .5, 1); View.pl[e.p].flash = .12; } } if (!mine) In.ping = { x: P.x, z: P.z, t: performance.now() }; if (!quiet) B(mine ? ET.pawnMe : ET.pawn(ai()), mine ? A : R, { pri: 1, d: 2 }); break;
       case 'crack': case 'wallEnd': { const L = e.c || [e.k], gone = e.e === 'wallEnd' || e.g; let n = 0; for (const k of L) { const x = k % W, z = (k / W) | 0; if (!quiet && !View.fogV[k]) continue; n++; if (fx) View.shard(x, gy(x, z) + .7, z, e.w ? 0xc89a5c : 0xb0aca2, gone ? 20 : 7, gone ? 3 : 2.2, gone ? .75 : .45); } if (n) X.rubble(gone); break; }
-      case 'bull': { const k = e.c[0], n = Math.hypot(k % W - S.p[me].pos.x, ((k / W) | 0) - S.p[me].pos.z); if (!(quiet || mine || seen || n < 9)) break; X.shove(); View.pl[e.p].swing = 1; if (!quiet) View.bump(.2); if (fx && (quiet || mine || seen)) View.ring(P.x + e.d[0] * .6, gy(P.x, P.z), P.z + e.d[1] * .6, 0xf0c060, 1, .3, .7); if (mine && !quiet) buzz(24); break; }
+      case 'bull': { const k = e.c[0], n = Math.hypot(k % W - S.p[me].pos.x, ((k / W) | 0) - S.p[me].pos.z); if (!(quiet || mine || seen || n < 9)) break; X.shove(); View.pl[e.p].swing = 1; if (!quiet) View.bump(.2); if (fx && (quiet || mine || seen)) View.ring(P.x + e.d[0] * .6, gy(P.x, P.z), P.z + e.d[1] * .6, 0xf0c060, 1, .3, .7); if (mine && !quiet) buzz(24); else if (!quiet && seen) toast(ET.bullW, 1.1); break; }
       case 'bullHit': { const q = S.p[1 - e.p].pos; if (e.n > 0) X.hit(); else if (!e.n) X.guard(); X.build(); View.pl[1 - e.p].flash = .12; View.bump(e.n < 0 ? .3 : .6); if (fx) { View.spark(q.x, q.y + .7, q.z, 0xffd8a0, e.n < 0 ? 12 : 30, 4.4); View.ring(q.x, q.y, q.z, 0xf0c060, 1.4, .35, .8); }
         if (quiet) break; if (mine) { if (e.s) toast(ET.bullPin, 1.4); else if (e.n < 0) toast(ET.bullAway, 1); else B([ET.bullMe, e.n ? ET.cut(e.n) : ET.guarded], A, { d: 1.2 }); } else { if (e.s) B(ET.pinned, R, { d: 1.2 }); else if (e.n < 0) toast(ET.awayBy, 1); else B(ET.bull, R, { d: 1.3 }); buzz(60); } break; }
       case 'bullEnd': { let n = 0; for (const k of e.c) { if (!quiet && !mine && !View.fogV[k]) continue; n++; if (fx) View.spark(k % W, gy(k % W, (k / W) | 0) + .1, (k / W) | 0, 0xc8b890, 8, 2.4, 5, .5); } if (n) X.drop(); break; }
@@ -3237,7 +3272,7 @@
       case 'suture': if (seen || mine) { X.sew(); if (!mine && !quiet) toast(ET.suture, 1.3); } break;
       case 'sewn': if (seen || mine) { X.mend(); if (fx) { View.ring(P.x, P.y - .1, P.z, 0x7affc0, 1.5, .45, .9); View.spark(P.x, P.y + .5, P.z, 0x9affc8, 24, 2.4); } } if (mine && !quiet) toast(ET.sewn, 1.4); break;
       case 'ripped': if (seen || mine) { X.rip(); if (fx) View.spark(P.x, P.y + .7, P.z, 0xff6a7a, 16, 3); } if (!quiet) toast(mine ? ET.rippedMe : ET.ripped, 1.4); break;
-      case 'numb': if (mine || seen) X.needle(); if (mine && !quiet) toast(ET.numb, 1.3); break;
+      case 'numb': if (mine || seen) X.needle(); if (!quiet && (mine || seen)) toast(mine ? ET.numb : ET.numbW, 1.3); break;
       case 'numbed': { const q = S.p[1 - e.p].pos; X.sleepy(); if (fx && (mine || e.p !== me)) { View.ring(q.x, q.y, q.z, 0xb0a0ff, 1.4, .5, .9); View.spark(q.x, q.y + .8, q.z, 0xc8b8ff, 22, 2.2); } if (mine) B(ET.numbMe, A, { d: 1.4 }); else { B(ET.numbed, R, { d: 1.4 }); buzz(50); } break; }
       case 'audit': if (mine || seen) X.ledger(); if (e.n && fx && (mine || seen)) { View.ring(P.x, P.y - .1, P.z, 0x7ee05a, 1.5, .45, .9); View.spark(P.x, P.y + .5, P.z, 0x9aff7a, 18, 2.4); } if (mine) { if (fx) View.wave(P.x, P.z, 0x8a7a30, 14); if (!quiet) toast(ET.auditMe, 1.6); } else if (!quiet) B(ET.audit, R, { d: 1.4 }); break;
       case 'freeze': { const q = S.items[e.k], kn = S.know[me][e.k]; X.ice(); if (fx && (mine || (kn && kn.st === 'at'))) { View.shard(q.x, gy(q.x, q.z) + .7, q.z, 0xbfeaff, 26, 2.6, .6); View.ring(q.x, gy(q.x, q.z), q.z, 0x9adcff, 1.6, .5, .9); } if (mine) B(ET.freezeMe(SHORT[e.k]), A, { d: 1.5 }); else { B((openDebt(S.p[me], e.k) ? ET.freezeOwe : ET.freeze)(SHORT[e.k]), R, { pri: 1, d: 1.7 }); buzz(40); } break; }
@@ -3247,12 +3282,13 @@
       case 'land': { const y = gy(e.x, e.z), nr = Math.hypot(e.x - S.p[me].pos.x, e.z - S.p[me].pos.z) < 11; if (nr) { X.thud(); View.bump(e.n >= 0 ? .4 : .2); } if (fx && (nr || quiet)) { View.spark(e.x, y + .1, e.z, 0xc8a878, 18, 3, 5, .45); View.ring(e.x, y, e.z, 0xd8a860, 1.2, .3, .8); }
         if (e.n >= 0) { if (e.n) X.hit(); else X.guard(); View.pl[1 - e.p].flash = .12; if (mine) B([ET.landMe, e.n ? ET.cut1 : ET.guarded], A, { d: 1.2 }); else { B(ET.land, R, { d: 1.3 }); buzz(60); } } break; }
       case 'boxEnd': if (fx && (quiet || View.fogV[Math.round(e.c[1]) * W + Math.round(e.c[0])])) { X.drop(); View.shard(e.c[0], gy(e.c[0], e.c[1]) + .4, e.c[1], 0xc8924e, 12, 2.2, .5); } break;
+      case 'lens': if (!(seen || mine)) break; X.charge(); if (fx) View.ring(P.x + Math.cos(S.p[e.p].ang) * .45, P.y + .9, P.z + Math.sin(S.p[e.p].ang) * .45, 0xffffff, .7, .35, 1); if (!mine && !quiet) toast(ET.lens, 1.1); break;
       case 'blur': if (seen || mine) { X.shutter(); if (fx) { View.ring(P.x, P.y + .4, P.z, 0xffffff, 2.4, .3, 1); View.spark(P.x, P.y + .9, P.z, 0xffffff, 26, 5); } } if (mine && !quiet) toast(e.n ? ET.blurMe : ET.blurMiss, 1.5); else if (e.n && !quiet) { View.tint(0xffffff, .55); B(ET.blur, R, { d: 1.3 }); buzz(50); } break;
       case 'zoom': if (mine || seen) X.focus(); break;
       case 'trip': { const q = S.p[1 - e.p].pos; X.zap(); if (fx) { const a = { x: P.x, y: P.y + .7, z: P.z }, b = { x: q.x, y: q.y + .7, z: q.z }; View.bolt(a, b, 0x9af0ff, .05, .35, .35, 8); View.bolt(a, b, 0xffffff, .025, .25, .5, 8); View.spark(q.x, q.y + .7, q.z, 0x9af0ff, 34, 4); View.ring(q.x, q.y, q.z, 0x9af0ff, 1.3, .4, .9); } View.pl[1 - e.p].flash = .12; if (mine) B(ET.tripMe, A, { d: 1.1 }); else { B(ET.trip, R, { d: 1.2 }); buzz(80); } break; }
       case 'fuse': if (mine || seen) { X.zap(1); if (fx) View.ring(P.x, P.y, P.z, 0x9af0ff, CD.FUSER, .5, .8); if (!mine && !quiet) toast(ET.fuse, 2); } break;
       case 'fuseEnd': if (quiet || mine || View.fogV[Math.round(e.c[2]) * W + Math.round(e.c[0])]) { X.rubble(1); if (fx) { View.shard(e.c[0], e.c[1] + .4, e.c[2], 0x5a6c84, 18, 3, .5); View.spark(e.c[0], e.c[1] + .6, e.c[2], 0x9af0ff, 22, 4); } if (e.h && !quiet) toast(mine ? ET.fuseMe : ET.fuseOp, 1.2); } break;
-      case 'parry': if (mine || seen) X.pan(); break;
+      case 'parry': if (mine || seen) { X.pan(); if (!mine && !quiet) toast(ET.parryW, 1); } break;
       case 'parried': X.clang(); if (fx) { View.pl[e.p].kick = 1; View.spark(P.x + Math.cos(S.p[e.p].ang) * .6, P.y + .8, P.z + Math.sin(S.p[e.p].ang) * .6, 0xffd070, 26, 5); View.ring(P.x, P.y + .5, P.z, 0xffc060, 1.3, .25, 1); View.bump(.25); } if (mine) B(ET.parryMe, A, { d: 1.1 }); else B(ET.parry, R, { d: 1.2 }); break;
       case 'oil': { const vis = quiet || mine || View.fogV[Math.round(e.z) * W + Math.round(e.x)]; if (vis) { X.sizzle(); if (fx) { View.spark(e.x, gy(e.x, e.z) + .2, e.z, 0xffb040, 24, 2.8, 6, .5); View.ring(e.x, gy(e.x, e.z), e.z, 0xd89030, CD.OILR, .35, .7); } if (!mine && !quiet) toast(ET.oil, 1.2); } break; }
       case 'swap': { // 和替身換位時，對手看不出來；和木箱換位看得到
@@ -3317,8 +3353,8 @@
       if (e.button) return; e.preventDefault(); if (e.pointerType !== 'mouse') In.mouse = false; b.classList.add('dn'); buzz(12); if (!playing()) return; const p = G().p[me];
       if (!CD.SK[CD.HEROES[p.hero].k[s]].r || p.cds[s] > 0) return useSkill(s); In.skd = { s, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* 部分瀏覽器會拒絕 */ }
     });
-    b.addEventListener('pointermove', e => { const q = In.skd; if (!q || q.id !== e.pointerId) return; q.dx = e.clientX - q.x; q.dy = e.clientY - q.y; In.skA = far() ? skillAt() : null; });
-    const end = e => { b.classList.remove('dn'); const q = In.skd; if (!q || q.id !== e.pointerId) return; if (e.type === 'pointerup' && playing()) useSkill(s, far() ? skillAt() : null); In.skd = In.skA = null; };
+    b.addEventListener('pointermove', e => { const q = In.skd; if (!q || q.id !== e.pointerId) return; q.dx = e.clientX - q.x; q.dy = e.clientY - q.y; In.skA = far() ? skillAt() : null; if (In.skA) q.out = true; });
+    const end = e => { b.classList.remove('dn'); const q = In.skd; if (!q || q.id !== e.pointerId) return; if (e.type === 'pointerup' && playing()) { if (q.out && !far()) toast(TX.no.undo, 1); else useSkill(s, far() ? skillAt() : null); } In.skd = In.skA = null; }; // 拖出去又拖回中心＝取消，和射擊鍵一樣
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, end);
     b.addEventListener('click', e => { if (e.detail === 0) useSkill(s); });
   }
@@ -3428,6 +3464,7 @@
       if (typing(e)) { if (e.key === 'Enter' && e.target.id === 'inCode') $('bGo').click(); return; }
       if (e.code === 'Escape' && !e.repeat && Ov.id) return Ov.close();
       if (e.code === 'Escape' && !e.repeat && mode !== 'menu' && mode !== 'edit') { if (Lay.on) return Lay.close(false); if (!$('vPause').hidden && !$('menu').hidden) view(null); else if (playing()) pause(); return; }
+      if (e.key === 'Enter' && !e.repeat && shown('vEnd') && !Ov.id && document.activeElement.tagName !== 'BUTTON' && !$('bAgain').disabled) { e.preventDefault(); $('bAgain').click(); return; }
       if (!$('vMech').hidden && !$('menu').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); if (e.code === 'ArrowLeft' || Mech.i < Mech.L.length - 1) Mech.go(e.code === 'ArrowLeft' ? -1 : 1); return; }
       if (!playing() || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
@@ -3450,6 +3487,7 @@
       if (e.button === 2) return;
       if (e.button === 0 && tapWorld(e.clientX, e.clientY) && In.mouse) { In.has = true; In.f = true; In.f0 = performance.now(); }
     });
+    addEventListener('mousedown', e => { if (e.button === 2 && In.f && playing()) { In.f = false; In.chg = 0; order(inCmd()); toast(TX.no.undo, 1); } }); // 蓄力中按右鍵：取消。左鍵還按著時，瀏覽器不會再送 pointerdown
     addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && In.f) { if (playing()) { In.px = e.clientX; In.py = e.clientY; In.flick = swung(); updAim(0); In.flick = false; if (In.hold && In.chg >= CD.CHG) fire(In.ang, In.pit, true); } In.f = false; if (playing()) order(inCmd()); } });
     // 全域偵測：碰到觸控就顯示觸控按鈕（設成「關」則不顯示）
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !Opt.seen) { Opt.seen = true; applyTouch(); } }, true);
@@ -3856,8 +3894,10 @@
     const loan = () => { if (guide) return sim.gn === CD.GMECH ? Mech.guide() : sim.skip(); if (sim && sim.O && !sim.loan()) toast(TX.tr.stock); trPanel(false); }; tap('gdB', loan); tap('trL', loan);
     tap('trB', () => trPanel($('trP').hidden)); tap('trR', () => { if (sim && sim.O) { sim.reset(); trPanel(false); toast(TX.tr.reset); } }); tap('bTrain', () => { goLand(); train(); }); syncTr();
   }
+  let Own = { ...CD.TUNE }; // 這台裝置自己的節奏參數。連線時 Client 會改用房主的，離開後要換回來
   function begin(m, i, M) {
-    if (Lay.on) Lay.close(true, true); Quick.hide(); mode = m; me = i; reset(); view(null); $('hud').hidden = false; document.body.classList.remove('editing'); document.body.classList.toggle('train', drill); document.body.classList.toggle('guide', guide); trPanel(false); Coach.start();
+    if (m !== 'client') Object.assign(CD.TUNE, Own);
+    if (Lay.on) Lay.close(true, true); Quick.hide(); mode = m; me = i; reset(); Review.log = new CD.Recap(); view(null); $('hud').hidden = false; document.body.classList.remove('editing'); document.body.classList.toggle('train', drill); document.body.classList.toggle('guide', guide); trPanel(false); Coach.start();
     if (m === 'client') { sim = null; V = newState(M); } else { V = null; sim = guide ? new CD.Guide(M, Tut.from) : drill ? new CD.Train(M, TR) : new Sim(M); sim.S.p[1].net = m === 'host'; if (m === 'solo' && !drill) { sim.bots[1] = new CD.Bot(sim, 1, true, Opt.lv); sim.cmd(1, { a: 'pick', k: (Math.random() * CD.HEROES.length) | 0 }); } }
     sendHero(); Coach.sync();
     if (sim) sim.stop = m === 'solo'; View.solo = m === 'solo'; View.follow = true; View.build(G()); document.body.classList.toggle('notree', !M.g.includes('T')); layout(); aimCamera(true); $('pEd').hidden = !fromEditor;
@@ -3871,7 +3911,7 @@
     t0: 0, act: 0, bad: false, end: 0, n: 0, h: -1, title: '',
     get on() { return Net.quick && !Net.link; }, get hit() { return Net.quick && !!Net.link && mode === 'solo'; },
     line() { const s = Math.max(0, Math.floor((performance.now() - this.t0) / 1000)); return this.bad ? NT.qBad : NT.qSeek(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); },
-    go() { goLand(); this.t0 = this.act = performance.now(); this.bad = false; this.n = 0; Net.find(); warm(list[pick].m); toast(NT.qTip, 4); },
+    go(msg) { goLand(); this.t0 = this.act = performance.now(); this.bad = false; this.n = 0; Net.find(); warm(list[pick].m); toast(msg || NT.qTip, 4); },
     /* 排隊時：更新時間；兩分半沒碰遊戲就離開隊伍，免得別人配到沒人在的畫面 */
     tick(now) {
       if (this.hit) return this.count(now); if (!this.on || mode !== 'solo') return;
@@ -3886,10 +3926,12 @@
     },
     draw() { const H = CD.HEROES[this.h], e = $('qf'); e.hidden = false; e.innerHTML = '<b>' + NT.qHit + '</b>' + this.n + '<small>' + (H ? NT.qFoe(H.n) : '&nbsp;') + '</small>'; },
     hide() { if ($('qf').hidden) return; $('qf').hidden = true; this.n = 0; document.title = this.title; },
-    /* 倒數時對方走掉：接著找下一個。比完之後走掉：留在結算畫面。打到一半走掉：回主選單 */
+    /* 倒數時或打到一半對方走掉：接著找下一個，先和 AI 打。比完之後走掉：留在結算畫面。自己太久沒動，或兩邊版本不同：回主選單 */
     lost(w) {
       this.hide(); if (mode === 'solo') { this.bad = false; Net.find(); toast(NT.qNext, 3); return; }
-      if (shown('vEnd')) { status('stEnd', 'bad', w); $('bAgain').disabled = true; } else toMenu(w + NT.qLeft);
+      if (stayEnd(w)) return;
+      if (w === NT.ver || performance.now() - this.act > 150000) return toMenu(w + NT.qLeft);
+      this.go(NT.qGone(w));
     }
   };
   function host(m) { map = m; fromEditor = false; if (mode === 'edit') toMenu(); $('hostMap').textContent = NT.hostMap(Maps.title(m)); view('vHost'); Net.host(); }
@@ -3899,18 +3941,40 @@
   }
   /* 選單背景：兩個 AI 用目前選的地圖對打 */
   function demo() {
+    Object.assign(CD.TUNE, Own);
     let M = Maps.compile(Maps.normalize(Maps.TEMPLATES[0])); const o = list[pick]; if (o && !Maps.validate(o.m).errors.length) M = Maps.compile(o.m);
     sim = new Sim(M); sim.bots = [new CD.Bot(sim, 0, false), new CD.Bot(sim, 1, false)]; for (const i of [0, 1]) sim.cmd(i, { a: 'pick', k: (Math.random() * CD.HEROES.length) | 0 }); View.build(sim.S);
   }
   function edit(m) { Net.close(); Quick.hide(); mode = 'edit'; sim = V = null; reset(); clearTags(); view(null); $('hud').hidden = true; document.body.classList.add('editing'); CD.Editor.open(m); layout(); }
   function pause() { $('pGo').textContent = guide ? TX.gd.goOn : drill ? NT.goTrain : NT.goOn; $('pT').textContent = guide ? TX.gd.name : drill ? HT.train : mode === 'solo' ? NT.pause : NT.online; $('pN').textContent = mode === 'solo' ? Quick.on ? Quick.line() : '' : NT.noPause; $('pQ').hidden = !Quick.on; $('pRe').hidden = Net.quick; $('pRe').textContent = mode === 'client' ? NT.askHost : guide ? TX.gd.re : drill ? NT.reset : NT.again; view('vPause'); }
+  /* 結算頁的回合回顧：一回合一格，點了看那一回合的關鍵紀錄和時間 */
+  const Review = {
+    log: new CD.Recap(), at: 0,
+    show() {
+      const L = this.log.rounds, T = TX.rc; $('endR').hidden = !L.length; if (!L.length) return; this.at = L.length - 1;
+      $('rcT').innerHTML = L.map((r, i) => { const k = CD.Recap.kind(r), v = r.w < 0 ? '' : r.w === me ? 'w' : 'l'; return '<button type="button" class="' + v + '" data-r="' + i + '" aria-label="' + T.tab(r.n) + ' ' + (v ? v === 'w' ? T.win : T.lose : '') + ' ' + T.kind[k] + '">' + T.mark[k] + '</button>'; }).join(''); this.draw();
+    },
+    draw() {
+      const r = this.log.rounds[this.at], T = TX.rc, k = CD.Recap.kind(r), f = CD.Recap.key(r), N = i => who(i), s = (e, t) => '<li><b>' + t.toFixed(1) + '</b>' + e + '</li>', esc = t => { const d = document.createElement('i'); d.textContent = t; return d.innerHTML; };
+      document.querySelectorAll('#rcT button').forEach((b, i) => { cls(b, 'on', i === this.at); b.setAttribute('aria-pressed', String(i === this.at)); });
+      const why = k === 'draw' ? ET.draw[0] : k === 'short' ? ET.why.short(N(1 - r.w), SHORT[r.c]) : k === 'late' ? ET.why.late(N(1 - r.w), TX.thing[r.c]) : ET.why[r.c] ? ET.why[r.c](N(1 - r.w)) : T.kind[k];
+      $('rcK').innerHTML = '<b>' + T.tab(r.n) + TX.dot + (r.w < 0 ? '' : (r.w === me ? T.win : T.lose) + TX.dot) + T.sec(r.t.toFixed(1)) + '</b>' + esc(why);
+      const a = f && f.slice(2).map(v => TX.thing[v] || v); $('rcH').textContent = (f ? T.key[f[0]](N(f[1]), N(1 - f[1]), ...a) + TX.end : '') + T.hits(r.hit[me], r.dmg[me], r.hit[1 - me], r.dmg[1 - me]) + TX.end;
+      const G = r.log.filter(q => q.e !== 'race'); $('rcL').innerHTML = G.length ? G.slice(-6).map(q => s(esc(T.log[q.e](N(q.p), TX.thing[q.k], CD.LATE)), q.t)).join('') : '<li class="no">' + T.none + '</li>';
+    }
+  };
   function showEnd(w) {
     const S = G(); const win = w === me; $('endT').textContent = win ? NT.win : NT.lose; $('endE').textContent = win ? TX.en.win : TX.en.lose; cls($('vEnd'), 'lost', !win); $('endS').textContent = S.score[me] + ' : ' + S.score[1 - me];
     $('endP').textContent = win ? TX.lore.win : TX.lore.lose; { // 因果帳本統計
       const a = S.tally[me], b = S.tally[1 - me], pc = t => t.shot ? NT.pct(t.hit, t.shot, Math.min(100, Math.round(t.hit / t.shot * 100))) : '0'; $('endMe').textContent = Id.me || TX.you; $('endWho').textContent = foe();
       $('endL').innerHTML = [[a.borrow, b.borrow], [a.settle, b.settle], [a.short, b.short], [pc(a), pc(b)], [a.best, b.best], [a.snipe, b.snipe]].map((r, i) => '<tr><th scope="row">' + NT.tally[i] + '</th><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
     }
-    $('stEnd').hidden = true; $('bAgain').disabled = false; $('eEd').hidden = !fromEditor; $('bNext').hidden = mode === 'solo' || !Net.quick; again = [false, false]; view('vEnd');
+    Review.show(); $('stEnd').hidden = true; $('bAgain').disabled = false; $('eEd').hidden = !fromEditor; $('bNext').hidden = mode === 'solo' || !Net.quick; again = [false, false]; view('vEnd');
+  }
+  /* 比完之後斷線（或分出勝負的那一刻）：結算和回顧照樣看得到，只是不能再戰 */
+  function stayEnd(w) {
+    const S = G(); if (S && mode !== 'solo' && S.phase === 'match' && !shown('vEnd')) showEnd(S.score[0] > S.score[1] ? 0 : 1);
+    if (!shown('vEnd') || mode === 'solo') return false; status('stEnd', 'bad', w); $('bAgain').disabled = true; return true;
   }
   function restart() { if (guide) return Tut.start(0); if (mode === 'host') Net.send(startMsg()); begin(mode, 0, Maps.compile(map)); }
   function wantAgain(i) {
@@ -3949,7 +4013,7 @@
       else if (m.t === 's') { Net.unpack(V, m.s); Buf.push(m.k); Pred.sync(); updateKnow(V, me); }
       else if (m.t === 'e') { Net.unpack(V, m.s); Buf.push(m.k); Pred.sync(); m.l.forEach(onEvent); updateKnow(V, me); }
     };
-    Net.onLost = w => { if (Net.was) return Quick.lost(w); if (mode === 'menu' && shown('vJoin')) { status('stJoin', 'bad', w); $('bGo').disabled = false; } else toMenu(NT.ended(w)); };
+    Net.onLost = w => { if (Net.was) return Quick.lost(w); if (mode === 'menu' && shown('vJoin')) { status('stJoin', 'bad', w); $('bGo').disabled = false; } else if (!stayEnd(w)) toMenu(NT.ended(w)); };
   }
   const copyText = CD.copyText = t => {
     const old = () => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 交給呼叫端提示 */ } a.remove(); return ok; };
@@ -3968,6 +4032,7 @@
     const link = () => location.origin + location.pathname + '?room=' + $('outCode').textContent; $('bLink').hidden = !/^http/.test(location.protocol) || root.top !== root; // 本機檔案或嵌在別的頁面裡時，連結沒有意義
     tap('bLink', () => { const go = () => copyText(link()).then(ok => flash('bLink', ok, NT.copiedL, NT.link)); if (navigator.share && mq('(pointer:coarse)')) navigator.share({ title: NT.share, url: link() }).catch(e => { if (e.name !== 'AbortError') go(); }); else go(); });
     tap('bOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('pOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('bHow', () => Ov.open('vHow')); for (const id of ['oX', 'hX']) tap(id, () => Ov.close()); for (const id of ['vOpts', 'vHow']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) Ov.close(); });
+    $('rcT').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { Snd.ui(); Review.at = +b.dataset.r; Review.draw(); } });
     tap('bAgain', () => { if (mode !== 'solo') { $('bAgain').disabled = true; status('stEnd', '', NT.waitAgain); } if (mode === 'client') Net.send({ t: 'again' }); else wantAgain(0); });
     document.querySelectorAll('[data-back]').forEach(b => tap(b, () => toMenu())); for (const id of ['pEd', 'eEd']) tap(id, () => edit(map));
     tap('sX', pause); tap('pGo', () => view(null)); tap('pRe', () => { if (mode === 'client') { Net.send({ t: 'ask' }); view(null); toast(NT.asked); } else restart(); });
@@ -3998,6 +4063,7 @@
   function boot(ok) {
     const fatal = m => { $('fatalP').textContent = m; view('vFatal'); };
     if (!ok) return fatal(NT.no3);
+    for (const [k, lo, hi] of [['open', 3, 20], ['pay', 1, 10], ['cap', 0, 99]]) { const v = parseFloat((new RegExp('[?&]' + k + '=([\\d.]+)').exec(location.search) || [])[1]); if (v >= lo && v <= hi) Own[k] = v; } // 測試用：?open=8 換回第 8 秒解封
     Snd.mute = !!Maps.read('cdj-mute', false); for (const k of ['hero', 'lv']) { const v = Maps.read('cdj-' + k, k === 'lv' ? 1 : 0); Opt[k] = Number.isInteger(v) && v >= 0 && v < (k === 'lv' ? 3 : CD.HEROES.length) ? v : k === 'lv' ? 1 : 0; } bindPicks(); Lay.load(); const t = Maps.read('cdj-touch', 'auto'); Opt.touch = ['auto', 'on', 'off'].includes(t) ? t : 'auto'; Opt.ori = Maps.read('cdj-ori', 'land') === 'port' ? 'port' : 'land';
     const z = +Maps.read('cdj-zf', 1); View.zf = z >= .6 && z <= 1.7 ? z : 1;
     applyGfx(Maps.read('cdj-gfx', 'auto'));
