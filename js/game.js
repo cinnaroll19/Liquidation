@@ -2873,9 +2873,8 @@
   const tags = {};
   function tag(id, x, y, z, txt, color, c = '') {
     let t = tags[id]; if (!t) { t = tags[id] = { e: document.createElement('div'), s: '' }; $('tags').appendChild(t.e); }
-    t.live = true; const p = View.proj(x, y, z); p.y = Math.max(p.y, View.box[2] + 20); const s = txt + '|' + color + '|' + c;
-    if (t.s !== s) { t.s = s; t.e.textContent = txt; t.e.style.color = c.includes('hot') ? '' : color; t.e.className = 'tag ' + c; }
-    t.e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
+    t.live = true; const p = View.proj(x, y, z), s = txt + '|' + color + '|' + c; t.x = p.x; t.y = Math.max(p.y, View.box[2] + 20);
+    if (t.s !== s) { t.s = s; if (t.z !== txt.length + c) { t.z = txt.length + c; t.w = 0; } t.e.textContent = txt; t.e.style.color = c.includes('hot') ? '' : color; t.e.className = 'tag ' + c; }
   }
   function sweepTags() { for (const k in tags) { const t = tags[k]; if (!t.live) { t.e.remove(); delete tags[k]; } else t.live = false; } }
 
@@ -2982,11 +2981,27 @@
   const bars = [null, null];
   function lifeBar(i, v, q, name, own = i === me) {
     let b = bars[i]; if (!b) { const e = document.createElement('div'); e.className = 'hb'; e.innerHTML = '<b></b><div>' + '<i></i>'.repeat(CD.MAXHP) + '<s></s><s></s></div>'; $('tags').appendChild(e); b = bars[i] = { e, n: e.firstChild, c: e.lastChild.children, k: '' }; }
-    b.live = true; const p = View.proj(v.x, v.y + 1.86, v.z), k = [q.hp, q.sh, q.shLoan ? 1 : 0, own ? 1 : 0].join(); if (b.name !== name) b.n.textContent = b.name = name;
-    if (b.k !== k) { b.k = k; b.e.className = 'hb ' + (own ? 'me' : 'op') + (q.shLoan ? ' loan' : ''); for (let j = 0, n = CD.MAXHP; j < n + 2; j++) cls(b.c[j], 'on', j < n ? j < q.hp : j - n < q.sh); }
-    b.e.style.transform = `translate(${p.x.toFixed(1)}px,${Math.max(p.y, View.box[2] + 26).toFixed(1)}px) translate(-50%,-100%)`; if (b.off) { b.off = false; b.e.style.display = ''; }
+    b.live = true; const p = View.proj(v.x, v.y + 1.86, v.z), k = [q.hp, q.sh, q.shLoan ? 1 : 0, own ? 1 : 0].join(); if (b.name !== name) { if (!b.name || b.name.length !== name.length) b.w = 0; b.n.textContent = b.name = name; }
+    if (b.k !== k) { b.k = k; b.w = 0; b.e.className = 'hb ' + (own ? 'me' : 'op') + (q.shLoan ? ' loan' : ''); for (let j = 0, n = CD.MAXHP; j < n + 2; j++) cls(b.c[j], 'on', j < n ? j < q.hp : j - n < q.sh); }
+    b.x = p.x; b.y = Math.max(p.y, View.box[2] + 26); if (b.off) { b.off = false; b.w = 0; b.e.style.display = ''; }
   }
   function sweepBars() { for (const b of bars) if (b) { if (!b.live && !b.off) { b.off = true; b.e.style.display = 'none'; } b.live = false; } }
+  /* 標籤互相避讓：血條先放，其他標籤碰到就往上疊；頂到上緣才改往旁邊。位移會平滑過去，寬高只在字數或樣式變了才重量 */
+  const laid = [];
+  function spread(dt) {
+    const top = View.box[2] + 20, g = 1 - Math.exp(-dt * 18), low = (a, b) => (b.y - (b.oy < -2 ? 6 : 0)) - (a.y - (a.oy < -2 ? 6 : 0)), L = [...bars.filter(b => b && b.live).sort(low), ...Object.values(tags).filter(t => t.live).sort(low)]; laid.length = 0;
+    for (const t of L) if (!t.w) { t.w = t.e.offsetWidth; t.h = t.e.offsetHeight; }
+    for (const t of L) {
+      let x = t.x, y = t.y;
+      for (let n = 0; n < 8; n++) {
+        const o = laid.find(o => Math.abs(x - o.x) < (t.w + o.w) / 2 + 4 && y > o.y - o.h - 3 && y - t.h < o.y + 3); if (!o) break;
+        const up = o.y - o.h - 3; if (up >= top) { y = up; continue; }
+        const r = (t.w + o.w) / 2 + 4.5; let k = x < o.x ? -1 : 1; if (o.x + k * r < t.w / 2 || o.x + k * r > View.w - t.w / 2) k = -k; x = o.x + k * r;
+      }
+      laid.push({ x, y, w: t.w, h: t.h }); const dx = x - t.x, dy = y - t.y; if (t.ox === undefined) { t.ox = dx; t.oy = dy; } t.ox += (dx - t.ox) * g; t.oy += (dy - t.oy) * g; if (Math.abs(dx - t.ox) < .3) t.ox = dx; if (Math.abs(dy - t.oy) < .3) t.oy = dy;
+      t.e.style.transform = `translate(${(t.x + t.ox).toFixed(1)}px,${(t.y + t.oy).toFixed(1)}px) translate(-50%,-100%)`;
+    }
+  }
   /* 目標在畫面外時，沿著畫面邊緣放一個箭頭 */
   const ptrs = {};
   function pointer(id, x, z, icon, color, hot) {
@@ -2999,7 +3014,7 @@
   }
   function sweepPtrs() { for (const k in ptrs) { const t = ptrs[k]; if (!t.live) { t.e.remove(); delete ptrs[k]; } else t.live = false; } }
   const GT = TX.hud.tag;
-  function worldTags(S) {
+  function worldTags(S, dt) {
     if (S.phase === 'play' || S.phase === 'ready') {
       const p = S.p[me], o = S.p[1 - me], small = document.body.classList.contains('touch'), r = S.rune, rc = S.M.rs && S.M.rs[r.at];
       if (S.phase === 'play') S.M.tps.forEach((q, i) => { const c = S.tp[i], n = Math.hypot(q.a.x - p.pos.x, q.a.z - p.pos.z); if (n < 3.2) tag('tp' + i, q.a.x, gy(q.a.x, q.a.z) + 1.55, q.a.z, c > 0 ? GT.teleCd(c.toFixed(1)) : GT.tele, c > 0 ? '#8d99a4' : '#8fe8f6', ''); });
@@ -3024,7 +3039,7 @@
         for (const [w, a, on] of [[v, i, View.pl[i].seen], [fk.pos, i + 2, fk.on && fk.seen]]) if (on) { lifeBar(a, w, q, a > 1 && i === me ? GT.decoy : nm, i === me); if (d && d.st === 'liq' && (a < 2 || i !== me)) tag('p' + a, w.x, w.y + 2.35, w.z, GT.liq(d.t.toFixed(1)), '', 'hot liq'); }
       }
     }
-    sweepBars(); sweepTags(); sweepPtrs();
+    spread(dt); sweepBars(); sweepTags(); sweepPtrs();
   }
 
   /* ════════ 8. 事件 → 戰報、音效、特效（Host 與 Client 共用） ════════ */
@@ -3545,7 +3560,7 @@
     const S = G(); if (!S) return;
     if (mode === 'menu') { View.frame(S, 0, dt, null, true); return; }
     updAim(dt); trackBack(S, dt); rearArc(S, dt); if (In.skA) In.skA = In.skd ? skillAt() : null; In.pt -= dt; if (In.pt <= 0) { In.pt = .12; hintPath(S); }
-    View.frame(S, me, dt, In); hud(S, dt); MM.draw(S, dt); worldTags(S); if (guide && sim) Tut.pulse(dt); Ban.tick(dt);
+    View.frame(S, me, dt, In); hud(S, dt); MM.draw(S, dt); worldTags(S, dt); if (guide && sim) Tut.pulse(dt); Ban.tick(dt);
   }
 
   /* 自訂按鍵（手機）：每顆鍵存成「中心在安全範圍裡的比例＋倍率」，直向、橫向各一套；沒改過就用預設排法。
