@@ -1485,7 +1485,7 @@
   const DUE_N = 96; CD.DUE_HOT = 3.5; // 倒數環切成幾段；剩幾秒開始轉紅（負債卡用同一個數字）
   const View = CD.View = {
     ok: false, w: 1, h: 1, yaw: 0, yawI: 0, yaw0: .36, q: 0, t: 0, shake: 0, hitstop: 0, slow: 0, flash: 0, fc3: [0, 0, 0],
-    orbit: false, follow: false, zf: 1, span: [14, 11.4], cut: true, C: null, box: [0, 0, 0, 0], zoom: 1, panX: 0, panY: 0, touch: false, spin: 0,
+    orbit: false, follow: false, zf: 1, span: [15.8, 12.8], cut: true, C: null, box: [0, 0, 0, 0], zoom: 1, panX: 0, panY: 0, touch: false, spin: 0,
 
     init() {
       this.cv = $('cv');
@@ -3646,9 +3646,9 @@
     if (port !== In.port) { In.port = port; View.turned = false; if (mode === 'edit') aimCamera(); } // 手機轉向：重新挑最合適的視角
     if (mode === 'edit') { View.box = CD.Editor.box(); View.yaw0 = 0; return; }
     checkTurn(); In.ins = Lay.safe(); Lay.apply(); layMap(); if (drill) Coach.sync(); const top = R('top').bottom, pad = document.body.classList.contains('cus') ? { left: port ? 0 : w - 250 - In.ins.r, top: port ? h - 300 - In.ins.b : 0 } : R('pad');
-    if (touch && port) { View.box = [0, 0, top + 30, (h - pad.top) * .72]; View.yaw0 = 0; View.span = [11.6, 14.5]; } // 直屏：角色到畫面邊緣前後左右都有 8～9 格（加上往瞄準方向的前移量）
-    else if (touch) { View.box = [0, w * .17, top * .4, 0]; View.yaw0 = 0; View.span = [14, 11.4]; }
-    else { View.box = [0, 0, top * .4, 40]; View.yaw0 = 0; View.span = [14, 11.4]; }
+    if (touch && port) { View.box = [0, 0, top + 30, (h - pad.top) * .72]; View.yaw0 = 0; View.span = [13, 16.2]; } // 直屏：角色到畫面邊緣前後左右都有 9～10 格（加上往瞄準方向的前移量）
+    else if (touch) { View.box = [0, w * .17, top * .4, 0]; View.yaw0 = 0; View.span = [15.8, 12.8]; }
+    else { View.box = [0, 0, top * .4, 40]; View.yaw0 = 0; View.span = [15.8, 12.8]; }
     memo.set('padR', [pad.left, pad.top]); if (!View.turned) aimCamera();
   }
   /* 直屏把自己的出生點放在畫面下方；橫屏與電腦放在左邊 */
