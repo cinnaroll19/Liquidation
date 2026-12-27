@@ -147,3 +147,36 @@ test('fire hose: pushes the rival back and stops them shooting for a moment', ()
   m.sim.step(DT); assert.ok(o.cd > .7 && o.cd <= .8, 'cooldown ' + o.cd);
   m.run(1); assert.ok(o.pos.x > 12.5, 'pushed only to ' + o.pos.x); assert.equal(o.cd, 0);
 });
+
+/* The builder's wall as x,z pairs. A blank 25-wide map has the two contracts in its middle column. */
+const wallAt = m => m.S.walls[0] && Array.from(m.S.walls[0].c, k => [k % m.S.M.W, (k / m.S.M.W) | 0].join()).sort();
+const builder = (me, foe) => { const m = setup(), [p, o] = m.p; p.hero = 4; o.hero = 3; m.sim.warp(p, { x: me, z: 9 }); m.sim.warp(o, { x: foe, z: 9 }); p.ang = p.face = me < foe ? 0 : Math.PI; return m; };
+
+test('bulldoze: the poured wall runs five tiles, hits for 1 and stays as cover', () => {
+  const m = builder(7, 13), [p, o] = m.p, hp = o.hp;
+  m.sim.cmd(0, { a: 'skill', s: 0 }); m.run(.1); assert.deepEqual(wallAt(m), ['9,10', '9,8', '9,9']);
+  m.sim.cmd(0, { a: 'skill', s: 1 }); m.run(.1); assert.deepEqual(wallAt(m), ['9,10', '9,8', '9,9'], 'a short wind-up, so that it can be dodged');
+  m.run(1); assert.deepEqual(wallAt(m), ['14,10', '14,8', '14,9']);
+  assert.equal(o.hp, hp - 1); assert.ok(o.pos.x > 14.8, 'pushed only to ' + o.pos.x); assert.ok(p.cds[1] > 8);
+});
+
+test('bulldoze: whoever is pinned against something is stunned, and is never left inside the wall', () => {
+  for (const [me, foe] of [[17, 23], [7, 2]]) {
+    const m = builder(me, foe), o = m.p[1]; m.sim.cmd(0, { a: 'skill', s: 0 }); m.run(.1); m.sim.cmd(0, { a: 'skill', s: 1 });
+    const hits = m.run(1.2).filter(e => e.e === 'bullHit'); assert.deepEqual(hits.map(h => h.s), [0, 1]);
+    for (const c of wallAt(m)) { const [x, z] = c.split(',').map(Number); assert.ok(Math.abs(o.pos.x - x) > .75 || Math.abs(o.pos.z - z) > .75, `${c} overlaps ${o.pos.x},${o.pos.z}`); }
+  }
+});
+
+test('bulldoze: without a wall a single block pushes, but does no damage and leaves nothing behind', () => {
+  const m = builder(7, 9), o = m.p[1], hp = o.hp; m.sim.cmd(0, { a: 'skill', s: 1 }); m.run(.7);
+  assert.equal(o.hp, hp); assert.ok(o.pos.x > 11, 'pushed only to ' + o.pos.x); m.run(.6); assert.equal(m.S.walls[0], null);
+});
+
+test('bulldoze: the builder pushes from either side, and high ground stops the wall', () => {
+  const m = builder(7, 20), p = m.p[0]; m.sim.cmd(0, { a: 'skill', s: 0 }); m.run(.1); m.sim.warp(p, { x: 12, z: 9 }); m.sim.cmd(0, { a: 'skill', s: 1 }); m.run(1);
+  assert.deepEqual(wallAt(m), ['4,10', '4,8', '4,9'], 'away from the builder');
+  const map = CD.Maps.blank(25, 19); const n = startMatch(CD, map), M = n.S.M; for (const z of [8, 9, 10]) M.lv[z * M.W + 12] = 2;
+  n.sim.warp(n.p[0], { x: 7, z: 9 }); n.p[0].hero = 4; n.p[0].ang = 0; n.sim.cmd(0, { a: 'skill', s: 0 }); n.run(.1); n.sim.cmd(0, { a: 'skill', s: 1 }); n.run(1);
+  assert.deepEqual(wallAt(n), ['11,10', '11,8', '11,9']);
+});

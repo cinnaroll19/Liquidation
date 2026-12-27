@@ -10,7 +10,7 @@
   'use strict';
   const CD = root.CD = root.CD || {}, NX = CD.TX.net;
   const SEATS = 5; // 快速匹配的等候位數量：同時正在交涉的組數上限，不是人數上限
-  const PROTO = 23, PREFIX = 'causality-jungle-pvp-v23-';
+  const PROTO = 24, PREFIX = 'causality-jungle-pvp-v24-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
@@ -286,7 +286,7 @@
     S.traps.map(t => t ? [t.x, t.y, t.z, r3(t.t), r3(t.arm)] : 0),
     S.smokes.map(f => f ? [f.x, f.z, r3(f.t), r3(f.d)] : 0), S.hooks.map(h => h ? [r3(h.x), r3(h.y), r3(h.z), r3(h.dx), r3(h.dz), r3(h.l), h.hit] : 0),
     S.tally.map(t => [t.borrow, t.settle, t.short, t.shot, t.hit, t.best, t.snipe]),
-    S.walls.map(w => w ? [r3(w.t), w.c.slice(), w.h.slice()] : 0), S.scafs.map(q => q ? [q.foot.x, q.foot.z, q.top.x, q.top.z, r3(q.t)] : 0),
+    S.walls.map(w => w && !w.v ? [r3(w.t), w.c.slice(), w.h.slice(), w.n || 0] : 0),
     S.fakes.map(f => f ? [r3(f.pos.x), r3(f.pos.y), r3(f.pos.z), r3(f.vx), r3(f.vz), r3(f.ang), r3(f.t), f.air ? 1 : 0] : 0),
     S.frz.map(f => f ? [KI.indexOf(f.k), r3(f.t)] : 0), S.pkgs.map(q => q ? [r3(q.x), r3(q.z), q.a, q.b, q.y, r3(Math.max(0, q.f)), r3(q.t), q.k] : 0), S.fuses.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0), S.oils.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0),
     S.alt === undefined ? -1 : S.alt, S.frag.map(f => f.on ? 0 : r3(Math.max(.001, f.t))),
@@ -295,13 +295,13 @@
 
   /* 就地寫回 Client 的狀態物件（保留地圖與物品記憶） */
   Net.unpack = (S, a) => {
-    const M = S.M, W = M.W, C = (x, z) => ({ x, y: M.lv[z * W + x], z });
+    const M = S.M, W = M.W;
     S.phase = PH[a[0]]; S.pt = +a[1] || 0; S.round = a[2] | 0; S.score = [a[3] | 0, a[4] | 0]; S.winner = a[5] | 0; S.time = +a[6] || 0;
     S.items = { gun: itemIn(a[7][0]), shield: itemIn(a[7][1]) };
-    S.walls = a[17].map(w => w ? { t: w[0], c: w[1], h: w[2] } : null); S.scafs = a[18].map(q => q ? { foot: C(q[0], q[1]), top: C(q[2], q[3]), t: q[4] } : null);
-    S.fakes = a[19].map(f => f ? { pos: { x: f[0], y: f[1], z: f[2] }, cell: CD.cellAt(M, f[0], f[2]), vx: f[3], vz: f[4], ang: f[5], t: f[6], air: !!f[7], pit: 0 } : null);
-    const F4 = f => f ? { x: f[0], y: f[1], z: f[2], t: f[3] } : null; S.frz = a[20].map(f => f ? { k: KI[f[0]], t: f[1] } : null); S.pkgs = a[21].map(q => q ? { x: q[0], z: q[1], a: q[2], b: q[3], y: q[4], f: q[5], t: q[6], k: q[7] } : null); S.fuses = a[22].map(F4); S.oils = a[23].map(F4);
-    { const w = a[26]; S.hi = !!w[0]; S.brk = w[1]; S.pk = w[2]; S.gt = w[3]; S.zp = w[4]; S.pw = w[5].map(q => ({ cd: q[0], g: q[1] })); S.gl = { t: w[6][0], by: w[6][1], cd: w[6][2] }; S.tp = w[7]; }
+    S.walls = a[17].map(w => w ? { t: w[0], c: w[1], h: w[2], n: w[3] } : null);
+    S.fakes = a[18].map(f => f ? { pos: { x: f[0], y: f[1], z: f[2] }, cell: CD.cellAt(M, f[0], f[2]), vx: f[3], vz: f[4], ang: f[5], t: f[6], air: !!f[7], pit: 0 } : null);
+    const F4 = f => f ? { x: f[0], y: f[1], z: f[2], t: f[3] } : null; S.frz = a[19].map(f => f ? { k: KI[f[0]], t: f[1] } : null); S.pkgs = a[20].map(q => q ? { x: q[0], z: q[1], a: q[2], b: q[3], y: q[4], f: q[5], t: q[6], k: q[7] } : null); S.fuses = a[21].map(F4); S.oils = a[22].map(F4);
+    { const w = a[25]; S.hi = !!w[0]; S.brk = w[1]; S.pk = w[2]; S.gt = w[3]; S.zp = w[4]; S.pw = w[5].map(q => ({ cd: q[0], g: q[1] })); S.gl = { t: w[6][0], by: w[6][1], cd: w[6][2] }; S.tp = w[7]; }
     CD.setTerrain(S, a[9], a[10].map(i => i < 0 ? { x: -9, z: -9 } : { x: i % W, z: (i / W) | 0 }));
     S.p = a[11].map((q, i) => ({
       i, pos: { x: q[0], y: q[1], z: q[2] }, cell: CD.cellAt(M, q[0], q[2]), vx: q[3], vz: q[4], vy: q[5], kx: q[6], kz: q[7], ang: q[8], pit: q[9], face: q[10], faceT: 0,
@@ -309,7 +309,7 @@
       alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: CD.HEROES[q[26]] ? q[26] | 0 : 0, cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], fr: q[42], chg: q[43] || 0, ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), free: q[20] & 64 ? 1 : 0, hist: [],
       debts: q[21].map(d => ({ k: KI[d[0]], t: d[1], max: d[2], st: ST[d[3]] }))
     }));
-    if (M.alts && M.alts[a[24]]) { S.alt = a[24]; M.items = M.alts[a[24]]; } S.frag = a[25].map(t => ({ on: !t, t }));
+    if (M.alts && M.alts[a[23]]) { S.alt = a[23]; M.items = M.alts[a[23]]; } S.frag = a[24].map(t => ({ on: !t, t }));
     S.rune = { at: a[12][0], k: a[12][1], t: a[12][2], on: !!a[12][3] };
     S.traps = a[13].map(t => t ? { x: t[0], y: t[1], z: t[2], t: t[3], arm: t[4] } : null); const F = f => f ? { x: f[0], z: f[1], t: f[2], d: f[3] } : null; S.smokes = a[14].map(F); S.hooks = a[15].map(h => h ? { x: h[0], y: h[1], z: h[2], dx: h[3], dz: h[4], l: h[5], hit: h[6] } : null);
     S.tally = a[16].map(t => { const n = t.map(v => +v || 0); return { borrow: n[0], settle: n[1], short: n[2], shot: n[3], hit: n[4], best: n[5], snipe: n[6] }; });

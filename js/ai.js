@@ -300,7 +300,7 @@
       if (!foe) return this.search(S, me);
       if (this.tacT > 0) { this.goal = this.spot && !CD.same(this.spot, me.cell) ? this.spot : null; return; }
       this.tacT = rush ? .2 : CD.rand(.3, .8);
-      const f = CD.flood3D(S, me.cell, null, { avoid: this.vis ? op.cell : null, risk: this.risk }), ready = me.cd < .25, sn = me.ammo > 0, R = rush ? 14 : 7, want = sn ? 7 : 4.5;
+      const f = CD.flood3D(S, me.cell, null, { avoid: this.vis ? op.cell : null, risk: this.risk }), ready = me.cd < .25, sn = me.ammo > 0, R = rush ? 14 : 7, want = sn ? 7 : 4.5, lane = this.lv.jk && S.walls[op.i] && op.cds[1] < 1 ? this.lane(S, op.i) : null;
       let b = null, bs = -1e9;
       for (let z = Math.max(0, me.cell.z - R); z <= Math.min(M.D - 1, me.cell.z + R); z++) for (let x = Math.max(0, me.cell.x - R); x <= Math.min(M.W - 1, me.cell.x + R); x++) {
         const k = z * M.W + x, c = f.dist[k]; if (c > R) continue;
@@ -311,6 +311,7 @@
           s += see ? (ready ? 3.2 : -1) : (ready ? 0 : 1.4);
           s -= Math.abs(d - want) * .32;
           s += (at.y - foe.y) / CD.LH * (sn ? 1.3 : .8);            // 搶高地，不待在對手腳下
+          if (lane && lane.has(k)) s -= 7 * this.lv.jk;             // 對手的牆推過來會掃到的地方
           if (d > 1.6 && M.g[k] === 'b') s += 1.1;                  // 站在樹林裡開火
         }
         if (s > bs) { bs = s; b = { x, y: M.lv[k], z }; }
@@ -334,7 +335,7 @@
       if (!g || me.climb) { this.stuckT = 0; return; }
       if (CD.same(g, me.cell)) { if (Math.hypot(g.x - me.pos.x, g.z - me.pos.z) > .25) go(g.x, g.z, .5); return; }
       const foe = this.vis && !CD.same(op.cell, g) && !CD.same(op.cell, me.cell) ? op.cell : null, id = c => c ? c.z * M.W + c.x : -1;
-      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.scafs.map(q => q ? id(q.foot) : '').join('/'), S.tp.map(t => t > 0 ? 0 : 1).join('')].join();
+      const key = [id(me.cell), id(g), id(foe), S.ver, this.risk ? 1 : 0, S.tp.map(t => t > 0 ? 0 : 1).join('')].join();
       if (key !== this.pathKey) { // 狀況沒變就沿用上一條路
         const o = this.opt(me); this.pathKey = key;
         this.path = CD.findPath3D(S, me.cell, g, { ...o, avoid: foe }) || CD.findPath3D(S, me.cell, g, o);
@@ -395,11 +396,17 @@
     /* 律師：債快到期或被做空就暫緩；自己欠債、或對手看起來要借時叫他閉嘴 */
     stay(S, me) { if (!me.debts.length) return me.hp < CD.MAXHP ? [me.hp <= 4 ? .5 : .2] : null; const t = me.debts.reduce((a, d) => Math.min(a, d.t), 99); return me.debts.some(d => d.st === 'liq') ? [1] : t < 3.5 ? [.6] : null; }
     mute(S, me, op, d) { if (!this.vis || this.fk || op.mute > 0 || d > CD.HUSHR) return; return me.debts.length ? [.35] : CD.GOODS2.some(k => S.items[k].on && Math.hypot(S.items[k].x - op.pos.x, S.items[k].z - op.pos.z) < 5) ? [.12] : [.04]; }
-    /* 建築工人：受傷、還在冷卻或趕著還債時立牆擋一下；要上高一階又繞遠路時搭鷹架 */
-    wall(S, me, op, d) { if (!this.vis || d < 3.2 || d > 12) return; if (!me.sh) return [me.hp <= 3 ? .3 : .12]; if (Math.abs(me.pos.y - op.pos.y) > .3) return; return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 3 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null; }
-    scaf(S, me, op, d, M) {
-      const q = CD.scafSpot(S, this.i); if (!q || me.root > 0) return; const g = this.goal, up = op.pos.y > me.pos.y + .5 && this.vis;
-      if (g && M.lv[g.z * M.W + g.x] > me.cell.y) { const o = this.opt(me); return CD.pathCost(S, q.top, g, o) + 6 < CD.pathCost(S, me.cell, g, o) ? [.6] : null; } return this.mode === 'fight' && (up || d > 4) && !me.debts.length ? [.08] : null;
+    /* 建築工人：受傷、還在冷卻或趕著還債時立牆擋一下；距離剛好就立牆接著推過去 */
+    wall(S, me, op, d) {
+      if (!this.vis || d < 3.2 || d > 12) return; const flat = Math.abs(me.pos.y - op.pos.y) < .3; if (flat && d < 6.6 && me.cds[1] < .3) return [.3]; if (!me.sh) return [me.hp <= 3 ? .3 : .12]; if (!flat) return;
+      return this.mode === 'repay' || me.carry ? [.2] : me.hp <= 3 ? [.2] : me.cd > .25 && me.hp < op.hp ? [.1] : me.cd > .3 ? [.03] : null;
+    }
+    lane(S, i) { const q = CD.bullPath(S, i), L = new Set(); if (q && q.big) q.c.forEach((k, j) => { for (let n = 1; n <= q.n[j] + 1; n++) L.add(k + n * (q.d[0] + q.d[1] * S.M.W)); }); return L; }
+    /* 對手在牆的路線上才推：算上牆飛過去的時間和他的移動 */
+    bull(S, me, op, d) {
+      if (!this.vis || this.fk || op.climb || Math.abs(me.pos.y - op.pos.y) > .5) return; const q = CD.bullPath(S, this.i), W = S.M.W; if (!q) return; if (!q.big && me.cds[0] <= 0 && d > 2.6) return; // 灌漿好了就先灌漿
+      const e = this.lv.err, on = q.c.some((k, j) => { const x = k % W, z = (k / W) | 0, f = (op.pos.x - x) * q.d[0] + (op.pos.z - z) * q.d[1], t = Math.max(0, f) * .075, s = q.d[0] ? op.pos.z + this.fv.z * t - z : op.pos.x + this.fv.x * t - x; return f > (q.big ? .3 : -.6) && f < q.n[j] + .8 && Math.abs(s) < .7 + e; });
+      return on ? [.5] : null;
     }
     /* 魔術師：遇敵就放替身，被打痛了就和替身或木箱換位 */
     decoy(S, me, op, d) { return this.vis && d < 12 ? [me.hp < CD.MAXHP ? .3 : .02] : this.last && S.time - this.last.t < 2 && me.hp < CD.MAXHP ? [.06] : null; }

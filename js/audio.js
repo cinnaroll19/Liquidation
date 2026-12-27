@@ -102,7 +102,7 @@
       S.tone('sawtooth', 50, 740, .42, .22, 0, .3);
       S.tone('sine', 150, 22, 1.25, 1, .43); S.noise('lowpass', 5200, 60, .6, 1.15, .95, .43); S.noise('highpass', 3000, 900, .5, .4, .3, .45);
     },
-    ladder() { for (let i = 0; i < 7; i++) { S.tone('square', 300 - i * 16, 160, .05, .2, i * .05); S.noise('bandpass', 2200, 1400, 5, .05, .5, i * .05); } },
+    shove() { S.noise('lowpass', 420, 150, 1.2, .55, .8, 0, .04); S.noise('bandpass', 900, 500, 4, .4, .28, .06, .03); S.tone('sawtooth', 62, 44, .5, .3); S.tone('sine', 120, 50, .16, .5); },
     jam() { for (let i = 0; i < 6; i++) S.tone('sawtooth', i % 2 ? 190 : 270, i % 2 ? 120 : 380, .1, .36, i * .075, .004, 2200); },
     yank() { S.tone('sawtooth', 900, 45, .55, .32); S.noise('bandpass', 4200, 130, 2, .55, .5); },
 
