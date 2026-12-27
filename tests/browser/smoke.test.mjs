@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { serve } from '../../tools/serve.mjs';
 import { ROOT, loadEngine } from '../helpers/engine.mjs';
 
-const lib = f => path.join(ROOT, 'node_modules', f), T = { timeout: 90000 };
+const lib = f => path.join(ROOT, 'node_modules', f), T = { timeout: 150000 };
 let server, browser, base;
 before(async () => {
   server = await serve(); base = `http://127.0.0.1:${server.address().port}/`;
@@ -22,16 +22,17 @@ async function visitor(t, { width = 960, height = 540, touch = false, saved = {}
   await ctx.route(/three(@[\d.]+\/build\/|\.js\/r128\/)three\.min\.js/, r => r.fulfill({ path: lib('three/build/three.min.js') }));
   await ctx.route(/GLTFLoader\.js/, r => r.fulfill({ path: lib('three/examples/js/loaders/GLTFLoader.js') }));
   if (peer) await ctx.route(/peerjs\.min\.js/, r => r.fulfill({ path: lib('peerjs/dist/peerjs.min.js') }));
-  await ctx.addInitScript(s => { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); }, { 'cdj-guide': '{"n":0,"d":1}', 'cdj-gfx': '"low"', ...saved });
+  // Skip the tutorial question, and use the cheapest graphics: build servers draw without a graphics card
+  await ctx.addInitScript(s => { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); }, { 'cdj-guide': '{"n":0,"d":1}', 'cdj-gfx': '"lo"', ...saved });
   const errors = [];
   t.after(() => ctx.close());                    // also when the test fails: a match left running would slow down the rest
   return {
     ctx, errors,
     async open(url = '') {
-      const p = await ctx.newPage(); p.setDefaultTimeout(30000);
+      const p = await ctx.newPage(); p.setDefaultTimeout(60000);
       p.on('pageerror', e => errors.push(e.stack || e.message));
       p.on('console', m => { if (m.type() === 'error' && !/net::ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
-      await p.goto(base + url); return p;
+      await p.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 60000 }); return p;   // all scripts have run by then
     }
   };
 }
@@ -41,6 +42,7 @@ test('desktop: the lobby opens and an AI match can be played with the keyboard',
   const v = await visitor(t), p = await v.open();
   await p.click('#bSolo'); await playing(p);
   assert.equal(await p.isVisible('#hud'), true);
+  assert.equal(await p.evaluate(() => localStorage.getItem('cdj-gfx') === '"lo"' && 'lo' in CD.TX.menu.gfxs), true, 'the cheap graphics setting must exist');
   const at = () => p.evaluate(() => ({ ...CD.Game.state.p[0].pos })), a = await at();
   await p.keyboard.down('d'); await p.waitForTimeout(900); await p.keyboard.up('d');
   const b = await at();
@@ -84,7 +86,7 @@ test('map editor: opens, paints and undoes', T, async t => {
 });
 
 test('two tabs of one browser can play each other without a network', T, async t => {
-  const v = await visitor(t, { peer: false, width: 640, height: 400 }), host = await v.open();
+  const v = await visitor(t, { peer: false, width: 480, height: 300 }), host = await v.open();
   await host.click('#bHost');
   const code = await host.waitForFunction(() => /^\d{5}$/.exec(document.getElementById('outCode').textContent)?.[0]).then(h => h.jsonValue());
   const guest = await v.open(); await guest.click('#bJoin'); await guest.fill('#inCode', code); await guest.click('#bGo');
