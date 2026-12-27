@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How the code is organised / 程式架構
+    url: https://github.com/cinnaroll19/Liquidation/blob/main/docs/ARCHITECTURE.md
+    about: Where things are and how to make common changes / 檔案說明與常見修改做法

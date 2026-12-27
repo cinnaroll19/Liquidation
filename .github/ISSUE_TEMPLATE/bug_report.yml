@@ -1,0 +1,46 @@
+name: Bug report / 回報問題
+description: Something does not work as it should / 玩到怪怪的地方
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please reload the page first, it may still be an old version. 請先重新整理一次，有時候只是還在跑舊版。
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / 發生了什麼事？
+      description: What did you expect, and what happened instead? / 原本以為會怎樣，結果變成怎樣？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced? / 怎麼做會再發生一次？
+      placeholder: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where? / 在哪裡玩？
+      options: [Against the AI / 單人, Online / 連線, Training ground / 訓練場, Tutorial / 新手引導, Map editor / 地圖編輯器, Lobby or settings / 大廳或設定]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser / 裝置與瀏覽器
+      placeholder: Pixel 9, Chrome 143
+    validations:
+      required: true
+  - type: input
+    id: match
+    attributes:
+      label: Map and heroes / 地圖與雙方英雄
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot, video or map code / 截圖、錄影或地圖碼
+      description: Please leave out personal information. 請不要附上個人資料。

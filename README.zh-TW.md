@@ -1,9 +1,23 @@
 # 清算 / LIQUIDATION
 
+[English](README.md) · **繁體中文**
+
 線上玩：<https://cinnaroll19.github.io/Liquidation/>
 
 暗黑奇幻 3D 等角 1v1 競技場。先預支大招，再以原契結清；對手搶先摧毀原契，你就爆倉。
 純靜態網頁，沒有建置步驟，手機觸控和電腦鍵鼠都能玩。
+
+![零號清算所對戰，雙方都背著債](docs/images/battle.webp)
+
+| 大廳 | 手機橫屏 | 地圖編輯器 |
+|---|---|---|
+| ![大廳](docs/images/lobby.webp) | ![手機操作](docs/images/phone.webp) | ![地圖編輯器](docs/images/editor.webp) |
+
+- **債務是核心**：先拿武器、後還原契。每筆預支都開始倒數，也給了對手一個不看血量就能擊倒你的機會。
+- 13 位英雄各兩個技能、11 張內建地圖、三層高低差、三種 AI 難度、訓練場與新手引導。
+- 5 碼房號即可 1v1 連線；地圖編輯器畫的圖可以直接開房。
+
+想看程式或一起開發：[開發者入口](#開發)。
 
 ## 開玩
 
@@ -273,6 +287,40 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 
 回報前先重新整理一次網頁，有時候只是還在跑舊版。
 
+也可以直接在 GitHub 開 [Issue](https://github.com/cinnaroll19/Liquidation/issues/new/choose)。
+
+## 開發
+
+規則模擬和畫面完全分開：玩家、AI、連線對手都送同一套指令，所以整套規則不開瀏覽器也能跑，測試就是這樣做的。
+
+```bash
+npm test                         # 語法、規則、地圖、存檔與連線版本相容、AI 整場對戰；不用安裝任何東西，需要 Node 22 以上
+npm run match -- --games 10 --map 退潮港口 --heroes 0,3 --seed 7   # 讓兩個 AI 對打，看勝率
+npm run check-map -- 我的地圖.json                                 # 檢查編輯器匯出的地圖
+
+npm ci && npx playwright install chromium
+npm run test:browser             # 用真的瀏覽器跑一遍大廳、對戰、手機、編輯器、連線
+```
+
+| 文件（英文，開頭有中文摘要） | 內容 |
+|---|---|
+| [架構](docs/ARCHITECTURE.md) | 檔案分工、`game.js` 分節、指令與狀態、加英雄或技能的步驟 |
+| [地圖與編輯器](docs/MAPS.md) | 地圖 JSON 格式、符號表、投稿地圖 |
+| [AI](docs/AI.md) | AI 怎麼判斷、難度差在哪、怎麼量勝率 |
+| [連線](docs/NETWORK.md) | 房號、訊息、快照、什麼時候要加版號 |
+| [可重用模組](docs/REUSE.md) | 哪些檔案能單獨拿去用，附範例 |
+| [參與開發](CONTRIBUTING.md) | 回報問題、修改原則、PR 流程 |
+
+### 專案狀態
+
+2026 年 12 月 25 日首次公開的個人興趣專案，由 [cinnaroll19](https://github.com/cinnaroll19) 維護；大部分程式是在維護者指示下，由 AI 程式助理撰寫。更新紀錄見 [CHANGELOG.md](CHANGELOG.md)。
+
+目前的限制：介面只有繁體中文；連線雙方要用同一版網頁；沒有遊戲伺服器，改過的網頁可以作弊，適合朋友對戰。
+
+### 授權
+
+**目前還沒有授權給任何人使用或修改。** 維護者打算以 MIT License 開放自己寫的程式碼，正在確認涵蓋範圍；repo 出現 `LICENSE` 檔案之前，保留所有權利。各類檔案的來源見 [docs/LICENSING.md](docs/LICENSING.md)，第三方元件見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
 ## 檔案
 
 | 檔案 | 內容 |
@@ -284,7 +332,9 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 | `js/map_data.js` | 三層地圖格式、內建地圖、舊版轉換、存檔、匯入匯出 |
 | `js/textures.js` | 程序化手繪貼圖（草地、焦土、石磚、岩壁、河水、樹皮、法陣）與介面圖示，全部用 canvas 畫，沒有外部圖片 |
 | `js/audio.js` | Web Audio 合成音效 |
-| `tools/turn-worker.js` | 選用：自己的 TURN 憑證服務 |
+| `tools/` | `turn-worker.js` 選用的 TURN 憑證服務、`serve.mjs` 本機伺服器、`map-metrics.mjs` 量地圖開闊度 |
+| `tests/`、`examples/`、`.github/` | 自動測試、範例、GitHub 模板與自動檢查；不影響遊戲 |
+| `docs/` | 開發文件與 README 用的截圖 |
 | `js/network.js` | PeerJS 房號連線、狀態快照（兩邊要用同一版網頁） |
 | `js/ai.js` | AI 對手 |
 | `js/editor.js` | 地圖編輯器 |

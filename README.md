@@ -1,312 +1,107 @@
-# 清算 / LIQUIDATION
+# LIQUIDATION / 清算
 
-線上玩：<https://cinnaroll19.github.io/Liquidation/>
+[![CI](https://github.com/cinnaroll19/Liquidation/actions/workflows/ci.yml/badge.svg)](https://github.com/cinnaroll19/Liquidation/actions/workflows/ci.yml)
 
-暗黑奇幻 3D 等角 1v1 競技場。先預支大招，再以原契結清；對手搶先摧毀原契，你就爆倉。
-純靜態網頁，沒有建置步驟，手機觸控和電腦鍵鼠都能玩。
+**English** · [繁體中文](README.zh-TW.md)
 
-## 開玩
+A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or a shield before you have earned it, then reach the original contract to settle. If your opponent destroys the contract first, you have been shorted, and you are liquidated.
 
-**電腦上快速試玩**：直接雙擊 `index.html`。
+**Play it: <https://cinnaroll19.github.io/Liquidation/>** (desktop or phone, nothing to install; the game's text is in Traditional Chinese)
 
-**手機和電腦在同一個 Wi-Fi**
+![A duel in the Zero Clearing House: both players are in debt](docs/images/battle.webp)
+
+| Lobby | Phone, landscape | Map editor |
+|---|---|---|
+| ![Lobby](docs/images/lobby.webp) | ![Touch controls](docs/images/phone.webp) | ![Map editor](docs/images/editor.webp) |
+
+## Features
+
+- **Debt as the core mechanic.** Every advance starts a countdown and gives your opponent a way to kill you that does not depend on your health.
+- **13 heroes** with two skills each, from smoke and tow hooks to freezing a contract.
+- **11 built-in maps** with three height levels, tides, blackouts, trains, zip lines and one-way teleporters, plus a **map editor** whose maps can be shared as text.
+- **Three AI levels** that play under the same fog of war as you.
+- **Online 1v1** with a five-digit room code, peer to peer over WebRTC.
+- **Training ground and a guided tutorial.**
+- **Mouse and keyboard or dual-stick touch**, with a layout you can rearrange.
+- **No build step.** Plain HTML, CSS and JavaScript; textures and sounds are generated in code.
+
+## How a round works
+
+1. For the first 8 seconds both contracts are sealed. Shoot, dodge, take position. Tap for 1 damage, hold half a second for 2. You have 7 health.
+2. The contracts appear. Now you can **borrow**: a longbow with 2 arrows (12 s to repay) or a shield (10 s).
+3. **Settle** by touching the matching contract. You keep the item.
+4. **Default** if the time runs out: you lose 3 health and the item.
+5. **Short** your opponent by destroying the contract they owe. They are liquidated 2.5 seconds later at any health.
+
+First to 5 rounds wins.
+
+## Controls
+
+| Action | Keyboard and mouse | Touch |
+|---|---|---|
+| Move | WASD or arrow keys | Left half of the screen |
+| Quick shot / charged shot | Click / hold left button for 0.5 s | Tap / hold the large button, then flick to aim |
+| Settle, short, climb, pick up | Space | The button that lights up |
+| Skills | R, T | Blue and purple buttons |
+| Borrow longbow / shield | 1 / 2 | Red buttons |
+| Chop, lift or push | C, F | Axe and barrel buttons |
+| Rotate, zoom | Q/E, wheel | Buttons at the top right |
+| Mute, menu | M, Esc | Buttons at the top right |
+
+## Run it locally
+
+Double-click `index.html`, or serve the folder, which also lets phones on the same network open it:
 
 ```bash
-cd 專案資料夾
-python3 -m http.server 8000      # 或 npx serve -l 8000
+git clone https://github.com/cinnaroll19/Liquidation.git
+cd Liquidation
+python3 -m http.server 8000      # then open http://localhost:8000
 ```
 
-手機瀏覽器開 `http://<電腦的區網 IP>:8000`。
+The first visit needs an internet connection, because Three.js and PeerJS come from a CDN. To host your own copy, publish the repository root with any static host. `.nojekyll` is there for GitHub Pages.
 
-**GitHub Pages**
+### Online play across networks（跨網連線）
 
-1. 把 `index.html`、`style.css`、`manifest.json`、`icons/`、`js/` 放到 repo 根目錄並推上 GitHub。
-2. repo 的 Settings → Pages → Source 選 `Deploy from a branch`，分支 `main`、資料夾 `/ (root)`。
-3. 約一分鐘後，手機開 `https://<帳號>.github.io/<repo>/`。
+Two devices connect directly where possible and fall back to a relay (TURN) otherwise. The default relay is PeerJS's shared server, without any guarantee. `tools/turn-worker.js` is an optional Cloudflare Worker for running your own; the steps are in the [Chinese README](README.zh-TW.md#跨網連線手機-4g5g公司網路).
 
-**手機全螢幕**：Android 開局時會自動進全螢幕。iPhone 的 Safari 沒有網頁全螢幕功能，要按「分享」→「加入主畫面」，再從主畫面的圖示打開，就沒有網址列（需要先放上網站，例如上面的 GitHub Pages）。
+## How it is built
 
-第一次開啟需要網路，要從 CDN 下載 Three.js 和 PeerJS。
-
-## 1v1 連線
-
-1. 一方按「建立連線房」，把 5 碼房號或邀請連結傳給對方。
-2. 對方按「加入房間」輸入房號，或直接點連結。
-3. 開局時 Host 會把地圖（含自己畫的）同步過去。
-
-- 配對走 PeerJS 的免費公用伺服器，遊戲資料優先由兩台裝置直連。
-
-### 跨網連線（手機 4G／5G、公司網路）
-
-連線會依序嘗試：STUN 找出對外位址直連 → 直連不成就由 TURN 轉送。設定在 `js/network.js` 最上面的 `ICE` 和 `TURN_URL`。
-
-目前的 TURN 是 PeerJS 的免費共用機，不保證隨時可用。要給很多人玩之前，建議架自己的（Cloudflare 每月有免費額度）：
-
-1. 在 Cloudflare 後台的 Realtime 建立一把 TURN 金鑰，記下 Key ID 和 API Token。
-2. 建一個 Worker，貼上 `tools/turn-worker.js`，把 Key ID 和 API Token 設成機密變數 `TURN_KEY_ID`、`TURN_KEY_API_TOKEN`。**不要把金鑰寫進程式碼。**
-3. 把 Worker 的網址填進 `js/network.js` 的 `TURN_URL`。服務沒回應時會自動退回共用機。
-
-測試方法：兩支手機都用「網址後面加 `?relay=1`」開遊戲再開房加入，會強制只走轉送；連得上就代表 TURN 正常。
-- 手機當 Host 時不要切到別的 App 或鎖螢幕，系統會暫停網頁，9 秒沒回應就斷線。能用電腦當 Host 最穩。
-- 沒有網路時，同一個瀏覽器開兩個分頁也能互連測試。
-
-## 操作
-
-| 動作 | 手機 | 電腦 |
+| Part | File | Details |
 |---|---|---|
-| 移動 | 左半邊任意處按住，搖桿會出現在手指下 | WASD／方向鍵 |
-| 快打 | 輕點右下大鍵，7 格內自動鎖定 | 滑鼠瞄準、點左鍵 |
-| 重擊 | 按住右下大鍵半秒蓄滿，往對手方向甩出放開；也可以慢慢拖著瞄，拖回中心取消 | 按住左鍵半秒放開 |
-| 智慧互動（結清／做空／爬梯／裝備…） | 變色的圓鍵 | Space |
-| 英雄技能一／二 | 藍色／紫色技能鍵（山嵐、強拖可按住拖曳瞄準） | R／T |
-| 砍樹（有擋路大樹的地圖才會出現） | 斧頭鍵 | C |
-| 搬起／放下／推路障 | 木桶鍵（搬／放） | F |
-| 預支長弓／神盾 | 兩顆紅色按鈕 | 1／2 |
-| 轉鏡頭／縮放 | 右上角旋轉鍵／＋ － | Q／E、滾輪或 + − |
-| 靜音／選單 | 右上角喇叭、選單鍵 | M／Esc |
+| Rules, 3D view, HUD, input | `js/game.js` | [Architecture](docs/ARCHITECTURE.md) |
+| Computer opponent | `js/ai.js` | [AI](docs/AI.md) |
+| Map format and built-in maps, editor | `js/map_data.js`, `js/editor.js` | [Maps and editor](docs/MAPS.md) |
+| Rooms, WebRTC, snapshots | `js/network.js` | [Network](docs/NETWORK.md) |
+| Sounds, textures, icons | `js/audio.js`, `js/textures.js` | [Reusable parts](docs/REUSE.md) |
+| All text shown to players | `js/text.js` | [Architecture](docs/ARCHITECTURE.md#text-and-languages) |
 
-觸控按鈕會自動出現，也能在主選單或遊戲中的選單手動開關。
+The simulation does not know about the screen: it takes commands, advances in time steps and reports events. The local player, the AI and the remote player all use the same commands, so the whole rule set also runs in Node, and that is how it is tested.
 
-**自訂按鍵**：在主選單或暫停選單按「自訂按鍵」。每顆按鍵、小地圖、右上角那排都能拖到任何位置，雙指或滑桿改大小（60%–220%，小地圖與選單鍵範圍較小）。搖桿可選「浮動」（左半邊按哪裡就在哪裡）或「固定」（自己擺位置和大小，左撇子也能放右邊）。直向和橫向各存一套，按「重設」回到預設。從主選單進去時會開在訓練場，存檔後可以直接試按。
+## Tests and examples
 
-**玩家 ID**：主選單右上角輸入，最多 8 個字，會顯示在血條和結算表，連線時對手也看得到。留空就顯示「你」。
+Node 22 or later. The first group needs no `npm install`.
 
-**手機預設橫屏**：開局時會切全螢幕並鎖成橫向（Android）。iPhone 的網頁不能強制轉向，會顯示「把手機轉橫」，單人局同時暫停，轉過去就開打；沒反應請先關掉直向鎖定。想直著玩，在選單把「手機方向」改成直向。
+```bash
+npm test                         # syntax, rules, maps, save and protocol compatibility, AI matches
+npm run match -- --games 10 --map 退潮港口 --heroes 0,3 --seed 7
+npm run check-map -- my-map.json # check a map exported from the editor
 
-## 三層地形
+npm ci && npx playwright install chromium
+npm run test:browser             # the real page in a real browser
+```
 
-- **0 河道、1 平地、2 高地**。往上走階梯或爬梯子（梯子一直掛著，隨時能爬）；階梯從正面和側面都踩得上去，往岸邊推時會自動滑向三格內的階梯。往下直接走出邊緣就會跳下去；沿著階梯、橋面、崖邊走時有防滑，偏一點不會掉，要往外推超過約 40 度才會下去（縱身越嶺和被擊退不受保護）。落差兩階的邊有掛紅布的木柵，不能跳。
-- **高處**看得到低處，也能看穿樹林；奧術長弓可以越過低掩體。
-- **低處**看不到高處的人，除非他開槍（暴露 1.5 秒）或背著債。
-- **前方視野**：只看得到面向的前半圓，背後會暗下來，轉身才看得到對手（蓄力或拖曳瞄準時暗處會淡掉、鏡頭放慢，避免甩手指時畫面忽明忽暗；看不看得到對手的規則不變）。貼身 2.5 格內不分前後，手機沒在拖曳瞄準時放寬到 3.5 格；轉開後 0.7 秒內還看得到；從背後開槍的人會暴露，畫面邊緣也會亮起紅色弧光指出方向；手機上，敵人從背後貼近會亮橘色弧光。電腦的面向跟著滑鼠，手機跟著瞄準方向，沒瞄準時跟著移動方向。
-- 小地圖越亮越高。菱形是你記得的原契位置，紅色波紋是負債對手的大致位置。另外會標出：梯子、自己的車輪鎖（綠色叉）、山嵐範圍、即將重鑄的神壇、原契共鳴的波紋。
+[`examples/room-chat.html`](examples/room-chat.html) and [`examples/sound-board.html`](examples/sound-board.html) use the network and audio modules without the game.
 
-- **樹林**：走得進去，進去就隱身。對手貼身一格、從高處俯視，或自己也在樹林裡 3 格內，才看得到你。開槍會暴露。樹林不擋路、不擋子彈，牆才會。擋在你前面的樹冠會自動變透明。
-- **擋路大樹**（沉淵針葉林，自製地圖也能放）：比較粗大、樹幹綁紅布，擋路，砍掉才過得去。
+## Status
 
-## 英雄
+A young hobby project: the first public version is from 25 December 2026. It is maintained by [cinnaroll19](https://github.com/cinnaroll19), and most of the code was written with an AI coding assistant under the maintainer's direction. Changes are listed in the [changelog](CHANGELOG.md).
 
-在主選單選一位；對戰中可在選單改，下一回合生效。單人模式的 AI 每場隨機選。兩個技能各自冷卻。
+Known limits: the interface is in Traditional Chinese only; both players need the same version of the page; there is no game server, so a modified page could cheat (the host decides the rules, and the guest receives the full state).
 
-| 英雄 | 定位 | 技能一（R） | 技能二（T） |
-|---|---|---|---|
-| 獨徑巡山員 | 突擊 | 縱身越嶺（7.5 秒） | 山嵐四起（14 秒） |
-| 紅線拖吊手 | 控場 | 就地鎖輪（9 秒） | 強制拖吊（9 秒） |
-| 騎樓算命仙 | 機動 | 趨吉避凶（11 秒） | 重排命盤（25 秒） |
-| 噤聲辯士（律師） | 債務 | 暫緩執行（23 秒） | 當庭緘默（22 秒） |
-| 危樓築匠（建工） | 地形 | 灌漿成壁（12 秒） | 鷹架凌空（16 秒） |
-| 謝幕魔術師（魔術） | 欺敵 | 替身登台（16 秒） | 袖底換牌（15 秒） |
-| 薄煙巡火者（消防） | 開路 | 揚程逐浪（8 秒） | 破拆叩關（10 秒） |
-| 子夜主刀（醫師） | 續戰 | 靜候縫合（9 秒） | 淺眠劑量（7.5 秒） |
-| 霧中司帳（會計） | 情報 | 掀簿盤點（13 秒） | 凍結餘額（20 秒） |
-| 末班信使（快遞） | 搬運 | 負重如期（12 秒） | 無人簽收（5.5 秒） |
-| 銀鹽旅客（攝影） | 視野 | 瞳孔失焦（14 秒） | 望盡景深（12 秒） |
-| 孤燈接線員（電工） | 封技 | 跳閘一瞬（13 秒） | 短路街區（16 秒） |
-| 冷灶掌廚（廚師） | 反制 | 原味奉還（10 秒） | 油花滿地（13 秒） |
+## Contributing
 
-- **縱身越嶺**：往移動方向衝約 3 格，衝刺那 0.16 秒內子彈、箭和拖吊鉤都打不到你。攜帶原契時不能用。
-- **山嵐四起**：射程 7 格，持續 6 秒。霧散開時（0.4 秒後）自己人在霧裡就補 1 點血；手機受傷時輕點會直接丟在腳下。隔著霧互相看不到，但開槍會露出 0.45 秒；貼身 1.7 格、洞察符文例外。不擋子彈。
-- **就地鎖輪**：把車輪鎖放在腳下，0.4 秒後生效，最多放一個、留 30 秒。對手走進 1.2 格內就觸發，1.6 秒內速度減半、暴露 3 秒，而且 1.2 秒內不能縱身越嶺或重排命盤。對手走近並面向它才看得到。
-- **強制拖吊**：射程 8 格，直線飛行、閃得掉，牆、掩體、箱子和樹會擋，高低差一階以內都鉤得到，可以把高地上的狙擊手拉下來。鉤中扣 1 點血（護盾先擋）並拖到你面前，對手攜帶的原契會掉在原地。
-- **趨吉避凶**：跑速 +10%，持續 5 秒，攜帶原契時也能用。
-- **重排命盤**：回到 3 秒前的位置，並補回最近 2 秒內失去的血（最多 1 點）。地上的時鐘標記就是落點：你看到的是藍色；技能好了的時候，對手看得到那個位置的話，會看到橘色的標記。發動時原地會留下一道藍色殘影沿著鎖鏈跑回去；發動的瞬間，落點也會在對手的小地圖上閃一下。攜帶原契時不能用。
-- **暫緩執行**：自己身上每一筆債都多 5 秒，已經被做空的只多 2.5 秒。沒有債時改成補 1 點血。
-- **當庭緘默**：看得到、而且在 7 格內的對手，2.5 秒內不能預支、不能做空，但仍可結清。
-- **灌漿成壁**：面前立起 3 格寬的牆，擋人、擋視線、擋子彈和拖吊鉤，5 秒後拆掉。每一格打 2 槍會破，長弓一箭就穿。立牆時附一頂安全帽，擋 1 槍。
-- **鷹架凌空**：站在崖邊時往上搭一座梯子並直接爬上去，8 秒後拆掉。對手也能爬。攜帶原契時可以用。
-- **替身登台**：放出一個和你一模一樣的假人往前跑 3 秒，本人同時隱身 0.8 秒（開槍會現形）。對手打中假人，你補 1 點血；長弓一箭同時貫穿兩個就不補。
-- **袖底換牌**：和假人換位（不限距離），或和 8 格內的木箱換位，換完隱身 0.8 秒。攜帶原契時不能用。
-- **揚程逐浪**：面前扇形 5 格的水柱，把對手推開 2 格，沖散山嵐和油漬。牆和木箱擋得住水，不扣血。
-- **破拆叩關**：劈開面前的樹、木箱、灌漿牆、快遞箱和短路箱，貼身 2.2 格內的對手扣 1 點血（護盾先擋）。劈掉的木箱這回合不會再出現。面前沒東西可劈就不進冷卻。
-- **靜候縫合**：站定 0.7 秒補 1 點血，途中不能動、不能開槍。被打中就中斷，冷卻退一半。
-- **淺眠劑量**：6 秒內下一發命中的攻擊帶麻醉，對手 2.5 秒內速度減半、不能放技能。沒打中不會用掉。
-- **掀簿盤點**：4 秒內看穿迷霧、山嵐和樹林，看得見對手和原契的位置，也分得出替身；受傷時順便補 1 點血。
-- **凍結餘額**：封住一件原契 2.5 秒，對手不能用它結清、帶走、裝備或摧毀；自己仍能結清和帶走，但解凍前不能摧毀它。優先凍對手正欠著的那件；那筆負債在凍結期間倒數只走一半。
-- **負重如期**：4 秒內跑速 +10%，攜帶原契不減速，車輪鎖、麻醉和油漬也拖不慢你。
-- **無人簽收**：往 4 格內丟出紙箱，0.32 秒後落地，砸中扣 1 點血；落點有空位就留在原地當 6 秒掩體，推不動。攜帶原契時不能丟。
-- **瞳孔失焦**：11 格內、正面看著你的對手，1.8 秒內只看得到 2 格。背對你或隔著牆就無效，照樣進冷卻。
-- **望盡景深**：3 秒內手槍和長弓的射程都多 5 格。
-- **跳閘一瞬**：2.2 格內定住對手 0.8 秒，不能移動、開槍、放技能。太遠不進冷卻。
-- **短路街區**：在身前放一個短路箱，撐 8 秒，3 格內的對手不能放技能。中 1 槍就壞，所以也能幫你擋一槍。
-- **原味奉還**：0.8 秒內擋下正面打來的飛彈或長弓箭，彈回去打對手，扣 1 點血。背後擋不到。
-- **油花滿地**：往 5 格內潑油，半徑 1.8 格，留 5 秒。對手踩到很難加速、煞車和轉向，自己不受影響。
+Bug reports, maps and small fixes are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 新手引導
+## Licence
 
-主選單按「新手引導」，約三分鐘，一次只教一件事：移動 → 快打 → 重擊 → 預支 → 原契與結清 → 違約（說明）→ 做空 → 走上高台 → 躲進樹林 → 地圖機制圖卡 → 對簡單 AI 實戰一回合。
-
-- 實戰前的步驟都不會受傷，做錯會回到上一步重來；每步都能略過，隨時可以離開，下次從離開的地方繼續。
-- 第一次玩的人按「單人對戰 AI」時會問一次要不要先走引導，之後不再問。
-- 地圖機制圖卡：每個機制一張實際畫面，寫「會發生什麼」和「你該怎麼做」。大廳選地圖旁的「地圖機制」隨時能看，只列那張地圖有的。文字在 `js/text.js` 的 `mech`，圖在 `img/mech/`。
-
-## 訓練場
-
-主選單按「訓練場」。用同一套規則，但不分勝負，原契一開始就在場上，用掉 3 秒後會重鑄。
-
-- **契約練習**：左上角的任務卡有兩項（預支與結清、做空對手），做到會自動打勾，可以收合或跳過。第二項木人會自己負債，也能按「令木人預支」。想再看一次，到訓練設定按「重看練習」。
-
-- **左上角開關**：無冷卻（技能放完立刻能再放）、無敵（不扣血，債到期也不受罰）。設定會記住。
-- **訓練設定**（電腦按 G）：我方與對手的英雄（馬上換上）、對手動作（站立、走動，或讓簡單／普通／困難 AI 還擊）、對手位置（空地、樹林、高地、牆後）、對手無敵、重置場地、令對手預支、重看練習。
-- **靶道**：三個固定靶（紅）、一個活動靶（藍），上方顯示距離，打倒後會自己立起來。畫面上方統計命中率和連中數。
-- 木人被拖吊鉤拉走會自己走回原位；雙方倒下都會自動復活。
-
-## AI 難度
-
-簡單、普通、困難，差在反應、準度、轉身速度和用技能的積極度。困難不會偷看，視野規則和你一樣。
-
-## 規則重點
-
-- 先贏 5 回合，每回合 7 HP。奧術飛彈 1 傷害，重擊與長弓 2 傷害；真長弓可裝備 3 發，預支的只有 2 發。
-- **前 8 秒純交鋒**：場上沒有原契，也不能預支。最後 3 秒神壇亮光柱，第 8 秒長弓原契和神盾原契同時解封。
-- **武器債 12 秒／護盾債 10 秒**：觸碰原契即結清。逾期沒結清＝違約：扣 3 血、東西收回，對局繼續；只有剩 3 血以下時，違約才會爆倉。原契被對手摧毀（做空）則是強制清算，2.5 秒後直接爆倉，剩幾滴血都一樣。
-- **結清獎勵**：武器債結清時，長弓不足 2 發會補到 2 發；護盾債結清則加速 18%，持續 2.5 秒。
-- **神壇重鑄**：原契被裝備、用來結清或遭摧毀後，20 秒在原本的神壇重鑄。最後 4 秒有光柱、提示和小地圖標記。
-- **原契換位**（大地圖）：長弓和神盾每回合換到另一組位置，共 6 組輪流；誰離長弓比較近也會輪流。開場就標在小地圖上。
-- **四角碎片**（大地圖）：撿 1 片，身上每筆債多 3 秒；湊滿 2 片，最後撿到弓片換 1 發長弓、盾片換 1 層護盾，不算預支。撿走 12 秒後再生，死亡或換回合歸零。
-- **原契共鳴**：原契不在神壇上、又有人欠著它時，每 3 秒閃一次波紋，誤差約 2.5 格。
-- 原契可以帶走、藏起來。攜帶時變慢、不能射擊，也不能摧毀它，要先放置。負債的人貼身按互動，就能從你身上結清。
-- **重擊**：按住 0.5 秒蓄滿後放開，傷害 2、彈速快一半、冷卻 0.8 秒。蓄力時移動剩 72%，手上的光雙方都看得到，中彈會重新計算。手機按住就開始蓄力，不必先拖：甩出去放開有較寬的輔助（甩狙），慢慢拖著瞄則是輕微輔助並標出預測點；原地放開只瞄對手當下的位置，不帶提前量；輕點超過 7 格會有散射。
-- 奧術飛彈會飛，橫向跑動閃得掉；長弓是瞬間命中。射擊會暴露 1.5 秒。背債的人每 2 秒洩漏大致位置；開打滿 60 秒後改成查封縮圈，站在封鎖區會一直暴露。
-- **因果符文**：開打 9 秒後出現第一顆，被撿走 14 秒後換到另一個爭奪點。踩上去就拿到。
-  - 疾走：6 秒內跑快 35%。
-  - 展期：身上所有倒數多 5 秒；沒有負債就留給下一筆（20 秒內有效）。
-  - 暗影：隱身 6 秒，連雷達都掃不到；射擊就現形，貼身也看得到。
-  - 洞察：6 秒內看穿整片迷霧。
-- 對局結束會列出雙方的清算帳本：預支次數、結清次數、做空致死、命中率、最高連續命中、長弓命中。
-
-## 內建地圖
-
-| 地圖 | 尺寸 | 特色 |
-|---|---|---|
-| 零號清算所（預設） | 25×19 | 極簡科技大廳，沒有水。中間留大片空地對槍，兩側各一座 2 階架槍台；南北兩翼用單向傳送艙互通。正中央有沙漏祭壇，上方懸浮線框沙漏 |
-| 退潮港口 | 25×19 | 中央河道 5 格寬，兩岸是完整的開闊碼頭。河道有水流，會漲退潮；漲潮時深水不能走、會把人沖上岸，只剩正中央的踏石和南北兩端的木橋能過，橋板可以打斷。長弓和神盾在南北兩端的橋中間，正中央有沙漏祭壇 |
-| 爛尾樓工地 | 25×19 | 沒有水。四角各一座鷹架高台，滑索往原契的方向滑下去，繩子可以剪斷；中央是淺坑。臨時牆都是兩格一組，開局就能對槍，砍一下就拆，用來開新角度 |
-| 打烊的夜市 | 25×19 | 中央是開闊的主街，攤車零散擺在兩側。定時跳電，視野變短，招牌燈附近才看得清楚。正中央有抵押祭壇 |
-| 末班地鐵站 | 25×19 | 兩邊月台隔著軌道直接對槍。軌道定時有列車衝過，站在上面會被撞。鐵捲門只擋中路，由開關控制；南北兩翼一直是通的 |
-| 雙月深林・小 | 25×19 | 雙月深林的縮小版，拿掉外圍樹林 |
-| 雙月深林 | 37×27 | 經典圖。中央是直通兩邊出生點的大廣場，上下各一個大盆地，長弓在北、神盾在南 |
-| 裂谷王座 | 37×27 | 經典圖。寬裂谷橫貫中央，神盾在谷底正中；長弓在北邊的王座高台 |
-| 沉淵針葉林 | 25×19 | 經典圖。中央大沉淵，四面寬坡；岸邊有擋路大樹可以砍 |
-| 斷橋沼林 | 25×19 | 經典圖。中央寬橋面，兩側沼澤；長弓和神盾各在一座大高台上 |
-| 四野荒城 | 63×45 | 經典圖，最大。原契每回合換位，四角有碎片。一場約 3 分鐘 |
-
-全部左右對稱，雙方到兩件原契的時間相同。
-
-### 會動的地形
-
-- **涉水**：走在河道裡慢 15%，會留下 2 秒水紋，迷霧裡也看得到。走**踏石**不減速、不留水紋。
-- **水流**：每秒把人推 0.9 格；放在水裡的原契會往下游漂。
-- **斷橋**：長弓射一次或砍兩次就斷，下一回合恢復。
-- **漲退潮**：第一次在第 12 秒，之後每 25 秒，前 4 秒預告。
-- **列車**：第一次在第 10 秒，之後每 20 秒，前 3 秒預告。
-- **跳電**：第一次在第 12 秒，之後每 30 秒，視野變短。
-- **滑索、鐵捲門、臨時牆**：靠近後按互動鍵使用；臨時牆用斧頭砍。
-- **傳送艙**：單向。踩進入口（冰藍光柱）立刻到對面側翼的出口（白色八角環）。
-  - 用過的入口，以及出口附近的回程入口，一起冷卻 5 秒，不能馬上折返。
-  - 雙方都聽得到傳送聲；出口亮 1.2 秒光圈，迷霧裡也看得見，對手可以提前架槍。
-  - 扛著原契也能傳，出來後停頓 0.25 秒、位置暴露 0.8 秒。暈眩時不會觸發。
-- **抵押祭壇**：扣 1 血並暴露 4 秒，換一次免償的預支。
-- **沙漏祭壇**：站滿 3 秒翻轉，你的債多 3 秒，對手的債少 3 秒。
-- **查封縮圈**：60 秒後每 8 秒從最外圈封一圈，最多剩中央約六成。站在封鎖區會一直暴露；原契困在裡面會傳回神壇。
-
-原契和符文在畫面外時，畫面邊緣會有箭頭指方向；有人負債時，對應的原契箭頭會變紅。手機上只有負債時才顯示原契箭頭。
-
-### 負債怎麼看
-
-- **腳下的倒數環**：背債的人腳下有一圈細弧，長度就是剩餘時間，從畫面上方順時針減少。武器債冰藍、護盾債暗金，剩 3.5 秒轉紅並輕微脈動；同時有兩筆時顯示最急的那筆。
-- **負債卡**：左邊是自己、右邊是對手，只寫負債名稱、秒數、進度條和四個字以內的提示（例如「觸碰原契」「可做空！」）。引導與訓練場才顯示完整句子。
-- **戰報橫幅**：同一種戰報第一次看到會給完整說明，之後只報標題、約 1 秒就收；開局與爆倉不縮短。
-
-### 地圖規格
-
-「零號清算所」照這組數值設計，拿來畫新的對槍圖也適用：
-
-| 項目 | 門檻 | 零號清算所 |
-|---|---|---|
-| 實心障礙（石柱牆、掩體、箱子、樹等） | 18～26 格 | 20 格（4.2%） |
-| 連續牆壁 | 最多 2 格 | 2 格 |
-| 相鄰掩體之間的空格 | 至少 3 格 | 3 格 |
-| 橫向貫穿射線 | 至少 7 條 | 10 條 |
-| 7～13 格無遮擋射線 | 至少 48% | 51.6% |
-| 5×5 無障礙平地 | 至少 12 塊 | 69 塊（完全不重疊的有 7 塊） |
-
-四張都市地圖的機制佔位置，門檻放寬一點：實心障礙 3.8%～6.0%、橫向射線至少 6 條、中距離射線至少 45%、5×5 平地至少 8 塊；連續牆壁和掩體間隔的要求不變，閘門最多 3 格。
-
-| 地圖 | 實心障礙 | 橫向貫穿射線 | 7～13 格無遮擋射線 | 5×5 無障礙平地 |
-|---|---|---|---|---|
-| 退潮港口 | 22 格（4.6%） | 7 條 | 51.1% | 24 塊 |
-| 爛尾樓工地 | 21 格（4.4%） | 11 條 | 48.2% | 20 塊 |
-| 打烊的夜市 | 20 格（4.2%） | 7 條 | 50.2% | 19 塊 |
-| 末班地鐵站 | 22 格（4.6%） | 6 條 | 53.1% | 83 塊 |
-
-## 地圖編輯器
-
-- 從主選單選哪張圖，就會打開哪張。改過的內建圖會自動改名「（改）」，存成草稿，不會動到內建圖。
-- **還原預設**：把目前這張變回內建的樣子，按 ↶ 可以反悔。
-- 只保留一份草稿；開始改另一張時，上一份草稿會自動存到「我的地圖」。
-
-單指畫、雙指縮放平移；電腦是左鍵畫、右鍵擦、滾輪縮放、Ctrl+Z 復原。
-
-- 尺寸可切 15×11、21×15、25×19、37×27、63×45，內容會置中（換尺寸後原契固定位置，碎片也會拿掉）；縮小時超出的部分會裁掉，可以復原。
-- 先用「2 高地／1 平地／0 河道」畫高度，再放物件。
-- 踏石、四向水流、深水、斷橋會自動把格子挖成河道；開著「對稱」時，左右水流會自動反向。
-- 滑索先在高地放起點，再放終點。沙漏全圖只有一座。
-- 傳送艙的入口和出口分開放，只能放在乾燥的平地。每個入口會連到離它最遠的出口；有入口沒有出口就不能開打。
-- 「外觀」換主題，「漲退潮／跳電／乾地」是整張圖的開關。
-- 斜坡建議並排畫 3 格寬以上，手機搖桿才好上。每座高地最好有斜坡也有梯子，掉下去才回得來。
-- 斜坡畫在低的那一格，會自動朝向高一階的鄰格，連畫幾格坡度會變緩。沒接好會出現紅框。
-- 梯子畫在高地邊緣，梯腳會優先選空地那一側。梯子一直掛著，誰都能爬。
-- 舊版 15×11 存檔和地圖碼會自動轉換，並置中到 25×19。舊高台底下的通道會變成實心高地。
-- 符文的兩個爭奪點會自動算在雙方等距的位置，不用自己放。
-- 出生點和原契各只有一個，再點別處就會移過去。
-- 存檔在瀏覽器的 localStorage，換裝置請用「複製」地圖碼。
-
-## 回報 bug
-
-玩到怪怪的地方，寄信到 **[ksy0719wyl@gmail.com](mailto:ksy0719wyl@gmail.com?subject=%5B%E6%B8%85%E7%AE%97%20bug%5D%20&body=%E7%99%BC%E7%94%9F%E4%BA%86%E4%BB%80%E9%BA%BC%E4%BA%8B%EF%BC%9A%0A%0A%E6%80%8E%E9%BA%BC%E5%81%9A%E6%9C%83%E5%86%8D%E7%99%BC%E7%94%9F%E4%B8%80%E6%AC%A1%EF%BC%9A%0A%0A%E7%95%B6%E6%99%82%E5%9C%A8%E5%93%AA%E8%A3%A1%E7%8E%A9%EF%BC%88%E5%96%AE%E4%BA%BA%EF%BC%8F%E9%80%A3%E7%B7%9A%EF%BC%8F%E8%A8%93%E7%B7%B4%E5%A0%B4%EF%BC%8F%E5%9C%B0%E5%9C%96%E7%B7%A8%E8%BC%AF%E5%99%A8%EF%BC%89%EF%BC%9A%0A%0A%E9%9B%99%E6%96%B9%E8%8B%B1%E9%9B%84%EF%BC%9A%0A%0A%E6%89%8B%E6%A9%9F%E6%88%96%E9%9B%BB%E8%85%A6%E5%9E%8B%E8%99%9F%E3%80%81%E7%80%8F%E8%A6%BD%E5%99%A8%EF%BC%9A%0A%0A%EF%BC%88%E5%8F%AF%E4%BB%A5%E9%99%84%E6%88%AA%E5%9C%96%E6%88%96%E9%8C%84%E5%BD%B1%EF%BC%89%0A)**（點下去會自動帶出要填的欄位）。信裡寫這幾項，比較容易找到原因：
-
-1. **發生了什麼事**：原本以為會怎樣，結果變成怎樣
-2. **怎麼做會再發生一次**：照順序寫，記不得就寫大概
-3. **當時在哪裡玩**：單人、連線、訓練場或地圖編輯器，還有雙方英雄
-4. **用什麼玩**：手機或電腦型號、瀏覽器
-5. 有截圖或錄影更好
-
-回報前先重新整理一次網頁，有時候只是還在跑舊版。
-
-## 檔案
-
-| 檔案 | 內容 |
-|---|---|
-| `index.html`、`style.css` | 頁面結構與全站樣式。大廳、對戰、訓練場、編輯器共用 `style.css` 最上面的同一組顏色變數 |
-| `manifest.json` | 加入主畫面時的名稱、圖示與全螢幕設定 |
-| `icons/` | 主畫面與分頁圖示（沙漏）、大廳標題用的 `logo.jpg` |
-| `js/text.js` | 所有玩家看得到的文字與文字顏色，集中在這裡；改文案或加語言只動這個檔 |
-| `js/map_data.js` | 三層地圖格式、內建地圖、舊版轉換、存檔、匯入匯出 |
-| `js/textures.js` | 程序化手繪貼圖（草地、焦土、石磚、岩壁、河水、樹皮、法陣）與介面圖示，全部用 canvas 畫，沒有外部圖片 |
-| `js/audio.js` | Web Audio 合成音效 |
-| `tools/turn-worker.js` | 選用：自己的 TURN 憑證服務 |
-| `js/network.js` | PeerJS 房號連線、狀態快照（兩邊要用同一版網頁） |
-| `js/ai.js` | AI 對手 |
-| `js/editor.js` | 地圖編輯器 |
-| `js/stage.js` | 選角與勝負畫面的 3D 展示台；開打時整個釋放，載不到模型就改用對戰中的模型 |
-| `js/models/` | Blender 製作的展示模型（glTF 包成 .js，用到才下載；雙擊開啟也能用）。目前有：魔術師 |
-| `blender/` | 展示模型的產生程式：`base_rig.py`（共用素體與骨架）、`magician.py`、`shrink_glb.py`。需要 Python 3.11 與 `bpy` 4.5 |
-| `js/update.js` | 自動更新：開啟、切回來和每 5 分鐘檢查一次，有新版就在主選單重新載入 |
-| `js/game.js` | 規則模擬、迷霧、`findPath3D`、3D 場景、輸入、主循環 |
-
-節奏與數值集中在 `js/game.js` 開頭的常數，AI 的反應速度與準度在 `js/ai.js` 的 `aim()`。
-
-## 畫質
-
-大廳右上角的齒輪，或暫停選單的「設定」，都能選畫質：自動／高／均衡／省電。
-
-| 選項 | 用哪一套 |
-|---|---|
-| 自動 | 看裝置選電腦或手機那套，太慢會自動降級，順了再升回來 |
-| 高 | 電腦那套：即時陰影、泛光、完整水面 |
-| 均衡 | 手機那套：烘焙陰影、柔光貼圖、輕量水面 |
-| 省電 | 手機那套的最低階：解析度 1.0、關粒子、簡化材質 |
-
-手動選了就不會自動切換。自動降級的順序是面板的霧面模糊（只有滑鼠操作時有，觸控一律不開）、解析度、粒子、材質；陰影和暗角永遠保留。
-
-按 F3 或 `（手機三指點一下）會顯示 FPS、目前用哪一套、解析度倍率和 draw calls。
+**No licence has been granted yet.** The maintainer intends to put the project's own code under the MIT License, and is still confirming what it will cover. Until a `LICENSE` file appears in this repository, all rights are reserved. [docs/LICENSING.md](docs/LICENSING.md) lists every kind of file and where it came from, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) covers other people's work.

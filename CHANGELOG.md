@@ -1,0 +1,53 @@
+# Changelog
+
+Written from the commit history. There are no numbered releases yet, so entries are grouped by day. **Protocol** is the number in `js/network.js`: two players can only connect when it is the same.
+
+## Unreleased
+
+### Added
+- Automated tests for syntax, rules, maps, save and protocol compatibility, AI matches and the real page in a browser, with a GitHub Actions workflow
+- Examples: headless AI matches, a map checker, and pages that use the network and audio modules on their own
+- English README, contribution guide, architecture and module documentation, issue and pull request templates
+- Licensing inventory and third-party notices
+
+### Changed
+- The spawn points in the map editor are now called 甲方 and 乙方
+
+## 2026-12-27 · protocol 23
+
+### Changed
+- Redrew the four city maps (退潮港口, 爛尾樓工地, 打烊的夜市, 末班地鐵站) with fewer obstacles and longer lines of fire
+- Moved the camera further out on every screen size
+- New screenshots for the map mechanics cards
+
+### Fixed
+- The whole picture turned blurry on touch devices
+- The debt countdown above a player overlapped the contract label
+
+## 2026-12-26
+
+### Added
+- Seven more heroes: firefighter, surgeon, accountant, courier, photographer, electrician, cook
+- Maps 四野荒城 (63×45), five maps with moving terrain, and 零號清算所 with one-way teleporters
+- Charged shots, flick shots, contracts sealed for the first 8 seconds, rotating contracts and corner shards on the largest map
+- Guided tutorial, map mechanics cards, 3D showcase in the lobby, home screen icon
+- Automatic update of open pages; separate graphics profiles for desktop and phones
+- Bug report section in the README; optional TURN worker for difficult networks
+
+### Changed
+- Matches are longer: 7 health, a default costs 3, first to 5 rounds
+- New lobby, HUD and world text; the first three heroes became a ranger, a tow truck operator and a fortune teller
+- Wider stairs that keep players from slipping off
+- Balance changes for several heroes
+
+### Removed
+- The blink, one of the three things that could be borrowed; and frosted glass panels on touch devices
+
+## 2026-12-25
+
+### Added
+- First public version: 1v1 against the AI or online with a room code, three height levels, fog of war, borrowing, settling and shorting, map editor, training ground, touch controls
+- Six heroes: three fantasy characters, then a lawyer, a builder and a magician
+
+### Changed
+- The camera faces the map squarely; full-screen help on iPhone

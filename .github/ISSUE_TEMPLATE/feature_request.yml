@@ -1,0 +1,22 @@
+name: Idea / 功能建議
+description: A new feature, a balance change or a map / 新功能、平衡調整或地圖
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing or not fun today? / 現在少了什麼，或哪裡不好玩？
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / 你的想法
+      description: For a map, paste its map code. / 地圖請直接貼地圖碼。
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else / 其他
+      description: Win rates, sketches, similar ideas. If it comes from another work, please say which. / 勝率、草圖、參考來源。
