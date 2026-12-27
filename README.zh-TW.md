@@ -319,7 +319,7 @@ npm run test:browser             # 用真的瀏覽器跑一遍大廳、對戰、
 
 ### 授權
 
-自製內容採用 [MIT License](LICENSE)：程式、地圖、音效、貼圖、模型、台詞文案、文件和截圖，都可以自由使用、修改、商用，保留授權聲明即可。
+自製內容採用 [MIT License](LICENSE)：程式、地圖、音效、貼圖、模型、文案、文件和截圖，都可以自由使用、修改、商用，保留授權聲明即可。
 
 有兩樣不包含在內：`icons/` 裡的沙漏 Logo 與 App 圖示，以及 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 列出的第三方元件。各類檔案的來源見 [docs/LICENSING.md](docs/LICENSING.md)。
 

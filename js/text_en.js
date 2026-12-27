@@ -17,7 +17,7 @@
 
   const en = {
     you: 'You', foe: 'Rival', dummy: 'Dummy', sec: ' s',
-    nm: n => n, dot: ' · ', of: '/', col: ': ', q: ['“', '”'], img: 'en/', fit: 480,
+    nm: n => n, dot: ' · ', of: '/', col: ': ', img: 'en/', fit: 480,
     debt: { gun: 'Bow debt', shield: 'Shield debt' },
     goods: { gun: 'Arcane Longbow', shield: 'Undying Shield' },
     orig: { gun: 'Longbow contract', shield: 'Shield contract' },
@@ -64,19 +64,19 @@
       oil: { n: 'Grease Floor', m: 'Grease', d: 'Your rival slips on it. Lasts 5 s' }
     },
     hero: [
-      { n: 'The One-Path Ranger', s: 'Ranger', r: 'Assault', w: 'The tree stood eight hundred years. The man who cut it got six months. I am on my fortieth report and nobody reads them. Two days off the mountain and I can’t sleep. The house is too bright.', e: 'Walk down yourself. I don’t carry people.' },
-      { n: 'The Red-Line Tow Man', s: 'Tow', r: 'Control', w: 'Everyone says it’s only five minutes. The day my mother went into hospital I parked on the red line too. Only five minutes. A colleague towed it. I told him he had a beautiful angle on the hook.', e: 'Bring your papers. Swearing at me is free.' },
-      { n: 'The Arcade Fortune Teller', s: 'Seer', r: 'Mobility', w: 'I don’t read fate. I read your shoes and your nails. Do it long enough and once, just once, I was right. … He never came back. I still lay out his chart every day.', e: 'I did tell you. You didn’t pay.' },
-      { n: 'The Silent Advocate', s: 'Lawyer', r: 'Debt', w: 'The truth? People who bill by the hour don’t ask. … But what you just said doesn’t add up, and I would very much like you to say it again.', e: 'Entirely legal. Disgusting.' },
-      { n: 'The Builder of Unsafe Floors', s: 'Builder', r: 'Terrain', w: 'I built this tower. I can’t afford it, and I wouldn’t dare live in it. But that beam is two centimetres off, and I still get up at night to measure it.', e: 'It passed inspection? That’s what scares me.' },
-      { n: 'The Last-Bow Magician', s: 'Magician', r: 'Deceit', w: 'The trick is broken, the box is rented, and I taught them when to gasp. Still, I stood at the mirror and practised all night.', e: 'Why clap? You all saw how it’s done.' },
-      { n: 'The Thin-Smoke Fireman', s: 'Fireman', r: 'Breach', w: 'The one I carried out turned round and asked why I hadn’t brought the television. … Fine. Next time I’ll still count your windows first.', e: 'Who locked the fire door again?' },
-      { n: 'The Midnight Surgeon', s: 'Surgeon', r: 'Sustain', w: 'The family knelt to thank me. All I could think about was when the next one starts. My hands are steady. So steady it frightens me a little.', e: 'Don’t thank me. Pay at the desk.' },
-      { n: 'The Bookkeeper in the Fog', s: 'Clerk', r: 'Intel', w: 'These books are false from page one. The whole company knows. But they are three dollars out, and I simply cannot go home.', e: 'Balanced. False, but balanced.' },
-      { n: 'The Last-Run Courier', s: 'Courier', r: 'Hauling', w: 'The day I broke my collarbone I lay on the road and felt for the parcel first. They dock you for being late. See, even my pain waits its turn.', e: 'One minute late and it was all for nothing.' },
-      { n: 'The Silver-Salt Traveller', s: 'Photog', r: 'Vision', w: 'At my mother’s funeral I was thinking, what lovely light. I went home to smash the camera. I cleaned the lens first.', e: 'Stop smiling. It’s so fake I can’t focus.' },
-      { n: 'The One-Lamp Lineman', s: 'Lineman', r: 'Lockout', w: 'Third time it got me, the boss asked if that would delay the job. I laughed. My hand was still numb, and already on the next screw.', e: 'Who wired this? Oh. I did.' },
-      { n: 'The Cold-Stove Cook', s: 'Cook', r: 'Counter', w: 'Fourteen years. I can’t smell the grease on me any more. My tongue is going too. But touch my knife and I will know.', e: 'Rush me. The pan doesn’t know you.' }
+      { n: 'The One-Path Ranger', s: 'Ranger', r: 'Assault' },
+      { n: 'The Red-Line Tow Man', s: 'Tow', r: 'Control' },
+      { n: 'The Arcade Fortune Teller', s: 'Seer', r: 'Mobility' },
+      { n: 'The Silent Advocate', s: 'Lawyer', r: 'Debt' },
+      { n: 'The Builder of Unsafe Floors', s: 'Builder', r: 'Terrain' },
+      { n: 'The Last-Bow Magician', s: 'Magician', r: 'Deceit' },
+      { n: 'The Thin-Smoke Fireman', s: 'Fireman', r: 'Breach' },
+      { n: 'The Midnight Surgeon', s: 'Surgeon', r: 'Sustain' },
+      { n: 'The Bookkeeper in the Fog', s: 'Clerk', r: 'Intel' },
+      { n: 'The Last-Run Courier', s: 'Courier', r: 'Hauling' },
+      { n: 'The Silver-Salt Traveller', s: 'Photog', r: 'Vision' },
+      { n: 'The One-Lamp Lineman', s: 'Lineman', r: 'Lockout' },
+      { n: 'The Cold-Stove Cook', s: 'Cook', r: 'Counter' }
     ],
 
     no: {

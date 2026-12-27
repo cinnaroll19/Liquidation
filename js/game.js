@@ -3715,7 +3715,7 @@
   function drawHeroes() { const A = View.portraits(CD.HEROES.length); document.querySelectorAll('.seg.hc').forEach(s => [...s.children].forEach((b, i) => b.querySelector('canvas').getContext('2d').drawImage(A[i], 0, 0))); }
   function syncPicks() {
     document.querySelectorAll('.seg[data-pick]').forEach(s => { const k = s.dataset.pick; [...s.children].forEach((b, i) => { const on = i === Opt[k]; cls(b, 'sel', on); b.setAttribute('aria-pressed', on); if (on && s.classList.contains('hc')) slide(s, b); }); });
-    document.querySelectorAll('[data-desc=hero]').forEach(e => { const H = CD.HEROES[Opt.hero]; e.innerHTML = '<strong>' + H.n + '</strong><div class="sks">' + H.k.map(k => { const s = CD.SK[k]; return '<span><b>' + CD.icon(k) + s.n + '</b><i>' + s.cd + TX.sec + '</i><small>' + s.d + '</small></span>'; }).join('') + '</div>' + (H.w ? '<q>' + H.w + '</q>' : '') + (e.dataset.next !== undefined ? '<em>' + TX.menu.next + '</em>' : ''); });
+    document.querySelectorAll('[data-desc=hero]').forEach(e => { const H = CD.HEROES[Opt.hero]; e.innerHTML = '<strong>' + H.n + '</strong><div class="sks">' + H.k.map(k => { const s = CD.SK[k]; return '<span><b>' + CD.icon(k) + s.n + '</b><i>' + s.cd + TX.sec + '</i><small>' + s.d + '</small></span>'; }).join('') + '</div>' + (e.dataset.next !== undefined ? '<em>' + TX.menu.next + '</em>' : ''); });
     if (!$('vMain').hidden && !$('menu').hidden) stage('vMain');
   }
   function bindPicks() {
@@ -3855,7 +3855,7 @@
   function pause() { $('pGo').textContent = guide ? TX.gd.goOn : drill ? NT.goTrain : NT.goOn; $('pT').textContent = guide ? TX.gd.name : drill ? HT.train : mode === 'solo' ? NT.pause : NT.online; $('pN').textContent = mode === 'solo' ? '' : NT.noPause; $('pRe').textContent = mode === 'client' ? NT.askHost : guide ? TX.gd.re : drill ? NT.reset : NT.again; view('vPause'); }
   function showEnd(w) {
     const S = G(); const win = w === me; $('endT').textContent = win ? NT.win : NT.lose; $('endE').textContent = win ? TX.en.win : TX.en.lose; cls($('vEnd'), 'lost', !win); $('endS').textContent = S.score[me] + ' : ' + S.score[1 - me];
-    $('endP').textContent = win ? TX.lore.win : TX.lore.lose; { const h = CD.HEROES[S.p[w].hero], q = $('endQ'); q.hidden = !h.e; q.textContent = h.e ? TX.q[0] + h.e + TX.q[1] : ''; q.dataset.by = h.n; } { // 因果帳本統計
+    $('endP').textContent = win ? TX.lore.win : TX.lore.lose; { // 因果帳本統計
       const a = S.tally[me], b = S.tally[1 - me], pc = t => t.shot ? NT.pct(t.hit, t.shot, Math.min(100, Math.round(t.hit / t.shot * 100))) : '0'; $('endMe').textContent = Id.me || TX.you; $('endWho').textContent = foe();
       $('endL').innerHTML = [[a.borrow, b.borrow], [a.settle, b.settle], [a.short, b.short], [pc(a), pc(b)], [a.best, b.best], [a.snipe, b.snipe]].map((r, i) => '<tr><th scope="row">' + NT.tally[i] + '</th><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
     }
@@ -3912,7 +3912,6 @@
     const link = () => location.origin + location.pathname + '?room=' + $('outCode').textContent; $('bLink').hidden = !/^http/.test(location.protocol) || root.top !== root; // 本機檔案或嵌在別的頁面裡時，連結沒有意義
     tap('bLink', () => { const go = () => copyText(link()).then(ok => flash('bLink', ok, NT.copiedL, NT.link)); if (navigator.share && mq('(pointer:coarse)')) navigator.share({ title: NT.share, url: link() }).catch(e => { if (e.name !== 'AbortError') go(); }); else go(); });
     tap('bOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('pOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('bHow', () => Ov.open('vHow')); for (const id of ['oX', 'hX']) tap(id, () => Ov.close()); for (const id of ['vOpts', 'vHow']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) Ov.close(); });
-    document.querySelectorAll('[data-desc=hero]').forEach(e => e.addEventListener('click', v => { if (v.target.closest('q')) cls(e, 'open', !e.classList.contains('open')); })); // 台詞平常一行，點一下看全文
     tap('bAgain', () => { if (mode !== 'solo') { $('bAgain').disabled = true; status('stEnd', '', NT.waitAgain); } if (mode === 'client') Net.send({ t: 'again' }); else wantAgain(0); });
     document.querySelectorAll('[data-back]').forEach(b => tap(b, () => toMenu())); for (const id of ['pEd', 'eEd']) tap(id, () => edit(map));
     tap('sX', pause); tap('pGo', () => view(null)); tap('pRe', () => { if (mode === 'client') { Net.send({ t: 'ask' }); view(null); toast(NT.asked); } else restart(); });
