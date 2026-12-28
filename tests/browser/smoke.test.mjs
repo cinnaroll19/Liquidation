@@ -1,12 +1,17 @@
 /* The real page in a real browser. Three.js and PeerJS come from node_modules, so no CDN is needed.
    Set CHROMIUM to use a browser that is already installed. */
-import test, { after, before } from 'node:test';
+import nodeTest, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { serve } from '../../tools/serve.mjs';
 import { ROOT, loadEngine } from '../helpers/engine.mjs';
+
+/* PART=2/4 runs every fourth test, starting with the second. GitHub runs the four parts side by side; without PART all tests run */
+const [part, parts] = (process.env.PART || '1/1').split('/').map(Number); let nth = 0;
+if (!(part >= 1 && part <= parts)) throw new Error('PART must look like 2/4, not ' + process.env.PART);
+const test = (...a) => { if (nth++ % parts === part - 1) nodeTest(...a); };
 
 const lib = f => path.join(ROOT, 'node_modules', f), T = { timeout: 150000 };
 let server, browser, base;

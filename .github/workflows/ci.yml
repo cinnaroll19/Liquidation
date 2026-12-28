@@ -43,9 +43,13 @@ jobs:
           node examples/validate-map.mjs 退潮港口
 
   browser:
-    name: Browser smoke test
+    name: Browser smoke test (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -56,4 +60,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
         env:
+          PART: ${{ matrix.part }}/4
           NODE_OPTIONS: ${{ env.REPORT }}
