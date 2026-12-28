@@ -101,18 +101,46 @@ test('keys: a charged shot can be held and cancelled, also on a key', T, async t
 });
 
 /* The staging of a liquidation and of the end of a match. It must leave nothing behind, and must never touch the match itself. */
-const clean = p => p.evaluate(() => { const m = CD.View.im, $ = i => document.getElementById(i); return { cam: [m.z.v, m.p.v, m.g.v, m.k.v, CD.View.hitstop, CD.View.slow].every(v => v <= 0), look: getComputedStyle($('cv')).filter, ink: $('imp').hidden, stamp: $('liq').hidden, wide: $('fin').hidden && !document.body.classList.contains('fin'), beat: $('edge').classList.contains('liq') }; });
-const CLEAN = { cam: true, look: 'none', ink: true, stamp: true, wide: true, beat: false };
+const clean = p => p.evaluate(() => { const m = CD.View.im, $ = i => document.getElementById(i); return { cam: [m.z.v, m.p.v, m.g.v, m.k.v, m.ab.v, m.tr.v, m.o.v, m.l.v, m.b.v, m.wv, m.inv, CD.View.hitstop, CD.View.slow].every(v => v <= 0), canvas: $('vfx2d').hidden && !CD.Vfx.on && !CD.Vfx.web.a, sky: !CD.View.fin3.m && !CD.View.fin3.G.visible && CD.View.env.uNt.value === 0, hud: !document.body.classList.contains('cine'), look: getComputedStyle($('cv')).filter, ink: $('imp').hidden, stamp: $('liq').hidden && $('reap').hidden, wide: $('fin').hidden && !document.body.classList.contains('fin'), beat: $('edge').classList.contains('liq') }; });
+const CLEAN = { cam: true, canvas: true, sky: true, hud: true, look: 'none', ink: true, stamp: true, wide: true, beat: false };
 const alone = p => p.evaluate(() => { const s = CD.Game.sim; s.bots = [null, null]; s.warp(s.S.p[0], { x: 9, z: 9 }); s.warp(s.S.p[1], { x: 14, z: 9 }); });
 
 test('staging: a short, the countdown and the liquidation, then a clean next round', T, async t => {
   const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
   await p.evaluate(() => { const s = CD.Game.sim, q = s.S.items.gun; s.open(); s.borrow(0, 'gun'); s.warp(s.S.p[1], { x: q.x, z: q.z }); s.cmd(1, { a: 'use' }); });
   await p.waitForFunction(() => document.getElementById('edge').classList.contains('liq') && +getComputedStyle(document.getElementById('edge')).getPropertyValue('--z') < 1);
-  await p.waitForFunction(() => !document.getElementById('liq').hidden && document.querySelectorAll('#liqV g path').length >= 5 && CD.View.im.z.v > .2);
-  assert.match(await p.textContent('#liqS'), /做空爆倉/);
+  await p.waitForFunction(() => !document.getElementById('liq').hidden && document.querySelectorAll('#liqV g path').length >= 3 && document.querySelectorAll('#liqS .ch').length === 4 && CD.View.im.z.v > .2);
+  assert.match(await p.textContent('#liqS'), /做空爆倉/); assert.deepEqual(await p.evaluate(() => [CD.Vfx.on, CD.Vfx.web.a > 0, CD.View.fin3.m, document.getElementById('reap').hidden]), [true, true, 'boom', true], 'the one who is liquidated sees the screen break');
   await p.evaluate(() => { CD.Game.sim.S.pt = .05; }); await p.waitForFunction(() => CD.Game.state.round === 2); await p.waitForTimeout(300);
   assert.deepEqual(await clean(p), CLEAN); assert.deepEqual(v.errors, []);
+});
+
+/* The same liquidation seen from the other side: the winner collects. Gold, a cross cut and its own words; never the loser's stamp, broken glass, tilt or red edge. */
+test('staging: when the opponent is liquidated the winner sees the harvest, not the crash', T, async t => {
+  const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
+  await p.evaluate(() => { window.seen = { liq: false, glass: false, tilt: 0, flash: 0, red: false, modes: [] }; const f = CD.View.draw, $ = i => document.getElementById(i); CD.View.draw = function () { if (window.watch) { const m = this.im, k = this.fin3.m; seen.liq ||= !$('liq').hidden; seen.glass ||= CD.Vfx.web.a > 0; seen.tilt = Math.max(seen.tilt, Math.abs(m.r)); seen.flash = Math.max(seen.flash, m.inv); seen.red ||= $('edge').classList.contains('liq'); if (k && !seen.modes.includes(k)) seen.modes.push(k); } return f.call(this); }; });
+  const harvest = async (words, small) => {
+    await p.waitForFunction(() => !document.getElementById('reap').hidden && document.querySelectorAll('#reapS .ch').length === 4 && CD.Vfx.sl.some(s => s.t > 0 && s.t < s.T) && CD.View.im.z.v > .1);
+    assert.deepEqual([await p.textContent('#reapS b'), await p.textContent('#reapS small')], [words, small]);
+    await p.evaluate(() => { CD.Game.sim.S.pt = .05; window.was = CD.Game.state.round; }); await p.waitForFunction(() => CD.Game.state.round === was + 1); await p.waitForTimeout(300);
+    assert.deepEqual(await clean(p), CLEAN); assert.deepEqual(await p.evaluate(() => { const s = window.seen; window.watch = false; return { ...s, modes: [...s.modes] }; }), { liq: false, glass: false, tilt: 0, flash: 0, red: false, modes: ['reap'] });
+  };
+  await p.evaluate(() => { const s = CD.Game.sim, q = s.S.items.gun; s.open(); s.borrow(1, 'gun'); s.warp(s.S.p[0], { x: q.x, z: q.z }); s.cmd(0, { a: 'use' }); });   // I short the opponent
+  await p.waitForFunction(() => CD.Game.state.p[1].debts.some(d => d.t < 1)); await p.waitForFunction(() => !CD.View.fin3.m); await p.evaluate(() => { CD.View.im.r = 0; window.watch = true; });   // the shake of my own short has died away: only what comes next counts
+  await harvest('收割成功', 'SHORT EXECUTED');
+  await playing(p); await alone(p); await p.evaluate(() => { const s = CD.Game.sim; s.open(); s.borrow(1, 'gun'); s.S.p[1].hp = 1; window.watch = true; for (const d of s.S.p[1].debts) d.t = .05; });   // the opponent runs out of time
+  await harvest('違約清算', 'DEFAULT CLAIMED'); assert.deepEqual(v.errors, []);
+});
+
+/* A missing glyph silently falls back to the system font and stands out at this size. Draw every character with and without the embedded font: they must differ. */
+test('staging: every character of the big words is in the embedded brush font', T, async t => {
+  const v = await visitor(t, { width: 640, height: 360 }), p = await v.open();
+  const r = await p.evaluate(async () => {
+    const TX = CD.TX, words = [...Object.values(TX.ev.stamp), ...Object.values(TX.ev.reap).map(q => q[0]), TX.fin.win[0], TX.fin.lose[0]], all = [...new Set(words.join(''))]; await document.fonts.load('48px "QS Brush"', all.join(''));
+    const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d', { willReadFrequently: true }), ink = (f, ch) => { x.clearRect(0, 0, 64, 64); x.font = '48px ' + f; x.fillText(ch, 6, 50); return x.getImageData(0, 0, 64, 64).data.join(); };
+    return { words, missing: all.filter(ch => ink('"QS Brush", serif', ch) === ink('serif', ch)), family: getComputedStyle(document.querySelector('#finB')).fontFamily };
+  });
+  assert.deepEqual(r.words, ['做空爆倉', '違約爆倉', '收割成功', '違約清算', '清算成立', '宣告破產']); assert.deepEqual(r.missing, []); assert.match(r.family, /^"QS Brush"/); assert.deepEqual(v.errors, []);
 });
 
 test('staging: the closing shot leads to the result, can be skipped, and skipping never presses a button', T, async t => {
@@ -122,7 +150,7 @@ test('staging: the closing shot leads to the result, can be skipped, and skippin
   await p.waitForFunction(() => !document.getElementById('vEnd').hidden && !document.getElementById('menu').hidden); await p.waitForFunction(() => CD.View.im.z.v === 0); assert.deepEqual(await clean(p), CLEAN);   // by itself
   await p.click('#bAgain'); await playing(p); await alone(p);
   const shown = () => p.waitForFunction(() => !document.getElementById('menu').hidden && !document.getElementById('vEnd').hidden);
-  await p.evaluate(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 1250 ? 1e6 : ms, ...a); });   // from here on it no longer ends by itself, only by skipping
+  await p.evaluate(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 1600 ? 1e6 : ms, ...a); });   // from here on it no longer ends by itself, only by skipping
   await end(1); await shot(); assert.equal(await p.textContent('#finB'), '宣告破產'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await shown(); await p.waitForTimeout(500);
   assert.deepEqual([await result(), await p.evaluate(() => CD.Game.state.phase)], [true, 'match'], 'Enter shows the result and does not start a rematch');
   await p.click('#bAgain'); await playing(p); await alone(p);
@@ -134,10 +162,10 @@ test('staging: the closing shot leads to the result, can be skipped, and skippin
 
 test('staging: with reduced motion only the stamp and the words are left', T, async t => {
   const v = await visitor(t, { width: 640, height: 360 }), p = await v.ctx.newPage(); await p.emulateMedia({ reducedMotion: 'reduce' }); p.on('pageerror', e => v.errors.push(e.message)); await p.goto(base); await p.click('#bSolo'); await playing(p); await alone(p);
-  await p.evaluate(() => { window.peak = { z: 0, inv: 0, r: 0, g: 0 }; const f = CD.View.draw; CD.View.draw = function () { const m = this.im; peak.z = Math.max(peak.z, m.z.v); peak.inv = Math.max(peak.inv, m.inv); peak.r = Math.max(peak.r, Math.abs(m.r)); peak.g = Math.max(peak.g, m.g.v); return f.call(this); }; const s = CD.Game.sim; s.S.score = [4, 0]; s.kill(s.S.p[1], 'gun', true); });
-  await p.waitForFunction(() => !document.getElementById('liq').hidden); await p.evaluate(() => { CD.Game.sim.S.pt = .4; });
+  await p.evaluate(() => { window.peak = { z: 0, inv: 0, r: 0, g: 0, o: 0, l: 0, b: 0 }; const f = CD.View.draw; CD.View.draw = function () { const m = this.im; peak.z = Math.max(peak.z, m.z.v); peak.inv = Math.max(peak.inv, m.inv); peak.r = Math.max(peak.r, Math.abs(m.r)); peak.g = Math.max(peak.g, m.g.v); for (const k of ['o', 'l', 'b']) peak[k] = Math.max(peak[k], Math.abs(m[k].v)); return f.call(this); }; const s = CD.Game.sim; s.S.score = [4, 0]; s.kill(s.S.p[1], 'gun', true); });
+  await p.waitForFunction(() => !document.getElementById('reap').hidden); assert.equal(await p.evaluate(() => CD.Vfx.on), false); await p.evaluate(() => { CD.Game.sim.S.pt = .4; });
   await p.waitForFunction(() => !document.getElementById('vEnd').hidden && !document.getElementById('menu').hidden);
-  assert.deepEqual(await p.evaluate(() => window.peak), { z: 0, inv: 0, r: 0, g: 0 }); assert.deepEqual(v.errors, []);
+  assert.deepEqual(await p.evaluate(() => window.peak), { z: 0, inv: 0, r: 0, g: 0, o: 0, l: 0, b: 0 }); assert.deepEqual(v.errors, []);
 });
 
 /* A tester's browser painted `transparent` inside CSS gradients as solid black: the vignette became a black ellipse over the arena and the round

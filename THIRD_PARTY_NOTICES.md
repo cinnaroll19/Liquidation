@@ -8,6 +8,8 @@ The game loads the libraries below from public CDNs at run time. They are not co
 | [GLTFLoader](https://github.com/mrdoob/three.js/blob/r128/examples/js/loaders/GLTFLoader.js), part of three.js | 0.128.0 | Lobby showcase model | jsDelivr | MIT |
 | [PeerJS](https://github.com/peers/peerjs) | 1.5.4 | WebRTC signalling and data channel | unpkg, jsDelivr or cdnjs | MIT |
 | [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC), SemiBold | 2.003 | The two characters 清算 in the lobby title | Embedded in `style.css` as `QS Title`, reduced to those two characters | SIL OFL 1.1 |
+| [Yuji Mai](https://github.com/Kinutafontfactory/Yuji) | 3.002 | The big Chinese words at the end of a round and a match | Embedded in `style.css` as `QS Brush`, reduced to the characters used. The font has no 產, so that glyph was put together from the strokes of 産 and 希; `tools/title_font.py` shows how | SIL OFL 1.1 |
+| [Cinzel](https://github.com/NDISCOVER/Cinzel), weight 560 | from google/fonts | The same words in English | Embedded in `style.css` as `QS Roman`, reduced to A–Z | SIL OFL 1.1 |
 
 Development only, not part of the game: [Playwright](https://github.com/microsoft/playwright) 1.63.0 (Apache-2.0).
 
@@ -76,12 +78,14 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### Noto Serif TC
+### Noto Serif TC, Yuji Mai and Cinzel
 
-The copyright line below is the one stored in the font file.
+The copyright lines below are the ones that come with the fonts, in this order. All three use the same licence.
 
 ```text
 (c) 2017-2024 Adobe (http://www.adobe.com/).
+Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
