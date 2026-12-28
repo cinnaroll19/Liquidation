@@ -444,12 +444,13 @@
   }
 
   /* 補給落點：另一件原契還在場上，就落在搶輸的人走過去的路上（離他 2～5 步）；不在了就落在離對手最遠的一邊。
-     落得太偏會把人引開，反而讓對手輕鬆拿走第二件。只選乾的平地，避開斜坡、軌道、傳送艙、神壇 */
+     落得太偏會把人引開，反而讓對手輕鬆拿走第二件。只選平地，避開斜坡、軌道、傳送艙、神壇。
+     盡量不落在淺水裡、不緊貼著那件原契（箱子會蓋住它），除非要多繞 2～3 步以上；會漲潮的地圖一律不落水 */
   function dropSpot(S, i, k) {
     const M = S.M, p = S.p[i], o = S.p[1 - i], q = S.items[KINDS.find(n => n !== k)], go = q.on && q.by < 0, W = M.W, D = c => flood3D(S, c, null, { nt: 1 }).dist, a = D(p.cell), b = D(o.cell), c = go && D({ x: q.x, y: q.y, z: q.z }), all = c && a[q.z * W + q.x], eye = M.eye[idx(M, o.cell)], taken = GOODS2.map(k => M.items[k]).concat(M.rs || [], M.shards, M.outs).filter(Boolean); let best = p.cell, bs = -1e9;
     for (let k = 0; k < M.N; k++) {
-      const x = k % W, z = (k / W) | 0; if (!(a[k] >= 2 && a[k] <= 5) || !walkable(S, x, z) || M.wet[k] || M.rd[k] >= 0 || M.tpAt[k] >= 0 || M.g[k] === 't' || taken.some(q => q.x === x && q.z === z)) continue;
-      const s = (c ? (all - a[k] - c[k]) * 1.5 + Math.min(b[k], 20) * .15 : Math.min(b[k], 20)) - Math.abs(a[k] - 3) * .5 + (lineClear(S, o.cell, { x, z }, eye) ? 0 : 1.5); if (s > bs) { bs = s; best = { x, y: M.lv[k], z }; }
+      const x = k % W, z = (k / W) | 0; if (!(a[k] >= 2 && a[k] <= 5) || !walkable(S, x, z) || M.wet[k] && (M.tide || !go) || M.rd[k] >= 0 || M.tpAt[k] >= 0 || M.g[k] === 't' || taken.some(q => q.x === x && q.z === z)) continue;
+      const s = (c ? (all - a[k] - c[k]) * 1.5 + Math.min(b[k], 20) * .15 : Math.min(b[k], 20)) - Math.abs(a[k] - 3) * .5 + (lineClear(S, o.cell, { x, z }, eye) ? 0 : 1.5) - (go && Math.max(Math.abs(q.x - x), Math.abs(q.z - z)) < 2 ? 5 : 0) - (M.wet[k] ? 3 : 0); if (s > bs) { bs = s; best = { x, y: M.lv[k], z }; }
     }
     return { x: best.x, y: best.y, z: best.z };
   }

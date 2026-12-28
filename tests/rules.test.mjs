@@ -207,13 +207,17 @@ test('supplies: none for a contract that was only carried or destroyed, for whoe
 });
 
 /* Landing out of the way would lure the player off and hand the second contract to the winner of the first. */
-for (const t of CD.Maps.TEMPLATES) test(`supplies on ${t.name}: they land close by, on dry open ground, and no real detour from the other contract`, () => {
-  const m = startMatch(CD, t), { S, sim } = m, M = S.M, cost = (a, b) => CD.pathCost(S, a, b, { nt: 1 });
-  for (const k of ['gun', 'shield']) for (const from of [M.spawn[0], M.items[k], { x: M.W >> 1, z: M.D >> 1 }]) {
-    if (!CD.walkable(S, from.x, from.z)) continue; const o = S.items[k === 'gun' ? 'shield' : 'gun']; sim.warp(m.p[0], from); sim.warp(m.p[1], M.items[k]);
+for (const t of CD.Maps.TEMPLATES) test(`supplies on ${t.name}: they land close by, on open ground, clear of the other contract and with no real detour from it`, () => {
+  const m = startMatch(CD, t), { S, sim } = m, M = S.M, cost = (a, b) => CD.pathCost(S, a, b, { nt: 1 }); let covers = 0;
+  for (const k of ['gun', 'shield']) for (const [n, from] of [M.spawn[0], M.items[k], { x: M.W >> 1, z: M.D >> 1 }, ...[[-3, 0], [3, 0], [0, -3], [0, 3]].map(d => { const o = M.items[k === 'gun' ? 'shield' : 'gun']; return { x: o.x + d[0], z: o.z + d[1] }; })].entries()) {
+    if (!CD.inB(M, from.x, from.z) || !CD.walkable(S, from.x, from.z)) continue; const o = S.items[k === 'gun' ? 'shield' : 'gun']; sim.warp(m.p[0], from); sim.warp(m.p[1], M.items[k]);
     const at = { ...m.p[0].cell }, q = CD.dropSpot(S, 0, k), i = q.z * M.W + q.x; if (q.x === at.x && q.z === at.z) continue;
-    assert.ok(CD.walkable(S, q.x, q.z) && !M.wet[i] && M.tpAt[i] < 0, `${k} ${q.x},${q.z}`); assert.ok(cost(at, q) <= 5.01); assert.ok(cost(at, q) + cost(q, o) <= cost(at, o) + 5, `${k}: ${cost(at, q)} + ${cost(q, o)} vs ${cost(at, o)}`);
+    assert.ok(CD.walkable(S, q.x, q.z) && M.tpAt[i] < 0, `${k} ${q.x},${q.z}`); assert.ok(!M.wet[i] || !M.tide, 'never where the tide comes in'); if (Math.max(Math.abs(q.x - o.x), Math.abs(q.z - o.z)) < 2) covers++;
+    if (M.wet[i]) assert.ok(M.wet[o.z * M.W + o.x] || M.wet[at.z * M.W + at.x], 'in the shallows only when the player or the contract is there');
+    // the last four stand three tiles from the contract, sometimes in mid-river, where one more step is allowed
+    assert.ok(cost(at, q) <= 5.01); assert.ok(cost(at, q) + cost(q, o) <= cost(at, o) + (n < 3 ? 5 : 6), `${k}: ${cost(at, q)} + ${cost(q, o)} vs ${cost(at, o)}`);
   }
+  assert.ok(covers <= 2, covers + ' of 14 drops hide the contract'); // between rocks in a river there may be no other tile
 });
 
 test('storage fee: a carried contract heals 1 every 2 s, then gives one shield, and stops when put down', () => {
