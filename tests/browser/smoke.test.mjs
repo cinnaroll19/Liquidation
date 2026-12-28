@@ -61,6 +61,8 @@ test('desktop: the lobby opens and an AI match can be played with the keyboard',
 
 test('phone, landscape: touch controls fit on the screen', T, async t => {
   const v = await visitor(t, { width: 844, height: 390, touch: true }), p = await v.open();
+  const cut = []; for (let i = 0; i < 13; i++) { await p.evaluate(i => document.querySelectorAll('#vMain .seg.hc .tb')[i].click(), i); await p.waitForFunction(i => document.querySelector('#stMain .plate').textContent.startsWith('NO.' + String(i + 1).padStart(2, '0')), i); cut.push(await p.evaluate(() => { const e = document.querySelector('#stMain .plate'); return e.scrollWidth > e.clientWidth + 1 ? e.textContent : ''; })); }
+  assert.deepEqual(cut.filter(Boolean), [], 'name plates that do not fit'); await p.evaluate(() => document.querySelectorAll('#vMain .seg.hc .tb')[0].click());
   await p.tap('#bSolo'); await playing(p);
   for (const id of ['#bFire', '#bUse', '#bSk0', '#bSk1', '#b2', '#b3']) {
     const r = await p.locator(id).boundingBox();

@@ -46,6 +46,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
 
 ### Fixed
+- In the lobby of a phone held sideways, the name plate of the hero showed only “N.”
 - In the browser inside some apps, dragging the stick could pull the whole page up and down. The page no longer hands these drags to the browser
 - On very narrow phones the English names of the AI levels ran into each other
 - Visitors from those apps were told to tap Safari's Share button, which is not there
