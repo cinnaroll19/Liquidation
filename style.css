@@ -159,6 +159,7 @@ body:not(.laying) #pad :is(#bUse:not(.on):not(.glow):not(.alarm), #bGrab:not(.gl
 #pad .bor { border-color: rgba(212, 42, 32, .35); color: #E6CFC8; background: rgba(58, 16, 15, .55); } #pad .bor span { font-variant-numeric: tabular-nums; }
 #pad .bor.off { opacity: .32; }
 #pad .bor.own { color: #fff; border-color: var(--hot); background: rgba(104, 18, 15, .72); box-shadow: 0 0 11px rgba(212, 42, 32, .42); } #pad .bor.own span { font: 700 16px/1 var(--sans); } #pad .bor.own i { font-size: 12px; opacity: .8; }
+#pad .bor.pl { color: #fff; border-color: #C8A86B; background: rgba(66, 52, 24, .78); box-shadow: 0 0 11px rgba(200, 168, 107, .4); } .touch #pad .bor.pl { background: rgba(76, 60, 28, .86); }
 #pad .bor.own::before { content: ""; position: absolute; left: 5px; right: 5px; top: -1px; height: 2px; background: #FF5A4C; box-shadow: 0 0 7px var(--hot); }
 #bFire, #stick { display: none !important; }
 

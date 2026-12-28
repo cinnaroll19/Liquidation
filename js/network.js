@@ -10,7 +10,7 @@
   'use strict';
   const CD = root.CD = root.CD || {}, NX = CD.TX.net;
   const SEATS = 5; // 快速匹配的等候位數量：同時正在交涉的組數上限，不是人數上限
-  const PROTO = 28, PREFIX = 'causality-jungle-pvp-v28-';
+  const PROTO = 29, PREFIX = 'causality-jungle-pvp-v29-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
@@ -278,7 +278,7 @@
     S.p.map(p => [
       r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), r3(p.vx), r3(p.vz), r3(p.vy), r3(p.kx), r3(p.kz), r3(p.ang), r3(p.pit), r3(p.face),
       p.hp, p.sh, p.ammo, r3(p.cd), r3(p.stun), 0, r3(p.axe), r3(p.rev), KI.indexOf(p.carry),
-      (p.alive ? 1 : 0) | (p.shLoan ? 2 : 0) | (p.gunLoan ? 4 : 0) | (p.climb ? 8 : 0) | (p.air ? 16 : 0) | (p.tc ? 32 : 0) | (p.free ? 64 : 0),
+      (p.alive ? 1 : 0) | (p.shLoan ? 2 : 0) | (p.gunLoan ? 4 : 0) | (p.climb ? 8 : 0) | (p.air ? 16 : 0) | (p.tc ? 32 : 0) | (p.free ? 64 : 0) | (p.pl === 1 ? 128 : 0),
       p.debts.map(d => [KI.indexOf(d.k), r3(d.t), d.max, ST.indexOf(d.st)]),
       p.ack || 0, p.bk ? CD.RUNES.indexOf(p.bk) : -1, r3(p.bt), r3(p.vt || 0), p.hero, r3(p.cds[0]), r3(p.cds[1]), r3(p.slow), r3(p.dash), r3(p.dx), r3(p.dz), r3(p.root), r3(p.puff), r3(p.boost), r3(p.surge), p.back ? [r3(p.back.x), r3(p.back.y), r3(p.back.z)] : 0, r3(p.mute), r3(p.hide), CD.TIMERS.some(k => p[k] > 0) ? CD.TIMERS.map(k => r3(p[k])) : 0, p.jam ? 1 : 0, p.fr, r3(p.chg || 0)
     ]),
@@ -306,7 +306,7 @@
     S.p = a[11].map((q, i) => ({
       i, pos: { x: q[0], y: q[1], z: q[2] }, cell: CD.cellAt(M, q[0], q[2]), vx: q[3], vz: q[4], vy: q[5], kx: q[6], kz: q[7], ang: q[8], pit: q[9], face: q[10], faceT: 0,
       hp: q[11], sh: q[12], ammo: q[13], cd: q[14], stun: q[15], axe: q[17], rev: q[18], carry: KI[q[19]] || null,
-      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: CD.HEROES[q[26]] ? q[26] | 0 : 0, cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], fr: q[42], chg: q[43] || 0, ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), free: q[20] & 64 ? 1 : 0, hist: [],
+      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), pl: q[20] & 128 ? 1 : 0, ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: CD.HEROES[q[26]] ? q[26] | 0 : 0, cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], fr: q[42], chg: q[43] || 0, ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), free: q[20] & 64 ? 1 : 0, hist: [],
       debts: q[21].map(d => ({ k: KI[d[0]], t: d[1], max: d[2], st: ST[d[3]] }))
     }));
     if (M.alts && M.alts[a[23]]) { S.alt = a[23]; M.items = M.alts[a[23]]; } S.frag = a[24].map(t => ({ on: !t, t }));

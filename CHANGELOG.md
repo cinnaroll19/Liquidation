@@ -22,6 +22,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- **Protocol 29.** Beaten to a contract, you can trade a skill once a round: the borrow button turns gold and locks skill 1 for 8 more seconds for one arrow, or skill 2 for 10 more seconds for one layer of shield. No debt. Normal and harder AI use it, easy does not. `?back=0` in the address switches it off
 - The teleporters of Vault Zero no longer lead from one contract to the other. The entrances moved to the corners and the exits to where the entrances were, so the winner of the first contract does not reach the second one sooner than the loser. Between AI players of the same strength, the first to use a contract wins 60% of the rounds instead of 67% (hard) and 56% instead of 63% (Awake)
 - New map names: 退潮港口 is now 殘潮碼頭 (Ebb Pier), 爛尾樓工地 is 未竟高樓 (Half-Built), 打烊的夜市 is 熄燈暗市 (Blackout Market), 雙月深林・小 is 弦月淺林 (Crescent Woods), and 零號清算所 is called Vault Zero in English. Layouts and rules are the same. Saved, exported and received maps with an old name get the new one when they are opened
 - New logo in the lobby and new app icon. Home screens that already have the game keep the old one until it is added again

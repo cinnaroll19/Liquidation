@@ -74,6 +74,7 @@ test('a snapshot restores the same state on the other side', () => {
     CD.Net.unpack(other, wire);
     assert.deepEqual(plain(CD.Net.pack(other)), wire, `after ${m.S.time.toFixed(1)} s`);
   }
+  for (const pl of [0, 1]) { m.S.p[1].pl = pl; CD.Net.unpack(other, JSON.parse(JSON.stringify(CD.Net.pack(m.S)))); assert.equal(other.p[1].pl, pl); }
 });
 
 /* The layout of a snapshot: nesting and position of every field, without the values.

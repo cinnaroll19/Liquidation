@@ -195,6 +195,13 @@
         if (me.ammo ? me.carry === 'gun' : me.sh > 1 && me.carry === 'shield') this.act('grab'); else this.act('use'); return; // 扛在背上也能直接裝備
       }
 
+      // 搶輸了就抵押：看得到對手、手上沒箭，先換一發長弓；對手有箭或自己快倒了，換一層盾。簡單難度不會
+      if (this.lv.skill >= 1 && me.pl === 1 && this.vis && Math.random() < .25) {
+        const can = k => CD.pledge(S, this.i, k) === '', d = CD.cheb(me.cell, op.cell);
+        if (can('gun') && !me.ammo && !me.carry && d > 1 && !(op.sh > 1) && this.los(S, me, op) && this.sim.borrow(this.i, 'gun')) { this.holdT = 0; this.shotT = rand(.35, .6); return; }
+        if (can('shield') && !me.sh && (op.ammo > 0 || me.hp <= 3)) this.sim.borrow(this.i, 'shield');
+      }
+
       // ④ 主動預支施壓（刻意留出被玩家反做空的空檔）
       if (this.lv.pro) this.lend(S, me, op, know);
       if (this.lv.pro && me.debts.length) { this.mode = 'fight'; return this.fight(S, me, op); }

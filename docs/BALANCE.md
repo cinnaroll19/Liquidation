@@ -9,7 +9,7 @@ node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1         
 node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1 --set open=8 --set cap=0  # the rules before
 ```
 
-To play the old rules, add `?open=8&cap=0` to the address. In an online match the host's values count.
+To play the old rules, add `?open=8&cap=0&back=0` to the address. In an online match the host's values count.
 
 ## Contracts open after 5 seconds instead of 8
 
@@ -70,6 +70,18 @@ About 760 to 813 rounds per column, the same AI on both sides:
 | Teleports per round | 0.51 | 0.16 | 0.58 | 0.15 |
 
 A share near 60% is uncertain by ±3.5 points. The length of a round did not change. `tests/maps.test.mjs` keeps every built-in map from getting such a short cut again.
+
+## Trading a skill after being beaten to a contract
+
+Whoever is beaten to a contract, and has used none this round, may trade once: skill 1 is locked for 8 s for one arrow, or skill 2 for 10 s for one layer of shield. `--set back=0` measures the game without it, and `?back=0` in the address plays it that way. Vault Zero with the new teleporters, about 1,160 rounds per column:
+
+| | Hard, without | Hard, with | Awake, without | Awake, with |
+|---|---|---|---|---|
+| The first to use a contract wins | 61.2% | 61.9% | 57.6% | 59.5% |
+| Trades per round | 0 | 0.32 | 0 | 0.23 |
+| Round length, median | 10.4 s | 10.3 s | 11.0 s | 11.2 s |
+
+All differences are within the margin of error of ±3 points: **the trade does not turn more rounds around, at least not in the hands of the AI.** With two arrows or two layers instead of one, the first player won 57.8% and 56.9%, which is still too close to call. If the trade is only possible while the skill is ready, it is used in fewer than one round in ten, because a round lasts only about 4 seconds more after the first contract is used. No people were measured.
 
 ## The storage fee is paid three times a round at most
 

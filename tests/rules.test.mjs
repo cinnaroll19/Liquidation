@@ -181,6 +181,30 @@ test('bulldoze: the builder pushes from either side, and high ground stops the w
   assert.deepEqual(wallAt(n), ['11,10', '11,8', '11,9']);
 });
 
+/* Beaten to a contract: the rival (1) uses one first, then I (0) may trade a skill for an arrow or a layer of shield. */
+const beaten = (k = 'gun') => { const m = setup(); beside(m, 1, m.S.items[k]); m.sim.cmd(1, { a: 'use' }); m.run(.3); m.sim.warp(m.p[1], { x: 21, z: 9 }); return m; };
+
+test('beaten to the bow: skill 1 is locked for 8 s and buys one arrow, once a round and without a debt', () => {
+  const m = beaten(), [me, op] = m.p; assert.equal(m.S.items.gun.on, false); assert.equal(CD.pledge(m.S, 0, 'gun'), ''); assert.equal(CD.pledge(m.S, 1, 'gun'), null);
+  me.cds[0] = 3; m.sim.cmd(0, { a: 'b', k: 0 });
+  assert.deepEqual([me.ammo, me.debts.length, me.sh], [1, 0, 0]); assert.ok(Math.abs(me.cds[0] - 11) < .1); m.run(DT); assert.ok(m.saw('pledge'));
+  assert.equal(CD.pledge(m.S, 0, 'gun'), null); m.sim.cmd(0, { a: 'b', k: 0 }); assert.deepEqual([me.ammo, me.debts.length], [1, 0]);
+  assert.equal(op.ammo, 3);
+});
+
+test('beaten to the shield: skill 2 is locked for 10 s and buys one layer', () => {
+  const m = beaten('shield'), me = m.p[0]; assert.equal(CD.pledge(m.S, 0, 'gun'), null);
+  m.sim.cmd(0, { a: 'b', k: 1 }); assert.deepEqual([me.sh, me.debts.length], [1, 0]); assert.ok(Math.abs(me.cds[1] - 10) < .1);
+});
+
+test('no trade for whoever used a contract first, after a contract was only destroyed or carried, while stunned, or in the next round', () => {
+  const a = beaten(); beside(a, 0, a.S.items.shield); a.sim.cmd(0, { a: 'use' }); a.run(.3); assert.ok(a.p[0].sh > 0); assert.equal(CD.pledge(a.S, 0, 'gun'), null); assert.equal(CD.pledge(a.S, 1, 'shield'), null);
+  const b = setup(); b.p[1].carry = 'gun'; b.S.items.gun.by = 1; b.run(.1); assert.equal(CD.pledge(b.S, 0, 'gun'), null);
+  const c = beaten(); c.p[0].stun = .5; assert.ok(CD.pledge(c.S, 0, 'gun')); c.sim.cmd(0, { a: 'b', k: 0 }); assert.equal(c.p[0].ammo, 0);
+  const d = beaten(); d.sim.startRound(); assert.equal(d.p[0].pl, 0); assert.equal(d.S.p[0].pl, 0);
+  CD.TUNE.back = 0; try { assert.equal(CD.pledge(beaten().S, 0, 'gun'), null); } finally { CD.TUNE.back = 1; }
+});
+
 test('storage fee: a carried contract heals 1 every 2 s, then gives one shield, and stops when put down', () => {
   const m = setup(), p = m.p[0], gun = m.S.items.gun; p.hp = CD.MAXHP - 2; m.run(8.2); beside(m, 0, gun);
   m.sim.cmd(0, { a: 'grab' }); m.run(.1); assert.equal(p.carry, 'gun');
