@@ -394,8 +394,8 @@ test('two tabs of one browser can play each other without a network', T, async t
   // the circuit breaker is decided by the host; the guest sees the same countdown and does not flash a shot that never happens
   await guest.evaluate(() => { window.flash = 0; const V = CD.Game.view, f = V.shoot; V.shoot = function (id, ...q) { if (id === -1) window.flash++; return f.call(this, id, ...q); }; });
   await host.evaluate(() => { const m = CD.Game.sim, S = m.S, o = S.p[1]; S.time = 9; for (let i = 0; i < 3; i++) m.impact(0, 900 + i, { x: o.pos.x, y: o.pos.y + .7, z: o.pos.z }, 0, true, '', 1); S.halt = 3; });
-  await guest.waitForSelector('#halt', { state: 'visible' }); await guest.mouse.click(240, 150);
-  assert.deepEqual(await guest.evaluate(() => [CD.Game.state.halt > 0, document.getElementById('bT').textContent, CD.Game.state.p[1].hp, window.flash]), [true, 'Circuit breaker: hold fire', 4, 0]);
+  await guest.waitForFunction(() => !document.getElementById('halt').hidden && document.getElementById('bT').textContent === 'Circuit breaker: hold fire'); // read together: after 1.4 s the banner may move on to the next message
+  await guest.mouse.click(240, 150); assert.deepEqual(await guest.evaluate(() => [CD.Game.state.halt > 0, CD.Game.state.p[1].hp, window.flash]), [true, 4, 0]);
   await guest.waitForSelector('#halt', { state: 'hidden' }); await guest.waitForTimeout(300); await guest.mouse.click(240, 150); await guest.waitForFunction(() => window.flash === 1);
   assert.deepEqual(v.errors, []);
 });
