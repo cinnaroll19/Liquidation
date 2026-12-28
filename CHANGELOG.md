@@ -30,6 +30,10 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
 
 ### Fixed
+- Phone layout: in a browser that paints transparent gradients black, a black ellipse covered the arena and the round buttons lost their icons. The vignette, the warning arc and the button rings no longer use such gradients; they look the same as before
+- Messages that have faded out are now hidden, so screen readers and tools that read the page do not take "the round has not started" or "contracts open" for the current state. The first one also disappears when the round starts, and an outdated notice no longer waits in the queue
+- When the browser takes the 3D view away, the game says so and pauses matches against the AI. It used to go on with nothing to see
+- Phone: short messages no longer cover the active effect label
 - The light around a player who settled a debt covered them for about a second
 - "No such room" now also mentions that both sides need the same version
 - Being hit by the train could leave you wedged against cover or a barricade. You now fly over low cover and always land on free ground beside the track

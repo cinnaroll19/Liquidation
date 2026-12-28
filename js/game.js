@@ -431,7 +431,7 @@
   const omen = S => early(S) ? OPEN_T : FORGE_T; // 光柱提前幾秒亮
   function borrowBlock(S, i, k) {
     const p = S.p[i];
-    if (S.phase !== 'play' || !p.alive) return TX.no.wait;
+    if (S.phase !== 'play' || !p.alive) return S.phase === 'ready' ? TX.no.wait : TX.no.done;
     if (p.stun > 0) return TX.no.stun;
     if (debtOf(p, k)) return TX.no.owe(NAME[k]);
     if (p.mute > 0) return TX.no.mute(p.mute.toFixed(1));
@@ -1564,7 +1564,7 @@
       this.pl = [0, 1].map(i => this.makePlayer(i)); this.fk = [0, 1].map(i => this.makePlayer(i)); // fk：魔術師的替身，和本人共用同一套畫法才分不出來
       this.initPools(); this.initPost(); this.initGlow();
       this.applyProfile(this.gfx); this.apply();
-      this.cv.addEventListener('webglcontextrestored', () => { if (this.gb) this.bakeGround(this.gb.o.geometry); }); // 手機切到背景再回來，烘好的地面會消失，要重烘
+      this.cv.addEventListener('webglcontextlost', () => { this.lost = true; if (this.onLost) this.onLost(true); }); this.cv.addEventListener('webglcontextrestored', () => { this.lost = false; if (this.gb) this.bakeGround(this.gb.o.geometry); this.r.shadowMap.needsUpdate = true; if (this.onLost) this.onLost(false); }); // 手機切到背景再回來，烘好的地面會消失，要重烘
       if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.resize()).observe(this.cv);
       addEventListener('resize', () => this.resize());
       return this.ok = true;
@@ -2656,7 +2656,13 @@
     lmAt(S, k) { if (!this.isB || !this.lmC) return; const q = this.lmC.width / W, x = k % W, z = (k / W) | 0, r = 3.6; this.lm(S, [Math.max(0, (x - r) * q | 0), Math.max(0, (z - r) * q | 0), Math.min(W * q, (x + r) * q | 0), Math.min(D * q, (z + r) * q | 0)]); this.lmD = true; },
 
     /* —— 手機的光暈與腳下假陰影：各只多一次 draw call —— */
+    /* 暗角、背後警示這類「中間透明」的疊層：逐像素算成圖片，不用 CSS 漸層。有些瀏覽器會把漸層裡的 transparent 畫成黑色，整個戰場就被一塊黑橢圓蓋住 */
+    ell(name, w, h, cx, cy, rx, ry, st) {
+      document.documentElement.style.setProperty(name, 'url(' + cv2(w, h, x => { const I = x.createImageData(w, h); for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) { const t = Math.hypot(((k + .5) / w - cx) / rx, ((j + .5) / h - cy) / ry); let n = 0; while (n < st.length && st[n][0] < t) n++; const a = st[Math.max(0, n - 1)], b = st[Math.min(n, st.length - 1)], u = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; for (let c = 1; c < 5; c++) I.data[i + c - 1] = (a[c] + (b[c] - a[c]) * u) * (c > 3 ? 255 : 1); } x.putImageData(I, 0, 0); }).toDataURL() + ')');
+    },
     initGlow() {
+      this.ell('--vig', 128, 128, .5, .5, .74, .78, [[.58, 5, 11, 18, 0], [.84, 5, 11, 18, .3], [1, 4, 9, 15, .58]]); this.ell('--vigR', 96, 96, .5, .46, .7071, .7637, [[.34, 60, 4, 6, 0], [1, 110, 8, 10, .62]]);
+      for (const [n, r, g, b] of [['--arcA', 255, 176, 64], ['--arcB', 255, 74, 44]]) this.ell(n, 240, 60, .5, 1, .5, 1, [[.77, r, g, b, 0], [.835, r, g, b, 1], [.91, r, g, b, .45], [1, r, g, b, 0]]);
       const n = 72, g = new THREE.BufferGeometry(); for (const [k, m] of [['position', 3], ['color', 3], ['s', 1]]) { const a = new THREE.BufferAttribute(new Float32Array(n * m), m); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
       const m = new THREE.ShaderMaterial({ uniforms: { tA: { value: Tex('glow') }, uH: this.uH = { value: 600 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec3 color;attribute float s;uniform float uH;varying vec3 c;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);p.z+=.6;gl_Position=projectionMatrix*p;gl_PointSize=s*uH/-p.z;}', fragmentShader: 'uniform sampler2D tA;varying vec3 c;void main(){float a=texture2D(tA,gl_PointCoord).a;gl_FragColor=vec4(c*a,1.);}' });
       this.gl = new THREE.Points(g, m); this.gl.frustumCulled = false; this.gl.renderOrder = 4; this.sc.add(this.gl);
@@ -2909,7 +2915,7 @@
     /* 同一種戰報：這台裝置第一次看到給完整說明，之後只報標題、1.1 秒就收。開局、爆倉、引導與訓練場不縮 */
     known(k) { const s = this.seen = this.seen || Maps.read('cdj-ban', null) || {}; if (s[k]) return true; s[k] = 1; Maps.write('cdj-ban', s); return false; },
     /* t = [標題, 副標]；en 英文小字、lore 氛圍短句（同一行，不多佔高度） */
-    show(t, c, o = {}) { const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, d: o.d || 2, en: o.en || '', lore: o.lore || '' }; if (o.key && !drill && !b.alarm && b.pri < 4 && this.known(o.key)) Object.assign(b, { S: '', en: '', lore: '', d: Math.min(b.d, 1.1), brief: true }); if (this.cur && this.cur.pri > b.pri && this.t < 1.4) { this.q = this.q.slice(-1); this.q.push(b); return; } this.play(b); },
+    show(t, c, o = {}) { const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, tag: o.tag || '', d: o.d || 2, en: o.en || '', lore: o.lore || '' }; if (o.key && !drill && !b.alarm && b.pri < 4 && this.known(o.key)) Object.assign(b, { S: '', en: '', lore: '', d: Math.min(b.d, 1.1), brief: true }); if (b.tag) this.q = this.q.filter(x => x.tag !== b.tag); /* 「即將解封」還在排隊就已經解封：舊的不播 */ if (b.pri >= 4) this.q = []; /* 勝負已定，前面排隊的戰況都過期了 */ if (this.cur && this.cur.pri > b.pri && this.t < 1.4) { this.q = this.q.slice(-1); this.q.push(b); return; } this.play(b); },
     play(b) { this.cur = b; this.t = 0; const e = $('banner'); e.classList.remove('on', 'alarm'); void e.offsetWidth; $('bT').textContent = b.T; $('bS').textContent = b.S || ''; $('bE').textContent = b.en; $('bL').textContent = b.lore; $('bX').hidden = !b.en && !b.lore; e.style.setProperty('--bc', b.c); if (b.alarm) e.classList.add('alarm'); cls(e, 'brief', !!b.brief); e.style.marginTop = ''; e.classList.add('on'); this.f = true; },
     /* 手機：橫幅不蓋住負債卡、引導卡。直向往下挪到卡片下方，橫向空間不夠就讓被蓋到的那邊先淡出 */
     fit(e) {
@@ -2981,17 +2987,19 @@
     if (memo.get(id + 'ic') !== ic) { memo.set(id + 'ic', ic); $(id + 'I').innerHTML = CD.icon(ic); } put(id + 'T', tx);
     if (memo.get(id) !== state + color) { memo.set(id, state + color); const b = $(id); b.className = b.dataset.base + ' ' + state + (b.classList.contains('dn') ? ' dn' : ''); b.style.setProperty('--c', color || 'var(--dim)'); }
   }
+  /* 冷卻進度：--cd 給電腦版的簾幕，--cn 給手機版的 SVG 圓環（描線長度不能用百分比） */
+  const setCd = (id, v) => { const s = $(id).style; s.setProperty('--cd', v); s.setProperty('--cn', parseFloat(v)); };
   function actions(S, p) {
     const live = S.phase === 'play' && p.alive, u = live ? useTarget(S, me) : null, c = live ? chopTarget(S, me) : null, g = live ? grabTarget(S, me) : null;
     const k = !u ? 'idle' : u.act === 'take' ? u.k : u.cold ? 'cold' : u.act, d = USE[k];
     btn('bUse', d[0], d[1], d[3], d[2]);
     In.use = u && u.act !== 'none' ? u.at : null; In.useC = d[2] || '#fff'; In.chop = c; In.grab = g && g.act !== 'drop' ? g.at : null;
     btn('bChop', 'axe', HT.chop, c && p.axe <= 0 ? 'glow' : '', '#a8dc6a'); put('bChopC', p.axe > 0 ? p.axe.toFixed(1) : '');
-    const cd = (p.axe / AXE * 100).toFixed(0) + '%'; if (memo.get('axe') !== cd) { memo.set('axe', cd); $('bChop').style.setProperty('--cd', cd); }
+    const cd = (p.axe / AXE * 100).toFixed(0) + '%'; if (memo.get('axe') !== cd) { memo.set('axe', cd); setCd('bChop', cd); }
     skillBtn(S, p, live);
     btn('bGrab', 'carry', !g ? HT.grab.idle : g.act === 'drop' ? (isBush(S, p.cell) ? S.M.theme === 'vault' ? HT.grab.veil : HT.grab.hide : HT.grab.drop) : g.act === 'lift' ? HT.grab.lift : HT.grab.push, g && (g.act !== 'push' || g.ok) ? 'glow' : '', '#ffc860');
     cls($('bFire'), 'off', !live || !!p.carry || p.stun > 0); cls($('bFire'), 'sn', p.ammo > 0); put('bFireT', p.carry ? HT.fire.carry : In.shot && In.shot.far && !In.drag ? HT.fire.cancel : In.drag || In.shot && In.hold ? (p.ammo ? HT.fire.release : In.chg >= CD.CHG ? HT.fire.heavy : HT.fire.charge) : p.ammo ? HT.fire.bow(p.ammo) : In.far > LOCK ? HT.fire.drag : HT.fire.idle); cls($('bFire'), 'full', !!In.shot && In.chg >= CD.CHG);
-    const fc = p.cd > 0 ? (p.cd / (p.ammo ? 1 : p.cd > .55 ? .8 : .55) * 100).toFixed(0) + '%' : '0%'; if (memo.get('fcd') !== fc) { memo.set('fcd', fc); $('bFire').style.setProperty('--cd', fc); }
+    const fc = p.cd > 0 ? (p.cd / (p.ammo ? 1 : p.cd > .55 ? .8 : .55) * 100).toFixed(0) + '%' : '0%'; if (memo.get('fcd') !== fc) { memo.set('fcd', fc); setCd('bFire', fc); }
     KINDS.forEach((k, i) => {
       const id = 'b' + (i + 2), b = $(id), no = borrowBlock(S, me, k), own = debtOf(p, k);
       cls(b, 'off', !!no && !own); cls(b, 'own', !!own); put(id + 'T', own ? own.t.toFixed(1) : S.phase === 'play' && CD.early(S) ? HT.borT[k](Math.ceil(S.items[k].re)) : HT.bor[i]); b.title = no || HT.borTip(NAME[k]);
@@ -3010,7 +3018,7 @@
     CD.HEROES[p.hero].k.forEach((k, s) => {
       const id = 'bSk' + s, cd = p.cds[s], r = live && cd <= 0 && p.stun <= 0 && !p.climb && !CD.hushed(p) && !(p.cast > 0) && (k !== 'suture' || p.hp < CD.MAXHP) && (k !== 'stay' || p.debts.length || p.hp < CD.MAXHP) && (k !== 'trip' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.TRIPR)) && !(p.carry && k === 'parcel') && (k !== 'freeze' || S.items.gun.on || S.items.shield.on) && !(p.root > 0 && (k === 'dash' || k === 'rewind' || k === 'swap')) && !(p.carry && (k === 'dash' || k === 'hook' || k === 'rewind' || k === 'swap')) && (k !== 'swap' || !!In.swp) && (k !== 'bull' || !!In.bp) && (k !== 'stay' || p.debts.length > 0) && (k !== 'mute' || (View.pl[1 - me].seen && Math.hypot(S.p[1 - me].pos.x - p.pos.x, S.p[1 - me].pos.z - p.pos.z) <= CD.HUSHR));
       btn(id, k, CD.SK[k].m || CD.SK[k].n, r ? 'glow' : '', k === 'bull' && In.bl ? '#ffc040' : s ? '#d8a8ff' : '#8fd8ff'); put(id + 'C', cd > 0 ? Math.ceil(cd) : ''); if (memo.get(id + 'n') !== k) { memo.set(id + 'n', k); $(id).title = CD.SK[k].n + '：' + CD.SK[k].d; }
-      const c = (cd / CD.SK[k].cd * 100).toFixed(0) + '%'; if (memo.get(id + 'k') !== c) { memo.set(id + 'k', c); $(id).style.setProperty('--cd', c); }
+      const c = (cd / CD.SK[k].cd * 100).toFixed(0) + '%'; if (memo.get(id + 'k') !== c) { memo.set(id + 'k', c); setCd(id, c); }
     });
   }
   function hud(S, dt) {
@@ -3132,7 +3140,8 @@
         In.cut = null; In.ping = null; In.echo = {}; In.rear = null; View.cut = true; View.bu.forEach(o => { o.g.visible = false; }); View.pl.forEach(o => { o.imp = false; o.jp = null; });
         if (mode === 'client') for (const k of GOODS2) S.know[me][k] = { st: 'gone' };
         if (!quiet) { Ban.clear(); Liq.clear(); } break;
-      case 'go': if (e.o) CD.TUNE.open = e.o; X.go(); B([ET.go[0], drill ? '' : (S.M.alts ? ET.goMap : ET.goAt)(CD.TUNE.open)], Y, { d: S.M.alts ? 2 : 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
+      case 'go': if (e.o) CD.TUNE.open = e.o; if ($('toast').textContent === TX.no.wait) $('toast').classList.remove('on'); // 倒數時按出來的「回合尚未開始」不留到開打後
+        X.go(); B([ET.go[0], drill ? '' : (S.M.alts ? ET.goMap : ET.goAt)(CD.TUNE.open)], Y, { d: S.M.alts ? 2 : 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
       case 'shot': {
         const col = COL.p[e.p], sn = e.w === 1, rr = !mine && !quiet && S.p[me].alive && !CD.inFront(S.p[me], e.a) && (In.rear = { x: e.a.x, z: e.a.z, t: .9 }), done = mode === 'client' && mine && performance.now() - (In.shotAt || -1e9) < 450; if (done) In.shotAt = 0; else if (sn) X.sniper(); else if (e.hv) X.heavy(); else X.pistol(); if (!fx) break;
         if (!done) { View.pl[e.p].kick = 1; muzzle(e.a, e.g, sn, col); if (!sn) View.shoot(e.id, e.p, e.a, e.g, e.v, col, P.y, e.hv); if (mine && !quiet) View.bump(sn ? .42 : e.hv ? .34 : .16); }
@@ -3209,8 +3218,8 @@
       case 'surge': if (seen) { X.surge(); if (fx) { View.ring(P.x, P.y - .1, P.z, 0x9ad8ff, 1.4, .32, .9); View.spark(P.x, P.y + .4, P.z, 0x9ad8ff, 16, 2.6); } } break;
       case 'tgt': X.hit(); if (fx) { View.spark(e.x, e.y, e.z, 0xffe0a0, e.s ? 40 : 22, 4); View.shard(e.x, e.y, e.z, 0xd8c090, e.s ? 26 : 12, 3, .7); View.ring(e.x, e.y - .6, e.z, 0xffd860, 1, .3, .8); } Ban.show([ET.tgt(e.d), S.st.run > 1 ? ET.run(S.st.run) : ''], Y, { d: .8 }); break;
       case 'back': { const c = View.pl[e.p]; c.pos.set(P.x, P.y, P.z); c.imp = false; c.dead = 0; c.vis = true; if (e.p === me) { View.cut = true; In.hist.length = 0; } if (fx) { View.column(P.x, P.y, P.z, e.p === me ? COL.gn || 0x8ae06a : 0xffb060, .4, .6); View.ring(P.x, P.y, P.z, 0xffd8a0, 1.4, .4, .7); } break; }
-      case 'omen': X.lift(); B(ET.omen(CD.OPEN_T), Y, { d: 1.7 }); if (!quiet && !drill && !Maps.read('cdj-yq', 0)) { Maps.write('cdj-yq', 1); toast(TX.first, 5.5); } break;
-      case 'open': X.take(); B(ET.open, Y, { d: 1.6 }); if (fx) for (const k of GOODS2) { const h = S.M.items[k]; if (h) View.column(h.x, gy(h.x, h.z), h.z, TINT_N[k], .4, .7); } break;
+      case 'omen': X.lift(); B(ET.omen(CD.OPEN_T), Y, { d: 1.7, tag: 'seal' }); if (!quiet && !drill && !Maps.read('cdj-yq', 0)) { Maps.write('cdj-yq', 1); toast(TX.first, 5.5); } break;
+      case 'open': X.take(); B(ET.open, Y, { d: 1.6, tag: 'seal' }); if (fx) for (const k of GOODS2) { const h = S.M.items[k]; if (h) View.column(h.x, gy(h.x, h.z), h.z, TINT_N[k], .4, .7); } break;
       case 'forge': X.lift(); B(ET.forge(SHORT[e.k]), TINT[e.k], { d: 1.7 }); break;
       case 'echo': { // 真貨被搬走、又有人欠這筆債：大概位置每 3 秒閃一下
         const m = S.know[me][e.k], q = S.items[e.k]; if (quiet || !S.p[me].alive || (m && (m.st === 'me' || (m.st !== 'gone' && m.x === q.x && m.z === q.z)))) break; // 已經知道在哪就不提示
@@ -3525,7 +3534,7 @@
   /* 模擬直接跟著螢幕更新率走（60／90／120Hz 都一樣順），一幀過長時切成小步保持準確 */
   function advance(dt) {
     if (mode === 'client') { if (V) { Pred.run(dt); Buf.run(); } return; }
-    if (!sim || (mode !== 'host' && (document.hidden || (mode === 'solo' && (Lay.on || shown('menu')) && sim.S.phase !== 'match')))) return;
+    if (!sim || (mode !== 'host' && (document.hidden || (mode === 'solo' && (Lay.on || shown('menu') || View.lost) && sim.S.phase !== 'match')))) return;
     if (mode !== 'menu') sim.cmd(me, inCmd());
     const n = Math.max(1, Math.ceil(dt * 60 - .05)), h = dt / n;
     for (let i = 0; i < n; i++) {
@@ -4068,6 +4077,7 @@
     const z = +Maps.read('cdj-zf', 1); View.zf = z >= .6 && z <= 1.7 ? z : 1;
     applyGfx(Maps.read('cdj-gfx', 'auto'));
     document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal(NT.noGL);
+    { let t = 0; View.onLost = on => { clearTimeout(t); $('glx').hidden = !on || mode === 'edit'; $('glxB').hidden = true; if (!on) return; $('glxP').textContent = mode === 'solo' ? NT.glxSolo : NT.glxNet; t = setTimeout(() => { $('glxP').textContent = NT.glxLong; $('glxB').hidden = false; }, 4000); }; $('glxB').addEventListener('click', () => location.reload()); }
     bindInput(); bindNet(); bindMenu(); CD.Editor.init(); applyTouch(); View.onSize = layout; last = rl = raf = performance.now(); toMenu(); View.prime(); drawHeroes(); startPump(); requestAnimationFrame(loop);
     if (/^http/.test(location.protocol) && root.top === root) { // 自己架站時可以「加入主畫面」：全螢幕開啟，圖示在 icons/
       const e = document.createElement('link'); e.rel = 'manifest'; e.href = 'manifest.json'; document.head.appendChild(e);

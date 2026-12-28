@@ -3,6 +3,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { serve } from '../../tools/serve.mjs';
 import { ROOT, loadEngine } from '../helpers/engine.mjs';
@@ -58,6 +59,37 @@ test('phone, landscape: touch controls fit on the screen', T, async t => {
     assert.ok(r && r.x >= 0 && r.y >= 0 && r.x + r.width <= 844 && r.y + r.height <= 390, id + ' ' + JSON.stringify(r));
     assert.ok(r.width >= 44 && r.height >= 34, id + ' is too small to tap: ' + JSON.stringify(r));
   }
+  assert.deepEqual(v.errors, []);
+});
+
+/* A tester's browser painted `transparent` inside CSS gradients as solid black: the vignette became a black ellipse over the arena and the round
+   buttons turned into black discs. Do the same to our style sheet and check that the arena and the button icons can still be seen. */
+const blackGradients = css => css.replace(/\{([^{}]*gradient[^{}]*)\}/g, (m, d) => '{' + d.split(';').filter(q => !/mask/.test(q)).map(q => /gradient/.test(q) ? q.replace(/transparent|rgba\([^)]*,\s*0(\.0+)?\)/g, '#000') : q).join(';') + '}');
+test('phone, portrait: the arena stays visible in a browser that paints transparent gradients black', T, async t => {
+  const v = await visitor(t, { width: 400, height: 820, touch: true, saved: { 'cdj-ori': '"port"' } }), css = blackGradients(readFileSync(path.join(ROOT, 'style.css'), 'utf8'));
+  await v.ctx.route(/\/style\.css/, r => r.fulfill({ contentType: 'text/css', body: css }));
+  const p = await v.open(); await p.tap('#bSolo'); await playing(p);
+  await p.evaluate(() => { const m = CD.Game.sim; m.bots = [null, null]; m.warp(m.S.p[0], { x: 9, z: 9 }); m.step = () => {}; }); await p.waitForTimeout(600);
+  /** Average brightness (0 to 255) of a part of the screen, and the brightest pixel in it. */
+  const light = async clip => p.evaluate(async src => {
+    const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, i.width, i.height).data; let s = 0, top = 0; for (let k = 0; k < d.length; k += 4) { const l = (d[k] + d[k + 1] + d[k + 2]) / 3; s += l; top = Math.max(top, l); } return [s / (d.length / 4), top];
+  }, 'data:image/png;base64,' + (await p.screenshot({ clip })).toString('base64'));
+  const mid = await light({ x: 100, y: 250, width: 200, height: 200 }); assert.ok(mid[0] > 20, 'the middle of the arena is black: ' + mid);
+  for (const id of ['#bSk0', '#bSk1', '#bFire']) { const r = await p.locator(id).boundingBox(), l = await light({ x: r.x + 8, y: r.y + 8, width: r.width - 16, height: r.height - 16 }); assert.ok(l[1] > 120, id + ' shows no icon: ' + l); }
+  assert.deepEqual(v.errors, []);
+});
+
+test('messages that have faded out cannot be read as if they were current; losing the 3D view pauses the match', T, async t => {
+  const v = await visitor(t, { width: 400, height: 820, touch: true, saved: { 'cdj-ori': '"port"', 'cdj-yq': '1' } }), p = await v.open(); await p.tap('#bSolo');
+  await p.waitForFunction(() => CD.Game.state?.phase === 'ready'); await p.evaluate(() => { CD.Game.sim.emit('toast', { p: 0, m: CD.TX.no.wait }); });
+  const read = id => p.evaluate(id => document.getElementById(id).innerText.trim(), id);
+  await p.waitForFunction(() => document.getElementById('toast').innerText === CD.TX.no.wait); await playing(p); await p.evaluate(() => { CD.Game.sim.bots = [null, null]; }); await p.waitForTimeout(400);
+  assert.equal(await read('toast'), '', '"the round has not started" is still there after the start');
+  await p.waitForFunction(() => /^原契解封/.test(document.getElementById('banner').innerText)); await p.waitForFunction(() => CD.Game.state.time > 7.6); assert.ok(!/解封/.test(await read('banner')), await read('banner'));
+  await p.evaluate(() => { window.gl = CD.View.r.getContext().getExtension('WEBGL_lose_context'); gl.loseContext(); }); await p.waitForSelector('#glx:not([hidden])');
+  const t0 = await p.evaluate(() => CD.Game.state.time); await p.waitForTimeout(700); assert.equal(await p.evaluate(() => CD.Game.state.time), t0, 'the match goes on although nothing can be seen');
+  await p.evaluate(() => gl.restoreContext()); await p.waitForSelector('#glx', { state: 'hidden' }); await p.waitForFunction(t => CD.Game.state.time > t, t0);
   assert.deepEqual(v.errors, []);
 });
 

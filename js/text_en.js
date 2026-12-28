@@ -82,7 +82,7 @@
     ],
 
     no: {
-      wait: 'The round has not started', stun: 'Stunned: you cannot borrow', owe: d => d + ' is still open', mute: s => 'Silenced for ' + s + ' s', full: 'You already have 2 debts, the limit',
+      wait: 'The round has not started', done: 'This round is already over', stun: 'Stunned: you cannot borrow', owe: d => d + ' is still open', mute: s => 'Silenced for ' + s + ' s', full: 'You already have 2 debts, the limit',
 
       early: (g, s) => g + ' opens in ' + s + ' s', reforge: (g, s) => g + ' reforges in ' + s + ' s',
       iced: s => 'Contract frozen for ' + s + ' s', muteShort: 'Silenced: you cannot short', myIce: 'You froze this contract. Wait for it to thaw',
@@ -214,7 +214,8 @@
       joined: k => 'Rival joined (' + k + ')', linked: 'Connected to the host. Getting the map…', ask: 'Your rival asks to restart: open the menu and choose Restart', ver: 'You and your rival have different versions. Please reload the page.', badMap: e => 'The map received is broken: ' + e, synced: n => 'Map received: ' + n, ended: w => 'Online match over: ' + w,
       qSeek: t => 'Finding rival ' + t, qBad: 'Reconnecting', qTip: 'Looking for a rival. Fight the AI meanwhile; you switch over after a 3 second countdown', qHit: 'Rival found', qFoe: n => 'Rival: ' + n, qNext: 'They left. Looking for the next one', qGone: w => w + ' Looking for the next one, fight the AI meanwhile', qIdle: 'No input for a while, so the search has stopped', qStop: 'Search stopped', qLeft: ' Press Quick match again to find someone else.',
       manual: 'Copy it by hand', copied: 'Copied', copy: 'Copy room code', copiedL: 'Link copied', link: 'Send invite link', share: 'LIQUIDATION 清算', waitCode: 'Waiting for a room code.', waitAgain: 'Waiting for your rival…', asked: 'Asked the host to restart', noFull: 'Full screen is not available', timeout: 'Timed out. Your rival did not answer.',
-      no3: 'Three.js did not load. The first visit needs a connection to fetch the 3D library. Check it and reload.', noGL: 'This browser cannot use WebGL right now. Turn on hardware acceleration, or use a recent Chrome, Safari, Edge or Firefox.'
+      no3: 'Three.js did not load. The first visit needs a connection to fetch the 3D library. Check it and reload.', noGL: 'This browser cannot use WebGL right now. Turn on hardware acceleration, or use a recent Chrome, Safari, Edge or Firefox.',
+      glxSolo: 'The browser took the 3D view away for a moment. The match is paused and continues once it is back.', glxNet: 'The browser took the 3D view away for a moment. The online match is still running. Restoring it now.', glxLong: 'It has not come back. Reload the page and start a new match.'
     },
     lay: { keys: { b2: 'Bow', b3: 'Shield', bChop: 'Chop', bSk0: 'Skill 1', bSk1: 'Skill 2', bGrab: 'Carry', bUse: 'Use', bFire: 'Shoot', mm: 'Minimap', sys: 'Camera and menu', stick: 'Stick' }, saved: 'Layout saved', same: 'Layout unchanged', hint: 'Drag to move, pinch to resize', stick: v => 'Stick: ' + v, fix: 'Fixed', float: 'Floating' },
     net: {
@@ -242,6 +243,7 @@
       title: 'LIQUIDATION', sub: '清算', r1: 'Round 1', zoomIn: 'Zoom in', zoomOut: 'Zoom out', rotL: 'Turn camera left', rotR: 'Turn camera right', mute: 'Mute', menu: 'Menu',
       trSet: 'Training<kbd>G</kbd>', trCd: 'No cooldown', trGod: 'Invincible', me: 'You', op: 'Rival', act: 'Mode', spot: 'Place', trHeroMe: 'Your hero, changes at once', trHeroOp: 'Rival hero', trAct: 'What the rival does: stand, walk, or fight as an AI', trActNote: 'Easy, Normal, Hard: the AI fights back', trSpot: 'Where the rival stands', trFgod: 'Invincible rival', trReset: 'Reset field', trLoan: 'Make rival borrow', trGuide: 'Show exercises',
       gdA: 'Two contract exercises', gdT: 'Contract exercises', skip: 'Skip', gdLoan: 'Make the dummy borrow', ledger: 'Your debts', expose: 'Rival debts', opts: 'Settings', idSet: 'Name', spin: '↻ Drag to turn',
+      glx: '3D view interrupted', glxB: 'Reload',
       legend: '<kbd>WASD</kbd>Move <kbd>Left button</kbd>Shoot (hold to charge) <kbd>Wheel</kbd>Zoom', b2: 'Borrow the Arcane Longbow', b3: 'Borrow the Undying Shield', fire: 'Shoot: tap for a quick shot, hold half a second, flick and let go for a heavy shot',
       keys: 'Edit buttons', smaller: 'Smaller', bigger: 'Bigger', size: 'Size', reset: 'Reset', cancel: 'Cancel', done: 'Done',
       back: 'Main menu', mapName: 'Map name', undo: 'Undo', redo: 'Redo', file: 'Save / load', brush: 'Brush', mapSize: 'Map size', mirror: 'Mirror', tide: 'Tides', dark: 'Blackout', dry: 'Dry', restore: 'Restore', fit: 'Reset zoom', viewL: 'Turn view left', viewR: 'Turn view right', edTest: 'Test against AI', edHost: 'Host this map',

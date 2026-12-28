@@ -99,7 +99,7 @@
 
     /* ── 規則擋下動作時的原因（game.js 規則層） ── */
     no: {
-      wait: '回合尚未開始', stun: '暈眩中，無法預支', owe: d => d + '尚未結清', mute: s => '當庭緘默，剩 ' + s + ' 秒', full: '負債已達上限 2 筆',
+      wait: '回合尚未開始', done: '本回合已經結束', stun: '暈眩中，無法預支', owe: d => d + '尚未結清', mute: s => '當庭緘默，剩 ' + s + ' 秒', full: '負債已達上限 2 筆',
       
       early: (g, s) => g + ' ' + s + ' 秒後解封', reforge: (g, s) => g + '重鑄中，剩 ' + s + ' 秒',
       iced: s => '原契遭凍結，剩 ' + s + ' 秒', muteShort: '當庭緘默，無法做空', myIce: '原契由你凍結，解凍後才能做空',
@@ -242,7 +242,8 @@
       joined: k => '對手已加入（' + k + '）', linked: '已連上 Host，正在同步地圖…', ask: '對手要求重新開局：開啟選單按「重新開局」', ver: '雙方的遊戲版本不同，請重新整理網頁。', badMap: e => '收到的地圖有誤：' + e, synced: n => '已同步地圖「' + n + '」', ended: w => '連線對戰已結束：' + w,
       qSeek: t => '尋找對手 ' + t, qBad: '連不上，重試中', qTip: '正在尋找對手，先和 AI 打。找到人會倒數 3 秒換過去', qHit: '找到對手', qFoe: n => '對手：' + n, qNext: '對方離開了，繼續找下一位', qGone: w => w + '正在找下一位，先和 AI 打', qIdle: '太久沒有動作，已停止尋找對手', qStop: '已停止尋找對手', qLeft: '想找下一位，再按一次「快速匹配」。',
       manual: '請手動複製', copied: '已複製', copy: '複製房號', copiedL: '連結已複製', link: '傳邀請連結', share: '清算 LIQUIDATION', waitCode: '等待輸入房號。', waitAgain: '等待對手同意…', asked: '已向 Host 請求重新開局', noFull: '這裡無法全螢幕', timeout: '連線逾時，對手沒有回應。',
-      no3: 'Three.js 載入失敗。首次開啟需要網路下載 3D 函式庫，請確認網路後重新載入。', noGL: '這個瀏覽器目前無法使用 WebGL。請開啟硬體加速，或改用新版 Chrome、Safari、Edge、Firefox。'
+      no3: 'Three.js 載入失敗。首次開啟需要網路下載 3D 函式庫，請確認網路後重新載入。', noGL: '這個瀏覽器目前無法使用 WebGL。請開啟硬體加速，或改用新版 Chrome、Safari、Edge、Firefox。',
+      glxSolo: '瀏覽器暫時收走了 3D 畫面，對戰已暫停，恢復後會自動繼續。', glxNet: '瀏覽器暫時收走了 3D 畫面，連線對戰仍在進行，正在恢復。', glxLong: '還沒有恢復。請重新整理頁面，再開一場。'
     },
     lay: { keys: { b2: '借弓', b3: '借盾', bChop: '砍樹', bSk0: '技能一', bSk1: '技能二', bGrab: '攜帶／放置', bUse: '互動', bFire: '射擊', mm: '小地圖', sys: '鏡頭與選單', stick: '搖桿' }, saved: '按鍵配置已儲存', same: '按鍵配置未變更', hint: '拖曳按鍵移動，雙指縮放', stick: v => '搖桿：' + v, fix: '固定', float: '浮動' },
     net: {
@@ -272,6 +273,7 @@
       title: '清算', sub: 'LIQUIDATION', r1: '第 1 回合', zoomIn: '鏡頭拉近', zoomOut: '鏡頭拉遠', rotL: '鏡頭左轉 90 度', rotR: '鏡頭右轉 90 度', mute: '關閉音效', menu: '選單',
       trSet: '訓練設定<kbd>G</kbd>', trCd: '無冷卻', trGod: '無敵', me: '我方', op: '對手', act: '動作', spot: '位置', trHeroMe: '我的英雄，立即更換', trHeroOp: '對手英雄', trAct: '對手動作：站立、走動，或由 AI 還擊', trActNote: '簡單、普通、困難：AI 會還擊', trSpot: '對手站的位置', trFgod: '對手無敵', trReset: '重置場地', trLoan: '令對手預支', trGuide: '重看練習',
       gdA: '兩項契約練習', gdT: '契約練習', skip: '跳過', gdLoan: '令木人預支', ledger: '負債契約', expose: '對手負債', opts: '設定', idSet: '設定 ID', spin: '↻ 拖曳旋轉',
+      glx: '3D 畫面中斷', glxB: '重新整理',
       legend: '<kbd>WASD</kbd>移動　<kbd>左鍵</kbd>射擊（按住蓄力）　<kbd>滾輪</kbd>縮放', b2: '預支武器債：奧術長弓', b3: '預支護盾債：不朽神盾', fire: '射擊：輕點快打，按住半秒後甩出放開為重擊',
       keys: '自訂按鍵', smaller: '縮小', bigger: '放大', size: '大小', reset: '重設', cancel: '取消', done: '完成',
       back: '返回主選單', mapName: '地圖名稱', undo: '復原', redo: '重做', file: '存檔／載入', brush: '筆刷', mapSize: '地圖尺寸', mirror: '對稱', tide: '漲退潮', dark: '跳電', dry: '乾地', restore: '還原預設', fit: '重設縮放', viewL: '視角左轉 90 度', viewR: '視角右轉 90 度', edTest: '直接對戰 AI 試玩', edHost: '用這張圖開連線房',
