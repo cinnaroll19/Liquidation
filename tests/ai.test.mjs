@@ -100,3 +100,10 @@ test('awake: the AI turns the hourglass when both skills are spent and nobody is
     m.S.items.gun.on = m.S.items.shield.on = false; me.cds = [12, 12]; m.run(4, () => { op.hide = 9; }); if (m.events.some(e => e.e === 'glass' && e.p === 1)) n++; } return n; };
   assert.ok(turned(3) >= 5, 'awake'); assert.equal(turned(2), 0);
 });
+
+test('awake: when behind, the AI waits next to the coming rune; when ahead, it does not know about it', () => {
+  const near = (level, mine, his) => { let n = 0; for (let s = 0; s < 8; s++) { const CD = loadEngine({ seed: 900 + s }), m = startMatch(CD, CD.Maps.TEMPLATES[0]), [op, me] = m.p, r = m.S.rune, c = m.S.M.rs[r.at], x = c.x + (c.x > 12 ? 4 : -4);
+    m.sim.warp(op, { x: 0, z: 0 }); m.sim.warp(me, { x, z: c.z }); m.S.items.gun.on = m.S.items.shield.on = false; me.hp = mine; op.hp = his; r.t = 5; const bot = new CD.Bot(m.sim, 1, false, level); m.sim.bots = [null, bot]; bot.useSkill = () => {};
+    let seen = false; m.run(3, () => { op.hide = 9; me.hp = mine; r.on || r.t < 2.2 ? 0 : seen = seen || bot.mode === 'rune'; }); if (seen) n++; } return n; };
+  assert.ok(near(3, 3, 6) >= 6, 'behind'); assert.equal(near(3, 6, 3), 0); assert.equal(near(2, 3, 6), 0);
+});

@@ -85,6 +85,24 @@ More than 7,000 random pushes on all eleven maps, with the rival standing, walki
 
 The poured wall is three tiles wide, so stepping aside late seldom helps; shooting it is the counter, two shots per tile. It has to be placed first, where the rival can see it.
 
+## Runes and the hourglass
+
+A round that got past the opening often had nothing left to go for but the opponent. Runes now appear after 6 seconds instead of 9, and 5 seconds after the last one was taken instead of 14. Whoever is 2 health behind sees the next one early; the leader sees it only once it is there.
+
+Awake against Awake, three maps, about 840 rounds each (± is the 95 % interval):
+
+| | Before | After |
+|---|---|---|
+| Time after 9 s with no rune, contract or debt to play for | 55 % | 10 % |
+| Runes per round | 0.70 | 1.19 |
+| Of the runes taken at 2 health apart, share taken by the player behind | 55 % ±5 | 75 % ±4 |
+| Rounds won by the first player to fall 2 behind | 32 % ±3 | 34 % ±3 |
+| Median round | 12.5 s | 10.7 s |
+
+So there is more to fight over, and the player behind gets there first more often, but this does not turn more rounds around. Rounds also end sooner. These are AI matches; no human matches have been measured.
+
+The hourglass altar did nothing unless somebody had borrowed. Standing on it for 2 seconds now readies both of your skills. With Hard on both sides it was turned in 4 % of rounds before and in 13 % after.
+
 ## Heroes
 
 Share of rounds won, normal and hard together, Zero Clearing House, ±5 points each:

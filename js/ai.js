@@ -217,9 +217,10 @@
       if (!(this.vis && me.hp < 3) && this.altar(S, me, op)) return;
 
       // 符文：快出現或已經出現，而且走得到就去搶
-      const rn = S.rune, rc = S.M.rs && S.M.rs[rn.at];
+      const rn = S.rune, rc = S.M.rs && S.M.rs[rn.at], back = this.lv.pro && op.hp - me.hp >= 2; // back：落後時提早看得到下一個，先躲到旁邊等
       const bold = S.time > 30; // 拖太久就不搶符文、不埋伏，直接找對方打，避免兩邊隔著牆僵持
-      if (rc && !bold && !me.carry && !me.bk && (rn.on || rn.t < 1.8)) { const n = this.cost(S, me, rc); if (n < (this.vis ? 1.8 : this.greed) && n > rn.t - .8) { this.mode = 'rune'; this.goal = rc; return; } }
+      if (rc && !bold && !me.carry && !me.bk && (rn.on || rn.t < Math.min(back ? 6 : 1.8, CD.runeLead(S, this.i)))) { const n = this.cost(S, me, rc); if (n < (back ? Math.max(3, this.greed) : this.vis ? 1.8 : this.greed) && n > rn.t - (back ? 3 : .8)) {
+        this.mode = 'rune'; this.goal = rc; if (back && !rn.on && rn.t > .5) { const k = rn.at + '/' + S.round + '/' + Math.round(S.time - rn.t); if (this.nk !== k) { this.nk = k; this.nookC = this.nook(S, me, rc); } if (this.nookC) this.goal = CD.same(this.nookC, me.cell) ? null : this.nookC; } return; } }
 
       // 碎片：沒看到人時順路去撿；手上已有 1 片，或欠著債想拖時間，就肯多走一點
       if (S.frag.length && !me.carry && !bold && !this.vis && !(this.last && S.time - this.last.t < 3 && CD.cheb(this.last, me.cell) < 24)) { // 附近剛看過人就不去撿，免得在轉角來回猶豫
@@ -276,6 +277,15 @@
         if (Math.random() < p && this.sim.borrow(this.i, 'gun')) { this.holdT = 2.5; this.shotT = rand(.42, .6); return; }
       }
       if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && me.hp <= 4 && !me.sh) { const n = this.cost(S, me, s); if (n < 3 && Math.random() < .3 && this.sim.borrow(this.i, 'shield')) this.holdT = .5; }
+    }
+    /* 符文附近 3 格內、對手大概看不到的角落：樹林最好，其次是掩體後面 */
+    nook(S, me, rc) {
+      const M = S.M, l = this.last || { x: (M.W - 1) / 2, z: (M.D - 1) / 2 }, lx = Math.round(l.x), lz = Math.round(l.z), eye = M.lv[lz * M.W + lx]; let b = null, bs = -1e9;
+      for (let z = Math.max(0, rc.z - 3); z <= Math.min(M.D - 1, rc.z + 3); z++) for (let x = Math.max(0, rc.x - 3); x <= Math.min(M.W - 1, rc.x + 3); x++) {
+        const k = z * M.W + x; if (!CD.walkable(S, x, z) || M.lv[k] !== M.lv[rc.z * M.W + rc.x]) continue; const n = this.cost(S, me, { x, z }); if (n > 6) continue;
+        const s = (M.g[k] === 'b' ? 3 : 0) + (CD.lineClear(S, { x: lx, z: lz }, { x, z }, eye) ? 0 : 3) - Math.hypot(x - rc.x, z - rc.z) * .5 - n * .6; if (s > bs) { bs = s; b = { x, y: M.lv[k], z }; }
+      }
+      return b;
     }
     bushes(S) {
       if (this.bu && this.buM === S.M) return this.bu; const o = [], M = S.M; this.buM = M;

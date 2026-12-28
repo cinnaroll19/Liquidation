@@ -96,6 +96,7 @@
     },
 
     hud: {
+      runeOnly: (n, s) => 'Only you can see this: ' + n + ' in ' + s + ' s',
       liqTag: ' · LIQUIDATION',
       myS: { liq: 'Kill them first', iced: 'Frozen', gone: 'Track the echo', me: 'Settle now', foe: 'Settle up close', at: 'Touch contract' },
       hisS: { liq: 'Going under', iced: 'Frozen', gone: 'Track the echo', me: 'Take it away', foe: 'Stop them', at: 'Short it!' },
@@ -259,7 +260,7 @@
       bush: ['Trees', 'Every map', 'You are hidden inside. A rival sees you only up close, from above, or within 3 tiles in the same trees. Shooting gives you away.', 'Hide before you borrow, or wait beside a path. Walls stop bolts. Trees do not.'],
       river: ['River', 'Maps with a river', 'Wading is 15% slower and leaves ripples your rival can see. The current pushes people, and carries contracts downstream.', 'Bridges and stones are quiet. A wooden bridge breaks after one longbow arrow or two cuts.'],
       altar: ['Altars', 'Night Market · Ebb Tide Harbour · Zero Clearing House', 'Pawn altar, left: pay 1 health and be revealed for 4 s, and your next advance is free. Hourglass, right: stand for 2 s and both your skills are ready at once. Debts change too: yours get 3 s, your rival’s lose 3 s.', 'Pawn while you have health to spare. When both skills are spent, turn the hourglass.'],
-      rune: ['Runes', 'Every map', 'From 9 s on they appear at two points in turn. Haste: faster. Extension: countdowns +5 s. Shadow: hidden. Insight: see through the fog.', 'Touch one to take it. The ground counts down first, so get there early.'],
+      rune: ['Runes', 'Every map', 'The first appears at 6 s. Once taken, the next comes 5 s later at the other point. Haste: faster. Extension: countdowns +5 s. Shadow: hidden. Insight: see through the fog.', 'Touch one to take it. If you are 2 health behind, you see the next one early. The leader has to wait for it.'],
       seal: ['Seizure', 'Every map', 'After 60 s the outermost ring is sealed off, and another every 8 s. Inside it you stay revealed, and contracts are sent back to their shrines.', 'Late in the round, move to the middle.'],
       tide: ['Tides', 'Ebb Tide Harbour', 'First high tide at 12 s, then a change every 25 s, with a bell 4 s ahead. Deep water closes: anyone in it is washed ashore and stunned for half a second.', 'When the bell rings, leave deep water. Use the stones or the bridge.'],
       train: ['Train', 'Last Train Station', 'First train at 10 s, then every 20 s, announced 3 s ahead. A hit throws you onto the platform, stuns you for 1 s and makes you drop a contract.', 'Get off the centre track when it is announced. A passing train blocks sight and bolts: use it to move.'],
@@ -285,7 +286,7 @@
       ['Teleporters', 'The Zero Clearing House has one-way teleporters on its north and south sides. Step on an entrance with arrows and you arrive at the far flank. The entrance and the way back both cool down for 5 s, so you cannot return at once. Both players hear it and see the ring at the exit, so your rival can aim there. You can bring a contract, but you stop for 0.25 s and are revealed for 0.8 s.'],
       ['Altars', 'Pawn altar: pay 1 health and be revealed for 4 s, and your next advance is free. Hourglass: stand for 2 s and both your skills are ready at once. Debts change too: yours get 3 s, your rival’s lose 3 s.'],
       ['Seizure', 'After 60 s one ring is sealed off every 8 s, from the outside in. Inside it you stay revealed, and contracts are sent back to their shrines.'],
-      ['Runes', 'From 9 s on they appear at two points in turn. Haste: faster. Extension: countdowns +5 s. Shadow: hidden until you shoot. Insight: see through the fog.'],
+      ['Runes', 'The first appears at 6 s. Once taken, the next comes 5 s later at the other point. If you are 2 health behind, you see the next one early; the leader does not. Haste: faster. Extension: countdowns +5 s. Shadow: hidden until you shoot. Insight: see through the fog.'],
       ['The big map: Ruined City', 'Both contracts change place every round. Look for the diamonds on the minimap first. The four corners hold shards (triangles): 1 gives your debts 3 s. With 2 you trade: a bow shard last gives 1 arrow, a shield shard last gives 1 shield point. They grow back after 12 s.'],
       ['Heroes', 'Choose one of thirteen (swipe sideways). Each has two skills, on R and T or the two skill buttons. On a phone, hold and drag the ones that need aiming.' + [
         ['Ranger', 'Over the Ridge: nothing hits you while you dash. Mountain Mist: at your own feet it heals 1. Shooting reveals you for 0.45 s.'],

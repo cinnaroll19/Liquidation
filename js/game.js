@@ -37,7 +37,7 @@
   const WADE = .85, FLOWV = .9, ZIPV = 13, GLASST = 2, GLASSX = 3, GLASSCD = 20, PAWNCD = 20, PAWNG = 4, RIPT = 2;
   const TELECD = 5, TELER = .46, TELEC = 3, TELESTOP = .25, TELEREV = .8; // 傳送艙：每座各自冷卻幾秒、踩多近才算、尋路當成幾格、扛著原契出來停多久、暴露多久
   const FRT = 12, FRX = 3, FRN = 2;      // 碎片：撿走後幾秒再生、債多幾秒、幾片換一份
-  const RFIRST = 9, RNEXT = 14, EXT = 5, HASTE = 1.35;
+  const RFIRST = 6, RNEXT = 5, RSOON = 4, RDIF = 2, EXT = 5, HASTE = 1.35; // 符文：第幾秒出現、被拿走後隔幾秒、平常提早幾秒看到、血差幾點算落後
 
   /* 技能：n 名稱、m 手機按鈕用的短名、cd 冷卻秒數、r 射程（要瞄準的才有）、d 說明。英雄：每人兩個技能，對應 p.cds 的兩格冷卻 */
   const SK = {
@@ -171,6 +171,8 @@
     return S.smokes.some(s => { if (!s || s.d > 0) return false; const t = clamp(((s.x - a.x) * dx + (s.z - a.z) * dz) / L, 0, 1); return Math.hypot(a.x + dx * t - s.x, a.z + dz * t - s.z) < SMOKE_R - .2; });
   }
   const inSmoke = (S, q) => !!S.smokes && S.smokes.some(s => s && s.d <= 0 && Math.hypot(s.x - q.x, s.z - q.z) < SMOKE_R - .2);
+  /* 玩家 i 提早幾秒看到下一個符文：平常 4 秒；落後 2 血以上＝一直看得到；領先 2 血以上＝出現了才看得到 */
+  const runeLead = (S, i) => { const d = S.p[1 - i].hp - S.p[i].hp; return Math.abs(d) < RDIF ? RSOON : d > 0 ? 99 : 0; };
   function seesFoe(S, i) {
     const o = S.p[1 - i], M = S.M; { const p = S.p[i]; if (p.alive && p.blur > 0 && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) > BLURR) return false; if (sighted(p)) return true; } // 失焦：2 格外什麼都看不到
     if (S.p[i].alive && o.rev <= 0 && darkOn(S) && !lit(S, o.pos) && Math.hypot(o.pos.x - S.p[i].pos.x, o.pos.z - S.p[i].pos.z) > DARKR) return false; // 跳電：只剩招牌附近看得到
@@ -1246,7 +1248,7 @@
   /* 給 ai.js、editor.js、network.js 使用 */
   Object.assign(CD, { tideT, darkT, trainT, TIDE1, DARK1, TRAIN1, tideHi, tideWarn, darkOn, lit, trainAt, trainWarn, sealN, sealMax, sealed, homeOf, wading, TIDE, TIDEW, TRAIN, TRAINW, TRAINL, GLASST, GLASSCD, PAWNCD, PAWNG, RIPT, DARK0, DARKT, DARKR, SIGNR, SEAL0, SEALT, FLOWV,
     MAXHP, LATE, WIN, RULE, keeping,
-    FRT, FRX, FRN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, ROOT, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, PUSHN, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, bullPath, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
+    RFIRST, RNEXT, runeLead, FRT, FRX, FRN, OPEN_T, REFORGE, FORGE_T, BOOST, early, omen, inSmoke, hookFree, GCD, CHG, CHGV, HSPD, HCD, SK, HEROES, SMOKE_R, ROOT, HOOK_R, BACK, STAY, HUSH, HUSHR, WALLT, WALLHP, PUSHN, FAKET, SURFR, SURFW, BREACHR, SEW, TRIPR, FUSER, OILR, OILT, BOXF, BOXR, BLUR, BLURR, BLURD, FRZ, PARRY, TIMERS, iced, hushed, sighted, reach, freezeTarget, oiled, seesFake, swapTarget, bullPath, wallCells, boxSpot, smoked, TRAPT, SURGE, foeBack, startDash, canDash, RUNES, RNAME, RDUR, runeSpots, LH, CHEST, STEP, SPEED, BSPD, RANGE, DIRS, KINDS, GOODS, NAME, GOODS2, clamp, rand, same, cheb, inB, idx, floorAt, cellPos, cellAt, chest,
     inFront, setTerrain, walkable, isBush, lineClear, spots, seesFoe, visionMap, updateKnow, links, stepKind, teleAt, TELECD, flood3D, findPath3D, pathCost, drive, raycast, hitBody, clearShot, traceShot, near,
     debtOf, openDebt, onGround, platOf, borrowBlock, useTarget, chopTarget, grabTarget, newState, resetRound, Sim, Recap
   });
@@ -2014,8 +2016,8 @@
         if (live && dt) { const F = (c, n) => { if (Math.random() < n) this.spark(v.pos.x + rand(-.3, .3), v.pos.y + rand(.2, 1.1), v.pos.z + rand(-.3, .3), c, 1, .3, -.8, .5, .6); }; if (p.drow > 0) F(0xb0a0ff, .4); if (p.jam) F(0x9af0ff, .3); if (p.dose > 0) F(0x74f0b0, .2); if (p.sure > 0) F(0xffc040, .45); if (p.zoom > 0) F(0xc0a8ff, .25); if (p.audit > 0 && i === me) F(0xffe27a, .25); if (p.blur > 0) F(0xffffff, .4); }
       }
     },
-    syncRune(S, dt) {
-      const r = S.rune, q = this.runeO, c = r && S.M.rs && S.M.rs[r.at], soon = c && !r.on && r.t < 4, live = S.phase === 'play' && c && (r.on || soon), t = this.t;
+    syncRune(S, dt, me) {
+      const r = S.rune, q = this.runeO, c = r && S.M.rs && S.M.rs[r.at], soon = c && !r.on && r.t < CD.runeLead(S, me), live = S.phase === 'play' && c && (r.on || soon), t = this.t;
       q.a += ((live ? r.on ? 1 : .3 : 0) - q.a) * (1 - Math.exp(-dt * 9)); q.g.visible = !!c && q.a > .03; if (!q.g.visible) return;
       const u = cellPos(S.M, c); q.g.position.set(u.x, u.y, u.z); this.cl.setHex(RC[r.k]); q.gem.visible = !!r.on; q.gem.position.y = .95 + Math.sin(t * 2.6) * .08; q.gem.rotation.y = t * 1.8; q.gem.material.color.copy(this.cl); q.gem.scale.setScalar(Math.min(1, q.a * 1.2));
       for (const o of [q.halo, q.pil, q.ring]) o.material.color.copy(this.cl); q.pil.material.opacity = r.on ? q.a * .5 : 0; q.ring.material.opacity = q.a * .9; q.ring.rotation.y = -t * .7; if (r.on && dt && Math.random() < .3) this.spark(u.x, u.y + .3, u.z, RC[r.k], 1, .5, -1.2, 1, .8);
@@ -2423,7 +2425,7 @@
       this.fog(S, me, dt, all, ui && ui.steady); this.terrain(S, dt, all); this.burn(dt);
       for (let i = 0; i < 2; i++) { this.syncPlayer(S, i, rdt, me, ui, all); this.syncFake(S, i, rdt, me, ui, all); } this.syncSite(S, me, dt, all);
       const q = this.pl[me].pos; if (ui) this.lk = Object.assign(this.lk || {}, { x: q.x + ui.look.x, y: q.y + .3, z: q.z + ui.look.z }); this.camera(rdt, ui && this.lk, ui && ui.sel);
-      this.syncTgt(S, dt); this.syncItems(S, me, dt, all); this.syncRune(S, dt); this.syncGear(S, me, dt, all, ui); this.syncLadders(S, dt); this.syncTerra(S, me, dt, all); this.fx(dt); this.aimUI(S, me, ui); this.syncGlow(S, me, all); if (!this.isB) this.r.shadowMap.needsUpdate = true; this.draw(); this.dbgTick(rdt);
+      this.syncTgt(S, dt); this.syncItems(S, me, dt, all); this.syncRune(S, dt, me); this.syncGear(S, me, dt, all, ui); this.syncLadders(S, dt); this.syncTerra(S, me, dt, all); this.fx(dt); this.aimUI(S, me, ui); this.syncGlow(S, me, all); if (!this.isB) this.r.shadowMap.needsUpdate = true; this.draw(); this.dbgTick(rdt);
     },
     /* 火盆與燭火：火焰抖動、餘燼上飄、光源搖曳 */
     burn(dt) {
@@ -3094,7 +3096,9 @@
       const p = S.p[me], o = S.p[1 - me], small = document.body.classList.contains('touch'), r = S.rune, rc = S.M.rs && S.M.rs[r.at];
       if (S.phase === 'play') S.M.tps.forEach((q, i) => { const c = S.tp[i], n = Math.hypot(q.a.x - p.pos.x, q.a.z - p.pos.z); if (n < 3.2) tag('tp' + i, q.a.x, gy(q.a.x, q.a.z) + 1.55, q.a.z, c > 0 ? GT.teleCd(c.toFixed(1)) : GT.tele, c > 0 ? '#8d99a4' : '#8fe8f6', ''); });
       if (S.phase === 'play' && S.M.glass) { const q = S.M.glass, G = S.gl, hold = G.t > 0, his = hold && G.by !== me; if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 3.4) tag('glass', q.x + Math.sin(View.yaw) * 1.7, gy(q.x, q.z), q.z + Math.cos(View.yaw) * 1.7, G.cd > 0 ? GT.glass.cd(Math.ceil(G.cd)) : his ? GT.glass.foe : hold ? GT.glass.hold(Math.max(0, CD.GLASST - G.t).toFixed(1)) : GT.glass.go(CD.GLASST), G.cd > 0 ? '#8d99a4' : his ? '#ff8a6a' : '#ffd17a'); } // 靠近祭壇：說明站上去會怎樣
-      if (rc && S.phase === 'play' && (r.on || r.t < 4)) { if (r.on) pointer('r', rc.x, rc.z, RIC[r.k], RCS[r.k], false); tag('rune', rc.x, gy(rc.x, rc.z) + 1.75, rc.z, r.on ? CD.RNAME[CD.RUNES[r.k]] : GT.rune(Math.ceil(r.t)), RCS[r.k]); }
+      const lead = CD.runeLead(S, me); if (rc && S.phase === 'play' && (r.on || r.t < lead)) { if (r.on || lead > 4) pointer('r', rc.x, rc.z, RIC[r.k], RCS[r.k], false);
+        if (!r.on && r.t > 1 && lead > 4 && !$('toast').classList.contains('on')) { const h = S.round + '/' + S.score + '/' + r.at + '/' + r.k; if (View.runeH !== h) { View.runeH = h; toast(TX.hud.runeOnly(CD.RNAME[CD.RUNES[r.k]], Math.ceil(r.t)), 2.2); } } // 落後的人才看得到；不蓋掉別的提示
+        tag('rune', rc.x, gy(rc.x, rc.z) + 1.75, rc.z, r.on ? CD.RNAME[CD.RUNES[r.k]] : GT.rune(Math.ceil(r.t)), RCS[r.k]); }
       for (const k of GOODS2) {
         const m = S.know[me][k], re = S.items[k], h = S.M.items[k]; const er = CD.early(S), om = re.re <= CD.omen(S); if (!re.on && h && re.re > 0 && (er || om)) { if (!S.M.alts || Math.hypot(h.x - p.pos.x, h.z - p.pos.z) < 11) tag('f' + k, h.x, gy(h.x, h.z) + 1.7, h.z, (er ? GT.unseal : GT.reforge)(SHORT[k], Math.ceil(re.re)), TINT[k]); if (om || S.M.alts) pointer('i' + k, h.x, h.z, k === 'gun' ? 'bow' : 'shield', TINT[k], false); }
         if (!m || m.st !== 'at' || !S.items[k].on) continue;
@@ -3609,7 +3613,7 @@
       }
       for (const k of GOODS2) { const m = S.know[me][k]; if (!m || m.st !== 'at') continue; x.save(); x.translate(m.x, m.z); x.scale(Z, Z); x.rotate(Math.PI / 4); x.fillStyle = '#02060a'; x.fillRect(-.85, -.85, 1.7, 1.7); x.fillStyle = TINT[k]; x.fillRect(-.6, -.6, 1.2, 1.2); x.restore(); }
       const g = In.ping, age = g ? (now - g.t) / 1000 : 9; if (g && (o.debts.length || age < 2)) for (let i = 0; i < 2; i++) { const u = (age * .9 + i * .5) % 1; x.beginPath(); x.arc(g.x, g.z, .5 + u * 3.6, 0, 7); x.lineWidth = .4; x.strokeStyle = 'rgba(255,70,40,' + ((1 - u) * (Math.sin(now / 70) > -.4 ? 1 : .35)).toFixed(2) + ')'; x.stroke(); }
-      const rn = S.rune, rc = M.rs && M.rs[rn.at]; if (rc && (rn.on || rn.t < 4)) { const u = (now / 900) % 1; dot(rc, (rn.on ? .75 : .4) * Z, RCS[rn.k], '#0b0e11'); if (rn.on) { x.beginPath(); x.arc(rc.x, rc.z, (.8 + u * 1.6) * Z, 0, 7); x.globalAlpha = 1 - u; x.lineWidth = .3; x.strokeStyle = RCS[rn.k]; x.stroke(); x.globalAlpha = 1; } }
+      const rn = S.rune, rc = M.rs && M.rs[rn.at]; if (rc && (rn.on || rn.t < CD.runeLead(S, me))) { const u = (now / 900) % 1; dot(rc, (rn.on ? .75 : .4) * Z, RCS[rn.k], '#0b0e11'); if (rn.on) { x.beginPath(); x.arc(rc.x, rc.z, (.8 + u * 1.6) * Z, 0, 7); x.globalAlpha = 1 - u; x.lineWidth = .3; x.strokeStyle = RCS[rn.k]; x.stroke(); x.globalAlpha = 1; } }
       // 灌漿牆、替身：看得到的才畫
       S.walls.forEach((w, i) => { if (w && !w.v) for (const k of w.c) if (i === me || View.fogV[k]) { x.fillStyle = '#e8c878'; x.fillRect(k % W - .5, ((k / W) | 0) - .5, 1, 1); } });
       S.pkgs.forEach((q, i) => { if (q && q.k >= 0 && (i === me || View.fogV[q.k])) { x.fillStyle = '#d8a058'; x.fillRect(q.x - .5, q.z - .5, 1, 1); } });

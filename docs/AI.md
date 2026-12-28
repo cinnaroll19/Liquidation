@@ -36,6 +36,7 @@ The levels are Easy, Normal, Hard and Awake (簡單、普通、困難、覺悟).
 - `lend`: it borrows the bow when two arrows would finish the round or when it is ahead, hardly ever when it is far behind, and answers a borrowed bow with the shield.
 - It keeps out of sight of an opponent who holds arrows, unless it is protected.
 - `altar`: with both skills spent and nobody around, it turns the hourglass.
+- `nook`: when it is 2 health behind, it sees the next rune early, as a player does, and waits for it in the trees or behind cover.
 - `recall`: it counts how often you borrowed the bow in this match. If you did in half of the rounds, it goes for the contracts first. Nothing is stored after the match.
 
 How much each part is worth, against a scripted opponent that strafes, shoots fast and borrows on sight (share of rounds won; 130 to 400 rounds each, about ±5 to 8 points): Hard 45–55 %, Awake 72–78 % on five maps. Against Hard, Awake wins about 72 %. In an earlier round of tests with everything on at 72 %, switching off `lend` gave 60 %, the dodge 61 %, the shorter pause between shots 63 %, the memory 67 % and keeping out of sight 68 %. Without the strafing it fell from 75 % to 68 %. Learning how far to lead a target and hiding right after a shot were tried too. Neither helped, so they are not in the game. These are AI matches: how hard it feels to a person has not been measured.

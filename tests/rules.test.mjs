@@ -245,3 +245,16 @@ test('hourglass: it stops while both players stand on it, and leaving starts it 
 test('hourglass: the message only names what happened', () => {
   for (const lang of [undefined, 'en']) { const T = loadEngine({ lang }).TX.ev, three = /3/; assert.ok(!three.test(T.glass(0, 0)[1])); assert.ok(!three.test(T.glassOp('AI', 0, 0)[1])); assert.equal(T.glass(1, 1)[1].match(/3/g).length, 2); assert.equal(T.glass(1, 0)[1].match(/3/g).length, 1); }
 });
+
+/* Runes. The player who is behind sees the next one early, so that there is something to set up for. */
+test('runes: the first comes at 6 seconds, the next 5 seconds after one is taken, at the other point', () => {
+  const m = setup({ runes: true }), r = m.S.rune, L = m.S.M.rs, at = r.at; m.run(5.8); assert.equal(r.on, false); m.run(.3); assert.equal(r.on, true); assert.equal(r.at, at);
+  m.sim.warp(m.p[0], { x: L[at].x, z: L[at].z }); m.run(.1); assert.ok(m.saw('got')); assert.equal(r.on, false); assert.notEqual(r.at, at);
+  m.sim.warp(m.p[0], { x: 3, z: 9 }); m.run(4.7); assert.equal(r.on, false); m.run(.4); assert.equal(r.on, true);
+});
+
+test('runes: 2 health behind sees the next one early, 2 ahead only once it is there', () => {
+  const m = setup(), [a, b] = m.p, lead = i => CD.runeLead(m.S, i), hp = (x, y) => { a.hp = x; b.hp = y; };
+  hp(7, 7); assert.deepEqual([lead(0), lead(1)], [4, 4]); hp(6, 7); assert.deepEqual([lead(0), lead(1)], [4, 4]);
+  hp(4, 6); assert.deepEqual([lead(0), lead(1)], [99, 0]); hp(7, 2); assert.deepEqual([lead(0), lead(1)], [0, 99]);
+});

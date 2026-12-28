@@ -20,6 +20,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- **Protocol 27.** Runes appear after 6 seconds instead of 9, and 5 seconds after the last one was taken instead of 14. A player who is 2 health behind sees the next one early, with its place and kind; the leader sees it only once it is there. Before, more than half of the time after the first 9 seconds passed with nothing on the map to go for
 - **Protocol 26.** The hourglass altar works in every round: stand on it for 2 seconds instead of 3 and both your skills are ready at once. Open debts still move by 3 seconds. Before, it did nothing unless somebody had borrowed, yet the game said that debts had changed. A label now says what it does, and the message only names what happened
 - **Protocol 25.** Both contracts open after 5 seconds instead of 8. Before, somebody was already down to 3 health in every second round when borrowing became possible, and on hard one round in five was over
 - The storage fee is paid at most three times a round. Hiding with a contract did not win more rounds, but one in five of them took longer than 40 seconds
