@@ -114,7 +114,7 @@
         S.noise('lowpass', 1100, 70, 1, .16, .8, .11);
       }); S.sub(104, 32, .62, .9, .11);
     },
-    boom() { // 爆倉：0.3 秒倒吸 → 80 毫秒真空 → 爆發（0.38 秒）→ 印章（0.68 秒）
+    boom() { // 爆倉：0.3 秒倒吸 → 80 毫秒真空 → 玻璃「咔、嚓」裂到四角（0.38、0.48 秒）→ 整片碎開、碎片落地（0.68 秒起）
       if (!S.ready()) return; S.duck(.29, .12, .02);
       const c = S.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       s.buffer = S.buf; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.4;
@@ -123,9 +123,11 @@
       s.connect(f); f.connect(g); g.connect(S.raw); s.start(t); s.stop(t + .33);
       S.via(S.raw, () => {
         S.tone('sawtooth', 50, 620, .29, .16, 0, .24, 1800);
-        S.noise('lowpass', 5200, 60, .6, 1.05, .95, .38); S.noise('highpass', 3000, 900, .5, .3, .26, .39);
-        for (const [f0, v, d] of [[3136, .13, .8], [4720, .08, .55], [6270, .05, .4]]) S.tone('triangle', f0, f0 * .9, d, v, .385); // 金屬斷弦
-      }); S.sub(100, 26, 1.25, .95, .38); S.thump(.68);
+        S.noise('lowpass', 2600, 70, .6, .5, .5, .38);
+        for (const [a, v] of [[.38, .62], [.425, .24], [.48, .5], [.505, .3], [.55, .16]]) { S.noise('highpass', 5200, 2600, .7, .05, v, a, .001); S.noise('bandpass', 3400, 1500, 4, .07, v * .8, a, .001); } // 裂痕：又乾又短
+        S.noise('highpass', 3200, 5200, .6, .42, .62, .68, .001); S.noise('bandpass', 5600, 3600, 1.2, .8, .30, .70);
+        for (let i = 0; i < 20; i++) { const q = i / 20, f0 = 2300 + Math.random() * 4600; S.tone('sine', f0, f0 * .985, .10 + Math.random() * .26, (.12 - .085 * q) * (.6 + .4 * Math.random()), .69 + q * q * .95 + Math.random() * .05, .001); } // 碎片一顆顆落地
+      }); S.sub(92, 30, .5, .5, .38);
     },
     /* 對手爆倉、自己收割：金刃劃破空氣（0～0.15 秒）→ 低沉重音（0.15）→ 硬幣入帳（0.45，字標落下）→ 鎖頭喀一聲（0.62） */
     reap() {

@@ -92,7 +92,7 @@
       noWall: 'No free ground ahead for a wall', noBull: 'The wall cannot move that way', noSwap: 'No double, and no crate within 8 tiles', noDecoy: 'You have no double on the field', noBreach: 'Nothing ahead to break',
       fullHp: 'Full health: nothing to suture', noFreeze: 'No contract to freeze', far2: 'Too far: 2 tiles at most', drowsy: 'Numbed: you cannot use skills', fused: 'A fuse box blocks your skills. Shoot it first',
       rootMove: 'Clamped: you cannot leap', topBlocked: 'The top of the ladder is blocked', gate: 'Something is in the gateway', hasPawn: 'You already hold a free advance', hpLow: 'You cannot pawn your last health',
-      tele: 'The exit is blocked', axe: s => 'Axe ready in ' + s + ' s', push: 'No room behind the barricade',
+      held: 'You cannot act right now', tele: 'The exit is blocked', axe: s => 'Axe ready in ' + s + ' s', push: 'No room behind the barricade',
       skill: (n, s) => n + ' ready in ' + s + ' s'
     },
 
@@ -155,7 +155,7 @@
       seal1: 'The seizure begins', seal: 'The seizure closes in', sealEnd: 'As small as it gets. The grey zone keeps you revealed', sealOn: 'The grey zone keeps you revealed. One ring every 8 s',
       glass: (my, his) => ['Hourglass turned', 'Your skills are ready' + (my ? ' · your debts +3 s' : '') + (his ? ' · rival’s debts −3 s' : '')], glassOp: (w, my, his) => [w + ' turned the hourglass', 'Rival’s skills are ready' + (my ? ' · your debts −3 s' : '') + (his ? ' · rival’s debts +3 s' : '')],
       snap: 'The bridge is down. Wade across for the rest of the round', hack: 'One more cut and the bridge breaks', cutMe: 'Line cut', cut: 'Someone cut the line', gateMe: 'Gates switched', gate: 'A gate moved somewhere',
-      teleMe: 'Teleported. Your rival heard where', teleCarry: 'Teleported. The contract reveals you for 0.8 s', tele: w => w + ' took a teleporter. The exit is at the ring of light',
+      teleMe: 'Teleported. Your rival heard where', teleCarry: 'Teleported. The contract holds you a moment and reveals you', tele: w => w + ' took a teleporter. The exit is at the ring of light',
       pawnMe: ['Pawned', '−1 health. Your next bow or shield is free'], pawn: w => [w + ' pawned at an altar', 'They are at the red light, and hold a free advance'],
       decoy: 'Your double walks on. You are hidden for 0.8 s', popMe: 'They fell for it', popHeal: 'They fell for it. Healed 1', popEnd: 'The double is gone', popped: ['That was a double', 'The real one is close'], poppedHeal: ['That was a double', 'Your rival healed 1 and is close'],
       surfMe: 'Rival pushed back', surf: ['Pushed back by the hose', 'No shooting for 0.8 s'], cut1: 'Deals 1', guarded: 'Blocked by the shield', bullMe: 'The wall hit your rival', cut: n => 'Deals ' + n, bullPin: 'Pinned! Rival stunned for 0.6 s', bullAway: 'Rival pushed back', awayBy: 'Pushed back by a block', bull: ['Hit by the wall', 'Never stand right in front of it'], pinned: ['Pinned by the wall', 'Stunned for 0.6 s'], breachMe: 'Axe hit', breach: ['Hit by the axe', 'Keep the Fireman away'],

@@ -162,8 +162,16 @@ test('staging: calligraphy pictures replace the words they exist for, in Chinese
   const en = await start('?lang=en'); assert.deepEqual(await out(en.p, 0, true, 'liq'), { words: 'SHORTED', seen: true, art: '', blend: '', wide: 0 }); assert.deepEqual(en.asked, []); assert.deepEqual([...v.errors, ...en.v.errors], []);
 });
 
-/* An ordinary kill is what happens most: half the size, gone within a second, the controls stay, nothing breaks. The shot that wins the match leaves the screen to the closing words. */
-test('staging: an ordinary kill gets small words for a moment, except the one that ends the match', T, async t => {
+/* Walking out of a teleporter with a contract holds you for a quarter of a second. A skill pressed in that moment used to vanish without a word. */
+test('input: a skill pressed during a short pause fires when the pause ends', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
+  const press = (hold, s = 1) => p.evaluate(([hold, s]) => { const m = CD.Game.sim, S = m.S, q = S.p[0]; q.hero = 0; q.cds = [0, 0]; S.smokes[0] = null; window.cast = 0; if (!m.spied) { m.spied = true; const f = m.emit; m.emit = function (e, x) { if (e === 'smoke') cast++; return f.call(this, e, x); }; } q.stun = hold; document.getElementById('bSk' + s).click(); return [cast, q.stun > 0]; }, [hold, s]);
+  assert.deepEqual(await press(.25), [0, true], 'not during the pause'); await p.waitForFunction(() => cast > 0); assert.deepEqual(await p.evaluate(() => [cast, CD.Game.sim.S.p[0].stun, CD.Game.sim.S.p[0].cds[1] > 0]), [1, 0, true]);
+  assert.deepEqual(await press(1.2), [0, true]); assert.equal(await p.textContent('#toast'), '無法行動中，技能未施放', 'a long one says so'); await p.waitForFunction(() => !(CD.Game.sim.S.p[0].stun > 0)); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => cast), 0); assert.deepEqual(v.errors, []);
+});
+
+/* An ordinary kill is what happens most: half the size, gone in a moment, the controls stay, nothing breaks. Every one of them gets its words: the score already counts the kill when the news of it arrives, and adding it again used to silence the fourth win. */
+test('staging: an ordinary kill gets small words for a moment, at any score', T, async t => {
   const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
   const next = async () => { await p.evaluate(() => { CD.Game.sim.S.pt = .05; window.was = CD.Game.state.round; }); await p.waitForFunction(() => CD.Game.state.round > was); assert.deepEqual(await clean(p), CLEAN); await playing(p); await alone(p); };
   for (const [i, id, words] of [[1, 'reap', '一筆勾銷'], [0, 'liq', '血本無歸']]) {
@@ -171,8 +179,9 @@ test('staging: an ordinary kill gets small words for a moment, except the one th
     const r = await p.evaluate(id => { const e = document.getElementById(id), b = e.querySelector('.mark b'), full = parseFloat(getComputedStyle(e.querySelector('.mark')).getPropertyValue('--k')); return { words: b.textContent, small: e.classList.contains('small') && full < .6, other: document.getElementById(id === 'liq' ? 'reap' : 'liq').hidden, glass: CD.Vfx.web.a > 0, sky: CD.View.fin3.m, cine: document.body.classList.contains('cine') }; }, id);
     assert.deepEqual(r, { words, small: true, other: true, glass: false, sky: '', cine: false }); const at = await p.evaluate(() => { CD.Game.sim.S.pt = 30; return performance.now(); }); await p.waitForFunction(id => document.getElementById(id).hidden, id); assert.deepEqual(await p.evaluate(at => [CD.Game.state.phase, performance.now() - at < 3000], at), ['over', true], 'the words leave by themselves, long before the round does'); await next();
   }
-  await p.evaluate(() => { window.note = 0; new MutationObserver(() => { if (!document.getElementById('reap').hidden) window.note++; }).observe(document.getElementById('reap'), { attributes: true }); const s = CD.Game.sim; s.S.score = [4, 0]; s.kill(s.S.p[1], 'pistol', false); s.S.pt = .3; }); await p.waitForFunction(() => !document.getElementById('fin').hidden);
-  assert.equal(await p.evaluate(() => window.note), 0); assert.deepEqual(v.errors, []);
+  await p.evaluate(() => { window.note = []; new MutationObserver(() => { if (!document.getElementById('reap').hidden) note.push(document.querySelector('#reapS b').textContent); }).observe(document.getElementById('reap'), { attributes: true }); });
+  for (const won of [3, 4]) { await p.evaluate(won => { note.length = 0; const s = CD.Game.sim; s.S.score = [won, 0]; s.kill(s.S.p[1], 'pistol', false); }, won); await p.waitForFunction(() => note.length); assert.equal(await p.evaluate(() => note[0]), '一筆勾銷', 'round ' + (won + 1)); if (won < 4) await next(); }
+  await p.evaluate(() => { CD.Game.sim.S.pt = .05; }); await p.waitForFunction(() => !document.getElementById('fin').hidden); assert.equal(await p.evaluate(() => document.getElementById('reap').hidden), true, 'the closing words have the screen to themselves'); assert.deepEqual(v.errors, []);
 });
 
 test('staging: the closing shot leads to the result, can be skipped, and skipping never presses a button', T, async t => {

@@ -22,8 +22,8 @@ Written from the commit history. There are no numbered releases yet, so entries 
 
 ### Changed
 - Shorting a contract, a liquidation, the last hit of a round and the end of a match are staged: a short freeze, a push of the camera, one inverted frame of black, ivory and red, and drained colours in which only red and gold survive. Being shorted closes in on you with a heartbeat that gets faster until the 2.5 seconds are over. The match closes with 1.6 seconds of widescreen before the result; Enter, a click or a tap skips it. New synthesised sounds go with it, and everything else is quieter for 120 ms. Only the picture and the sound changed, not the rules. With reduced motion only the words fade in
-- A liquidation looks different from the two sides. Whoever is liquidated sees the sky go dark, a row of candles climb until one long needle comes straight down, the screen break into glass, and a red heartbeat line run from left to right and go flat. The winner sees none of that: a gold and a white cut cross over the rival, a gold wave and slow gold dust spread from the spot, and threads of light come back to the winner, with a sound of its own
-- An ordinary kill shows 一筆勾銷 or 血本無歸 for less than a second, at half the size and without hiding the controls. The shot that wins the match leaves the screen to 清算成立
+- A liquidation looks different from the two sides. Whoever is liquidated sees the light fade, a row of candles climb until one long needle comes straight down, the whole screen crack like a sheet of glass and fall away piece by piece, and a red heartbeat line run from left to right and go flat. The arena stays visible, the camera hardly shakes and the phone only ticks. The winner sees none of that: a gold and a white cut cross over the rival, a gold wave and slow gold dust spread from the spot, and threads of light come back to the winner, with a sound of its own
+- An ordinary kill shows 一筆勾銷 or 血本無歸 for a little over a second, at half the size and without hiding the controls
 - In Chinese, six of the eight big words are calligraphy pictures laid over the scene. The other two (違約清算, 血本無歸) can be added by putting a file into `img/titles`
 - Words without a picture are set in a brush typeface, each character with its own size, height and angle, over a dry brush stroke instead of a box. English uses Cinzel. Both fonts are embedded, 17 kB together, and work offline
 - The 3D parts of these scenes are built once when the page loads and nothing is created while they play. The one to two seconds they last are not counted by the automatic picture quality
@@ -42,6 +42,9 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
 
 ### Fixed
+- The kill that won a fourth round showed its effects without the words: the score had already counted it, and it was taken for the end of the match
+- Walking out of a teleporter with a contract holds you for a quarter of a second, and a skill pressed in that moment was lost without a word. It now fires as soon as you can move, longer holds say so, and the notice mentions the pause
+- The scene behind 清算成立 was too bright and competed with the words
 - While you were being liquidated, the seconds stuck out of the debt card on phones and in English
 - Labels in the arena keep clear of the health bars, the buttons, the minimap and the cards. They move the shortest way out, and where that is too far an arrow at the edge shows the direction instead
 - While you carry a contract, the hint at the bottom says what the keys do now (equip, put down, hide) instead of offering to carry it
