@@ -62,6 +62,44 @@ test('phone, landscape: touch controls fit on the screen', T, async t => {
   assert.deepEqual(v.errors, []);
 });
 
+test('keys: every action can move to another key or mouse button, and the texts follow', T, async t => {
+  const v = await visitor(t, { width: 1280, height: 720 }), p = await v.open(), key = a => p.textContent(`#kL [data-b=${a}] kbd`), note = () => p.textContent('#kN');
+  await p.click('#bOpts'); await p.click('[data-opt=binds]'); assert.equal(await p.isDisabled('#kR'), true);
+  await p.click('#kL [data-b=sk0]'); await p.keyboard.press('q'); assert.deepEqual([await key('sk0'), await key('camL')], ['Q', 'R'], 'a key in use is swapped');  assert.match(await note(), /技能一.*Q.*鏡頭左轉.*R/);
+  await p.click('#kL [data-b=use]'); await p.keyboard.press('Control'); assert.match(await note(), /Ctrl.*瀏覽器/); assert.match(await key('use'), /請按/); await p.keyboard.press('Escape'); assert.equal(await key('use'), 'Space', 'Escape only stops waiting'); assert.equal(await p.isVisible('#vKeys'), true);
+  await p.click('#kL [data-b=use]'); await p.keyboard.press('v'); await p.click('#kL [data-b=grab]'); await p.click('#kL [data-b=sk1]', { button: 'middle' }); assert.equal(await key('grab'), '中鍵');
+  await p.click('#kL [data-b=chop]'); await p.click('#kL [data-b=sk1]'); assert.match(await key('sk1'), /請按/, 'a left click elsewhere moves on to that action'); assert.equal(await key('chop'), 'C'); await p.keyboard.press('Escape');
+  await p.click('#kL [data-b=fire]'); await p.keyboard.press('j'); await p.click('#kL [data-b=undo]'); await p.click('#kL [data-b=undo]'); assert.deepEqual([await key('undo'), await key('fire')], ['左鍵', 'J']); await p.click('#kL [data-b=undo]'); await p.keyboard.press('k');
+  await p.click('#kL [data-b=up]'); await p.keyboard.press('Shift'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('#vOpts'), true, 'closing leads back to the settings'); await p.keyboard.press('Escape');
+
+  await p.reload(); await p.click('#bSolo'); await playing(p); await alone(p);
+  assert.deepEqual(await p.evaluate(() => ['bUse', 'bSk0', 'bGrab', 'bSk1'].map(i => document.querySelector('#' + i + ' kbd').textContent)), ['V', 'Q', '中鍵', 'T']);
+  assert.match(await p.textContent('.legend'), /Shift／A／S／D移動.*J射擊/);
+  await p.evaluate(() => { const s = CD.Game.sim, c = s.cmd; s.open(); window.sent = []; s.cmd = function (i, q) { if (i === 0) window.sent.push(q.a + (q.k === undefined ? '' : ':' + JSON.stringify(q.k)) + (q.s === undefined ? '' : ':' + q.s)); return c.call(this, i, q); }; });
+  const did = async (f, re) => { await p.evaluate(() => { window.sent.length = 0; }); await f(); await p.waitForTimeout(120); const s = (await p.evaluate(() => window.sent)).join(' '); assert.match(s, re); return s; };
+  await p.mouse.move(700, 300);
+  await did(() => p.keyboard.press('v'), /\buse\b/); await did(() => p.keyboard.press('Digit1'), /\bb:0/); await did(() => p.mouse.click(700, 300, { button: 'middle' }), /\bgrab\b/); await did(() => p.keyboard.press('j'), /\bfire\b/);
+  assert.doesNotMatch(await did(() => p.mouse.click(700, 300), /^/), /fire/, 'the left button no longer shoots'); assert.doesNotMatch(await did(() => p.keyboard.press('Space'), /^/), /use/, 'the old key does nothing');
+  const at = () => p.evaluate(() => ({ ...CD.Game.state.p[0].pos })), move = async k => { await alone(p); await p.waitForTimeout(100); const a = await at(); await p.keyboard.down(k); await p.waitForTimeout(500); await p.keyboard.up(k); await p.waitForTimeout(150); const b = await at(); return Math.hypot(b.x - a.x, b.z - a.z); };
+  assert.ok(await move('Shift') > .4); assert.ok(await move('ArrowUp') > .4, 'the arrows still work'); assert.ok(await move('w') < .1);
+
+  await p.keyboard.press('Escape'); await p.click('#pOpts'); await p.click('[data-opt=binds]'); await p.click('#kR'); assert.equal(await key('use'), 'Space'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  assert.equal(await p.textContent('#bUse kbd'), 'Space'); await did(() => p.keyboard.press('Space'), /\buse\b/); await did(() => p.mouse.click(700, 300), /\bfire\b/);
+  assert.deepEqual(v.errors, []);
+});
+
+test('keys: a charged shot can be held and cancelled, also on a key', T, async t => {
+  const v = await visitor(t, { width: 960, height: 540, saved: { 'cdj-binds': '{"fire":"KeyJ","bogus":"KeyA","use":"F5","chop":7}' } }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
+  assert.deepEqual(await p.evaluate(() => { const m = CD.Game.Bind.map; return [m.fire, m.use, m.chop, 'bogus' in m]; }), ['KeyJ', 'Space', 'KeyC', false], 'a damaged save only loses the damaged part');
+  await p.evaluate(() => { const s = CD.Game.sim, c = s.cmd; window.shots = []; s.cmd = function (i, q) { if (i === 0 && q.a === 'fire') window.shots.push(!!q.h); return c.call(this, i, q); }; });
+  const full = () => p.waitForFunction(() => CD.Game.In.chg >= CD.CHG); await p.mouse.move(700, 250);
+  await p.keyboard.down('j'); await full(); await p.keyboard.up('j'); assert.deepEqual(await p.evaluate(() => window.shots), [false, true]);
+  await p.waitForFunction(() => CD.Game.In.chg === 0); await p.keyboard.down('j'); await full(); await p.mouse.click(700, 250, { button: 'right' }); await p.keyboard.up('j'); assert.deepEqual(await p.evaluate(() => window.shots), [false, true, false], 'the right button cancels the heavy shot');
+  await p.evaluate(() => { CD.Game.Bind.reset(); window.shots.length = 0; }); await p.mouse.down(); await full(); await p.mouse.up(); assert.deepEqual(await p.evaluate(() => window.shots), [false, true]);
+  await p.waitForFunction(() => CD.Game.In.chg === 0); await p.mouse.down(); await full(); await p.mouse.click(700, 250, { button: 'right' }); await p.mouse.up(); assert.deepEqual(await p.evaluate(() => window.shots), [false, true, false]);
+  assert.deepEqual(v.errors, []);
+});
+
 /* The staging of a liquidation and of the end of a match. It must leave nothing behind, and must never touch the match itself. */
 const clean = p => p.evaluate(() => { const m = CD.View.im, $ = i => document.getElementById(i); return { cam: [m.z.v, m.p.v, m.g.v, m.k.v, CD.View.hitstop, CD.View.slow].every(v => v <= 0), look: getComputedStyle($('cv')).filter, ink: $('imp').hidden, stamp: $('liq').hidden, wide: $('fin').hidden && !document.body.classList.contains('fin'), beat: $('edge').classList.contains('liq') }; });
 const CLEAN = { cam: true, look: 'none', ink: true, stamp: true, wide: true, beat: false };

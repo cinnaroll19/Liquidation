@@ -3082,7 +3082,7 @@
         climb: PT.climb, take: p.carry ? PT.held(SHORT[u.k], isBush(S, p.cell)) : PT.take(SHORT[u.k]), none: u.cold ? PT.cold : PT.none, zip: PT.zip, cut: PT.cut, gate: S.gt ? PT.gateB : PT.gate, pawn: PT.pawn
       }[u.act];
     } else if (p.carry && live && In.mouse && !document.body.classList.contains('touch')) t = PT.put(isBush(S, p.cell));
-    const pr = $('prompt'); if (pr.hidden !== !t) pr.hidden = !t; if (t) { put('prompt', t); pr.style.setProperty('--pc', col); }
+    const pr = $('prompt'); if (pr.hidden !== !t) pr.hidden = !t; if (t) { t = Bind.text(t); put('prompt', t); pr.style.setProperty('--pc', col); }
   }
   function skillBtn(S, p, live) {
     CD.HEROES[p.hero].k.forEach((k, s) => {
@@ -3416,10 +3416,55 @@
   }
 
   /* ════════ 9. 輸入 ════════ */
+  /* 鍵位：每個動作一個鍵，鍵盤或滑鼠鍵都行，存成「動作 → 鍵」。方向鍵和數字鍵盤是固定的備用鍵，被指定給別的動作時才讓出來。
+     Esc、Enter 留給選單；Ctrl、Alt、F1～F12 會被瀏覽器搶走（Ctrl＋W 會關掉分頁），所以不能選 */
+  const Bind = {
+    DEF: { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', fire: 'Mouse0', undo: 'Mouse2', sk0: 'KeyR', sk1: 'KeyT', bow: 'Digit1', shield: 'Digit2', use: 'Space', grab: 'KeyF', chop: 'KeyC', camL: 'KeyQ', camR: 'KeyE', zin: 'Equal', zout: 'Minus', mute: 'KeyM', tr: 'KeyG' },
+    GROUP: [['up', 'left', 'down', 'right'], ['fire', 'undo', 'sk0', 'sk1', 'bow', 'shield', 'use', 'grab', 'chop'], ['camL', 'camR', 'zin', 'zout', 'mute', 'tr']],
+    SPARE: { ArrowUp: 'up', ArrowLeft: 'left', ArrowDown: 'down', ArrowRight: 'right', Numpad1: 'bow', Numpad2: 'shield', NumpadAdd: 'zin', NumpadSubtract: 'zout' },
+    SIGN: { Space: 'Space', Tab: 'Tab', ShiftLeft: 'Shift', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Insert: 'Ins', Delete: 'Del', PageUp: 'PgUp', PageDown: 'PgDn', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .' },
+    map: {}, by: {}, wait: '',
+    ok: c => typeof c === 'string' && /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal)|Arrow(Up|Left|Down|Right)|Mouse[0-4]|Space|Tab|Shift(Left|Right)|Backquote|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Insert|Delete|Home|End|PageUp|PageDown|Intl\w+)$/.test(c),
+    name(c, short) {
+      if (!c) return short ? '–' : TX.bind.none; const m = /^Mouse(\d)$/.exec(c), k = /^(Key|Digit|Numpad)(.)$/.exec(c), M = m && TX.bind.mouse[m[1]]; if (M) return M[short ? 1 : 0];
+      return k ? (k[1] === 'Numpad' ? 'Num ' : '') + k[2] : c === 'ShiftRight' && !short ? TX.bind.shiftR : c === 'ShiftRight' ? 'Shift' : this.SIGN[c] || c;
+    },
+    key(a, short) { if (a !== 'move') return a in this.map ? this.name(this.map[a], short) : ''; const L = this.GROUP[0].map(q => this.name(this.map[q], true)); return L.join(L.some(q => q.length > 1) ? '／' : ''); },
+    text(s) { return s.replace(/\{(\w+)\}/g, (m, a) => this.key(a) || m); },
+    load() {
+      const s = Maps.read('cdj-binds', null), q = s && typeof s === 'object' ? s : {}, used = new Set(), m = this.map = {};
+      for (const a in this.DEF) if (this.ok(q[a]) && !used.has(q[a])) used.add(m[a] = q[a]);
+      for (const a in this.DEF) if (!m[a]) { const c = this.DEF[a]; m[a] = q[a] === '' || used.has(c) ? '' : c; used.add(c); } this.apply();
+    },
+    save() { const o = {}; for (const a in this.DEF) if (this.map[a] !== this.DEF[a]) o[a] = this.map[a]; Maps.write('cdj-binds', o); this.apply(); },
+    /* 換鍵：新的鍵原本有別的動作在用，就和它對調 */
+    set(a, c) {
+      const m = this.map, B = TX.bind, n = this.name(c), b = Object.keys(m).find(k => k !== a && m[k] === c), old = m[a]; m[a] = c; if (b) m[b] = old; this.save();
+      return b ? B.swap(B.acts[a], n, B.acts[b], this.name(old)) : B.set(B.acts[a], n);
+    },
+    reset() { this.map = { ...this.DEF }; this.save(); },
+    held(a) { for (const c in K) if (K[c] && this.by[c] === a) return 1; return 0; },
+    apply() {
+      const by = this.by = {}, m = this.map; for (const c in this.SPARE) by[c] = this.SPARE[c]; for (const a in m) if (m[a]) by[m[a]] = a; for (const k in K) K[k] = false;
+      document.querySelectorAll('[data-k]').forEach(e => { e.textContent = this.key(e.dataset.k, !!e.closest('#pad')); }); if (drill && G()) Coach.sync();
+    },
+    /* 設定頁：點一格開始等，下一個鍵就是新的鍵 */
+    draw() {
+      const B = TX.bind; $('kL').innerHTML = this.GROUP.map((g, i) => '<h3>' + B.groups[i] + '</h3><div class="g' + g.length + '">' + g.map(a => '<button data-b="' + a + '"><span>' + B.acts[a] + '</span><kbd></kbd></button>').join('') + '</div>').join('');
+      $('kL').querySelectorAll('button').forEach(b => CD.tap(b, () => { if (this.skip) this.skip = false; else this.ask(b.dataset.b); })); this.show(B.hint);
+    },
+    show(msg) { $('kL').querySelectorAll('button').forEach(b => { const a = b.dataset.b, w = a === this.wait; cls(b, 'wait', w); cls(b, 'own', this.map[a] !== this.DEF[a]); b.lastChild.textContent = w ? TX.bind.wait : this.key(a); }); if (msg) $('kN').textContent = msg; $('kR').disabled = !Object.keys(this.DEF).some(a => this.map[a] !== this.DEF[a]); },
+    ask(a) { this.wait = a; this.show(TX.bind.acts[a] + TX.col + TX.bind.wait + ' ' + TX.bind.stop); },
+    stop(msg) { this.wait = ''; this.show(msg || TX.bind.hint); },
+    take(c) {
+      if (c === 'Escape') return this.stop(); if (!this.ok(c)) { $('kN').textContent = TX.bind.bad(!c ? TX.bind.other : /^Meta|^OS/.test(c) ? 'Win／⌘' : c.replace('NumpadEnter', 'Enter').replace(/^(Control|Alt)(Left|Right)$/, (m, q) => q === 'Alt' ? q : 'Ctrl')); return Snd.no(); }
+      const a = this.wait, s = this.set(a, c); this.stop(s); Snd.ui(); if (!c.startsWith('Mouse')) addEventListener('keyup', () => setTimeout(() => { const b = $('kL').querySelector('[data-b=' + a + ']'); if (b && Ov.id === 'vKeys' && !this.wait) b.focus(); }), { once: true });
+    }
+  };
   function setMove(x, z) { const ch = x !== In.x || z !== In.z; In.x = x; In.z = z; return ch; }
   function readKeys() {
     if (In.stick) return false;
-    const u = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), r = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), a = View.axes(), k = u && r ? Math.SQRT1_2 : 1;
+    const u = Bind.held('up') - Bind.held('down'), r = Bind.held('right') - Bind.held('left'), a = View.axes(), k = u && r ? Math.SQRT1_2 : 1;
     return setMove((a.f[0] * u + a.r[0] * r) * k, (a.f[1] * u + a.r[1] * r) * k);
   }
   function pressBorrow(n) {
@@ -3565,39 +3610,48 @@
     const s = In.shot; if (!s || e.pointerId !== s.id) return; if (e.type === 'pointerup' && playing()) { if (In.drag) { shotMove(e); if (In.drag) { In.flick = flicked(s); updAim(0); In.flick = false; fire(In.ang, In.pit, In.chg >= CD.CHG); } } else if (!s.far) { if (In.chg >= CD.CHG && !G().p[me].ammo) holdFire(); else tapFire(); } }
     In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';
   }
+  /* 射擊鍵按下、放開（滑鼠或鍵盤都走這裡）：按下先打一發快打，按住就開始蓄力，蓄滿放開是重擊。沒有滑鼠時和輕點手機的射擊鍵一樣 */
+  function pull() { if (!In.mouse || !In.has) return shotStart({ type: 'click' }); if (!tapWorld(In.px, In.py)) return; In.f = true; In.f0 = performance.now(); }
+  function loose() { if (!In.f) return; if (playing()) { In.flick = swung(); updAim(0); In.flick = false; if (In.hold && In.chg >= CD.CHG) fire(In.ang, In.pit, true); } In.f = false; if (playing()) order(inCmd()); }
+  function undoShot() { if (!In.f) return; In.f = false; In.chg = 0; order(inCmd()); toast(TX.no.undo, 1); }
+  const DO = {
+    fire: pull, undo: undoShot, sk0: () => useSkill(0), sk1: () => useSkill(1), bow: () => pressBorrow(1), shield: () => pressBorrow(2), use: () => act('use'), grab: () => act('grab'), chop: () => act('chop'),
+    camL: () => turnCam(-1), camR: () => turnCam(1), zin: () => zoomCam(1.18), zout: () => zoomCam(1 / 1.18), mute: () => toggleMute(), tr: () => { if (drill && !guide) trPanel($('trP').hidden); }
+  };
+  function keyDown(c) { const a = Bind.by[c]; K[c] = true; if (DO[a]) DO[a](); if (readKeys()) order(inCmd()); }
+  function keyUp(c) { K[c] = false; if (Bind.by[c] === 'fire') loose(); if (playing() && readKeys()) order(inCmd()); }
   function bindInput() {
     const typing = e => e.target && /INPUT|TEXTAREA/.test(e.target.tagName);
     addEventListener('keydown', e => {
+      if (Bind.wait) { e.preventDefault(); if (!e.repeat) Bind.take(e.code); return; }
       if (typing(e)) { if (e.key === 'Enter' && e.target.id === 'inCode') $('bGo').click(); return; }
       if (Fin.on && (e.key === 'Enter' || e.code === 'Escape')) { e.preventDefault(); if (!e.repeat) Fin.skip(); return; }
-      if (e.code === 'Escape' && !e.repeat && Ov.id) return Ov.close();
+      if (e.code === 'Escape' && !e.repeat && Ov.id) return Ov.back();
       if (e.code === 'Escape' && !e.repeat && mode !== 'menu' && mode !== 'edit') { if (Lay.on) return Lay.close(false); if (!$('vPause').hidden && !$('menu').hidden) view(null); else if (playing()) pause(); return; }
       if (e.key === 'Enter' && !e.repeat && shown('vEnd') && !Ov.id && document.activeElement.tagName !== 'BUTTON' && !$('bAgain').disabled) { e.preventDefault(); $('bAgain').click(); return; }
       if (!$('vMech').hidden && !$('menu').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); if (e.code === 'ArrowLeft' || Mech.i < Mech.L.length - 1) Mech.go(e.code === 'ArrowLeft' ? -1 : 1); return; }
       if (!playing() || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-      if (e.repeat) return; K[e.code] = true;
-      switch (e.code) {
-        case 'Digit1': case 'Numpad1': pressBorrow(1); break; case 'Digit2': case 'Numpad2': pressBorrow(2); break;
-        case 'F3': case 'Backquote': e.preventDefault(); View.debug(); break;
-        case 'Space': act('use'); break; case 'KeyC': act('chop'); break; case 'KeyF': act('grab'); break; case 'KeyR': useSkill(0); break; case 'KeyT': useSkill(1); break; case 'KeyG': if (drill && !guide) trPanel($('trP').hidden); break;
-        case 'KeyQ': turnCam(-1); break; case 'KeyE': turnCam(1); break; case 'KeyM': toggleMute(); break; case 'Equal': case 'NumpadAdd': zoomCam(1.18); break; case 'Minus': case 'NumpadSubtract': zoomCam(1 / 1.18); break;
-      }
-      if (readKeys()) order(inCmd());
+      if (Bind.by[e.code] || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return;
+      if (!Bind.by[e.code] && (e.code === 'F3' || e.code === 'Backquote')) { e.preventDefault(); View.debug(); }
+      keyDown(e.code);
     });
     $('fin').addEventListener('pointerup', () => Fin.skip());
-    addEventListener('keyup', e => { K[e.code] = false; if (playing() && readKeys()) order(inCmd()); });
+    addEventListener('keyup', e => keyUp(e.code));
     addEventListener('blur', () => { for (const k in K) K[k] = false; In.f = false; if (playing()) { readKeys(); order(inCmd()); } });
 
     const cv = $('cv');
     cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || mode === 'edit') return; In.px = e.clientX; In.py = e.clientY; In.has = In.mouse = true; In.mt.push([performance.now(), e.clientX, e.clientY]); if (In.mt.length > 60) In.mt.shift(); });
     cv.addEventListener('pointerdown', e => {
       if (mode === 'edit' || !playing()) return; In.mouse = e.pointerType === 'mouse'; In.px = e.clientX; In.py = e.clientY;
-      if (e.button === 2) return;
-      if (e.button === 0 && tapWorld(e.clientX, e.clientY) && In.mouse) { In.has = true; In.f = true; In.f0 = performance.now(); }
+      if (!In.mouse && e.button === 0) tapWorld(e.clientX, e.clientY);
     });
-    addEventListener('mousedown', e => { if (e.button === 2 && In.f && playing()) { In.f = false; In.chg = 0; order(inCmd()); toast(TX.no.undo, 1); } }); // 蓄力中按右鍵：取消。左鍵還按著時，瀏覽器不會再送 pointerdown
-    addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && In.f) { if (playing()) { In.px = e.clientX; In.py = e.clientY; In.flick = swung(); updAim(0); In.flick = false; if (In.hold && In.chg >= CD.CHG) fire(In.ang, In.pit, true); } In.f = false; if (playing()) order(inCmd()); } });
+    // 滑鼠鍵走 mousedown／mouseup：一顆鍵按住時再按另一顆，瀏覽器不會再送 pointerdown。觸控後瀏覽器補送的假滑鼠事件，靠 In.mouse 擋掉
+    addEventListener('mousedown', e => {
+      const c = 'Mouse' + e.button; Bind.skip = false;
+      if (Bind.wait) { const own = e.target.closest && e.target.closest('[data-b="' + Bind.wait + '"]'); if (e.button === 0 && !own) return Bind.stop(); e.preventDefault(); e.stopPropagation(); Bind.skip = e.button === 0; return Bind.take(c); } // 左鍵點別處＝換去設那一格
+      if (!playing() || !Bind.by[c] || (e.button === 0 && (e.target !== cv || !In.mouse))) return; if (e.button) e.preventDefault(); if (e.target === cv) { In.px = e.clientX; In.py = e.clientY; In.mouse = In.has = true; } keyDown(c);
+    }, true);
+    addEventListener('mouseup', e => { const c = 'Mouse' + e.button; if (e.button > 2 && (playing() || Ov.id === 'vKeys')) e.preventDefault(); if (K[c]) { if (Bind.by[c] === 'fire') { In.px = e.clientX; In.py = e.clientY; } keyUp(c); } }, true); // 側鍵預設是上一頁
     // 全域偵測：碰到觸控就顯示觸控按鈕（設成「關」則不顯示）
     addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !Opt.seen) { Opt.seen = true; applyTouch(); } }, true);
 
@@ -3847,7 +3901,8 @@
   const Ov = {
     id: '', under: null,
     open(id) { this.close(); this.id = id; this.under = VIEWS.map($).find(e => !e.hidden) || null; if (this.under) this.under.inert = true; const e = $(id); e.hidden = false; e.firstElementChild.scrollTop = e.scrollTop = 0; },
-    close() { if (!this.id) return; $(this.id).hidden = true; if (this.under) this.under.inert = false; this.id = ''; this.under = null; }
+    back() { if (this.id === 'vKeys') { syncOpts(); this.open('vOpts'); } else this.close(); }, // 鍵位設定是從設定頁進來的，關掉就回設定頁
+    close() { if (!this.id) return; Bind.wait = ''; $(this.id).hidden = true; if (this.under) this.under.inert = false; this.id = ''; this.under = null; }
   };
   function view(id) { Ov.close(); for (const v of VIEWS) $(v).hidden = v !== id; $('menu').hidden = !id; if (id && Lay.on) Lay.close(true, true); if (id) { $('menu').scrollTop = 0; $(id).querySelectorAll('.seg.hc').forEach(s => { const b = s.children[Opt.hero]; if (b) slide(s, b); }); } In.f = false; if (id && In.shot) { In.shot = null; In.drag = false; $('bFire').classList.remove('aim'); $('bFireK').style.transform = ''; } if (setMove(0, 0) && G()) order(inCmd()); stage(id); }
   function status(id, k, m) { const el = $(id); el.hidden = false; el.className = 'st ' + (k === 'bad' || k === 'warn' ? 'bad' : k === 'ok' ? 'ok' : ''); el.textContent = m; }
@@ -3894,7 +3949,7 @@
   /* 設定的一列：「名稱：現在的值」拆成左右兩邊 */
   const row = (b, s) => { const [a, v] = s.split('：'); b.innerHTML = '<span>' + a + '<i>' + TX.col + '</i></span><b>' + v + '</b>'; };
   function syncOpts() {
-    document.querySelectorAll('[data-opt=ori]').forEach(b => { row(b, NT.ori(Opt.ori === 'land' ? NT.land : NT.port)); b.hidden = !mq('(pointer:coarse)'); }); document.querySelectorAll('[data-opt=keys]').forEach(b => { b.hidden = !document.body.classList.contains('touch'); });
+    document.querySelectorAll('[data-opt=ori]').forEach(b => { row(b, NT.ori(Opt.ori === 'land' ? NT.land : NT.port)); b.hidden = !mq('(pointer:coarse)'); }); document.querySelectorAll('[data-opt=keys]').forEach(b => { b.hidden = !document.body.classList.contains('touch'); }); document.querySelectorAll('[data-opt=binds]').forEach(b => { b.hidden = !mq('(any-pointer:fine)'); });
     const t = NT[Opt.touch];
     document.querySelectorAll('[data-opt=touch]').forEach(b => { row(b, NT.touch(t)); });
     document.querySelectorAll('[data-opt=gfx]').forEach(b => { row(b, NT.gfx(GFX[Opt.gfx])); });
@@ -3954,7 +4009,7 @@
     },
     sync() {
       const n = sim ? sim.gn : 0, on = n < CD.GEND, g = $('gd'), t = TX.gd.S[Math.min(n, TX.gd.S.length - 1)], ok = on && sim.nx >= 0, touch = document.body.classList.contains('touch'); g.hidden = !on; cls(g, 'open', true);
-      if (on) { $('gdT').textContent = TX.gd.name; $('gdF').textContent = TX.gd.skip; $('gdX').textContent = TX.gd.quit; $('gdN').textContent = n + 1 + TX.of + CD.GEND; $('gdL').innerHTML = '<li class="' + (ok ? 'ok' : 'now') + '"><i>' + (ok ? '✓' : n + 1) + '</i><span><b>' + t[0] + (n === 1 && !ok ? '<u>' + TX.gd.hits(sim.hits, CD.GHITS) + '</u>' : '') + '</b><small>' + t[touch ? 2 : 1] + '</small></span></li>'; $('gdB').hidden = n !== 5 && n !== CD.GMECH; $('gdB').textContent = n === CD.GMECH ? TX.gd.cards : TX.gd.ok; }
+      if (on) { $('gdT').textContent = TX.gd.name; $('gdF').textContent = TX.gd.skip; $('gdX').textContent = TX.gd.quit; $('gdN').textContent = n + 1 + TX.of + CD.GEND; $('gdL').innerHTML = '<li class="' + (ok ? 'ok' : 'now') + '"><i>' + (ok ? '✓' : n + 1) + '</i><span><b>' + t[0] + (n === 1 && !ok ? '<u>' + TX.gd.hits(sim.hits, CD.GHITS) + '</u>' : '') + '</b><small>' + Bind.text(t[touch ? 2 : 1]) + '</small></span></li>'; $('gdB').hidden = n !== 5 && n !== CD.GMECH; $('gdB').textContent = n === CD.GMECH ? TX.gd.cards : TX.gd.ok; }
       const h = on && !ok ? { 1: 'bFire', 2: 'bFire', 3: 'b2' }[n] : ''; for (const id of ['bFire', 'b2']) cls($(id), 'hint', id === h); $('hud').style.setProperty('--gh', on ? g.offsetHeight + 6 + 'px' : '0px');
     }
   };
@@ -3987,7 +4042,7 @@
     sync() {
       if (guide) return Tut.sync(); for (const id of ['bFire', 'b2']) cls($(id), 'hint', false); $('gdT').textContent = TX.ui.gdT; $('gdX').textContent = TX.ui.skip; $('gdB').textContent = TX.ui.gdLoan;
       const on = drill && !this.off, n = this.step(), touch = document.body.classList.contains('touch'), open = this.open === null ? !touch : this.open; if (drill && sim) sim.lesson = n; const g = $('gd');
-      g.hidden = !on; if (on) { cls(g, 'open', open); $('gdF').textContent = open ? TX.tr.fold : TX.tr.unfold; $('gdF').setAttribute('aria-expanded', open); $('gdN').textContent = this.d.filter(v => v).length + TX.of + '2'; $('gdL').innerHTML = this.T.map((t, i) => '<li class="' + (this.d[i] ? 'ok' : i + 1 === n ? 'now' : '') + '"><i>' + (this.d[i] ? '✓' : i + 1) + '</i><span><b>' + t[0] + '</b>' + (i + 1 !== n ? '' : '<small>' + t[touch ? 2 : 1] + '</small>') + '</span></li>').join(''); $('gdB').hidden = n !== 2; }
+      g.hidden = !on; if (on) { cls(g, 'open', open); $('gdF').textContent = open ? TX.tr.fold : TX.tr.unfold; $('gdF').setAttribute('aria-expanded', open); $('gdN').textContent = this.d.filter(v => v).length + TX.of + '2'; $('gdL').innerHTML = this.T.map((t, i) => '<li class="' + (this.d[i] ? 'ok' : i + 1 === n ? 'now' : '') + '"><i>' + (this.d[i] ? '✓' : i + 1) + '</i><span><b>' + t[0] + '</b>' + (i + 1 !== n ? '' : '<small>' + Bind.text(t[touch ? 2 : 1]) + '</small>') + '</span></li>').join(''); $('gdB').hidden = n !== 2; }
       $('hud').style.setProperty('--gh', on ? g.offsetHeight + 6 + 'px' : '0px');
     }
   };
@@ -4095,7 +4150,7 @@
   /* 編輯器用到的入口 */
   CD.Game = {
     banner: (t, c, o) => Ban.show(t, c, o),
-    toast, test: m => solo(m, true), host, menu: toMenu, edit, layout, turn: d => { View.yawI += d; }, aimCamera, Pred, Buf, view: View, order, In, Lay, Id,
+    toast, test: m => solo(m, true), host, menu: toMenu, edit, layout, turn: d => { View.yawI += d; }, aimCamera, Pred, Buf, view: View, order, In, Lay, Bind, Id,
     get mode() { return mode; }, get drill() { return drill; }, get guide() { return guide; }, train, tut: n => Tut.start(n || 0), get state() { return G(); }, get sim() { return sim; }, get me() { return me; }
   };
 
@@ -4141,7 +4196,7 @@
     tap('bHostRetry', () => Net.host()); tap('bCopy', () => copyText($('outCode').textContent).then(ok => flash('bCopy', ok, NT.copied, NT.copy)));
     const link = () => location.origin + location.pathname + '?room=' + $('outCode').textContent; $('bLink').hidden = !/^http/.test(location.protocol) || root.top !== root; // 本機檔案或嵌在別的頁面裡時，連結沒有意義
     tap('bLink', () => { const go = () => copyText(link()).then(ok => flash('bLink', ok, NT.copiedL, NT.link)); if (navigator.share && mq('(pointer:coarse)')) navigator.share({ title: NT.share, url: link() }).catch(e => { if (e.name !== 'AbortError') go(); }); else go(); });
-    tap('bOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('pOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('bHow', () => Ov.open('vHow')); for (const id of ['oX', 'hX']) tap(id, () => Ov.close()); for (const id of ['vOpts', 'vHow']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) Ov.close(); });
+    tap('bOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('pOpts', () => { syncOpts(); Ov.open('vOpts'); }); tap('bHow', () => Ov.open('vHow')); for (const id of ['oX', 'hX', 'kX']) tap(id, () => Ov.back()); for (const id of ['vOpts', 'vHow', 'vKeys']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) Ov.back(); });
     $('rcT').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { Snd.ui(); Review.at = +b.dataset.r; Review.draw(); } });
     tap('bAgain', () => { if (mode !== 'solo') { $('bAgain').disabled = true; status('stEnd', '', NT.waitAgain); } if (mode === 'client') Net.send({ t: 'again' }); else wantAgain(0); });
     document.querySelectorAll('[data-back]').forEach(b => tap(b, () => toMenu())); for (const id of ['pEd', 'eEd']) tap(id, () => edit(map));
@@ -4159,6 +4214,7 @@
     if (ios && !Full.app() && !Maps.read('cdj-full', 0)) setTimeout(() => { if (mode === 'menu' && !$('vMain').hidden) view('vFull'); }, 0); // 第一次用 iPhone 開：先教怎麼去掉網址列
     document.querySelectorAll('[data-opt=full]').forEach(b => { b.hidden = Full.app() || !(Full.req || ios); tap(b, () => { if (!Full.req) { from = $('vMain').hidden ? 'vPause' : 'vMain'; view('vFull'); } else if (Full.on) Full.out(); else Full.go().catch(() => { b.textContent = NT.noFull; }); }); });
     document.querySelectorAll('[data-opt=keys]').forEach(b => tap(b, () => { if (mode === 'menu') { goLand(); train(); Lay.open(false); } else Lay.open(true); })); Lay.bind();
+    document.querySelectorAll('[data-opt=binds]').forEach(b => tap(b, () => { Ov.open('vKeys'); Bind.draw(); })); tap('kR', () => { Bind.reset(); Bind.stop(TX.bind.reset); });
     const nm = $('inName'), cut = () => { if (Array.from(nm.value).length > 8) nm.value = Id.clean(nm.value); Id.me = Id.clean(nm.value); Maps.write('cdj-name', Id.me); tagId(); }, tagId = () => { $('idTag').textContent = Id.me || TX.ui.idSet; }; nm.value = Id.me = Id.clean(Maps.read('cdj-name', '')); tagId();
     nm.addEventListener('input', e => { if (!e.isComposing) cut(); }); nm.addEventListener('compositionend', cut); nm.addEventListener('blur', () => { cut(); nm.value = Id.me; }); nm.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) nm.blur(); }); // 注音選字中不截斷，選完才算字數
     addEventListener('pagehide', () => Net.close()); document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && mode === 'solo' && playing()) pause(); });
@@ -4174,7 +4230,7 @@
     const fatal = m => { $('fatalP').textContent = m; view('vFatal'); };
     if (!ok) return fatal(NT.no3);
     for (const [k, lo, hi] of [['open', 3, 20], ['pay', 1, 10], ['cap', 0, 99]]) { const v = parseFloat((new RegExp('[?&]' + k + '=([\\d.]+)').exec(location.search) || [])[1]); if (v >= lo && v <= hi) Own[k] = v; } // 測試用：?open=8 換回第 8 秒解封
-    Snd.mute = !!Maps.read('cdj-mute', false); for (const k of ['hero', 'lv']) { const v = Maps.read('cdj-' + k, k === 'lv' ? 1 : 0); Opt[k] = Number.isInteger(v) && v >= 0 && v < (k === 'lv' ? TX.menu.lv.length : CD.HEROES.length) ? v : k === 'lv' ? 1 : 0; } bindPicks(); Lay.load(); const t = Maps.read('cdj-touch', 'auto'); Opt.touch = ['auto', 'on', 'off'].includes(t) ? t : 'auto'; Opt.ori = Maps.read('cdj-ori', 'land') === 'port' ? 'port' : 'land';
+    Snd.mute = !!Maps.read('cdj-mute', false); for (const k of ['hero', 'lv']) { const v = Maps.read('cdj-' + k, k === 'lv' ? 1 : 0); Opt[k] = Number.isInteger(v) && v >= 0 && v < (k === 'lv' ? TX.menu.lv.length : CD.HEROES.length) ? v : k === 'lv' ? 1 : 0; } bindPicks(); Lay.load(); Bind.load(); const t = Maps.read('cdj-touch', 'auto'); Opt.touch = ['auto', 'on', 'off'].includes(t) ? t : 'auto'; Opt.ori = Maps.read('cdj-ori', 'land') === 'port' ? 'port' : 'land';
     const z = +Maps.read('cdj-zf', 1); View.zf = z >= .6 && z <= 1.7 ? z : 1;
     applyGfx(Maps.read('cdj-gfx', 'auto'));
     document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal(NT.noGL);

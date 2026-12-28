@@ -109,8 +109,8 @@
       fire: { carry: 'Carrying', release: 'Let go', heavy: 'Heavy', charge: 'Charging', cancel: 'Cancel', bow: n => 'Bow ×' + n, drag: 'Drag to aim', idle: 'Shoot' },
       bor: ['Bow', 'Shield'], borT: { gun: s => 'Bow ' + s, shield: s => 'Shield ' + s }, borTip: d => 'Borrow: ' + d,
       tip: {
-        settle: o => 'Space: touch the ' + low(o) + ' and settle', short: o => 'Space: destroy the ' + low(o) + ' and short your rival',
-        climb: 'Space: climb the ladder', take: o => 'Space: equip the ' + low(o) + '   F: carry it', held: (o, b) => 'Space: equip the ' + low(o) + '   F: ' + (b ? 'hide it here' : 'put it down'), put: b => 'F: ' + (b ? 'hide it here' : 'put it down') + ' (no shooting while you carry)', cold: 'The altar is dormant', none: 'F: put the contract down, then Space to destroy it', zip: 'Space: slide down (one way)', cut: 'Space: cut the line. Whoever is on it falls', gateB: 'Space: put the gates back', gate: 'Space: switch the gates', pawn: 'Space: pay 1 health for a free advance (revealed for 4 s)'
+        settle: o => '{use}: touch the ' + low(o) + ' and settle', short: o => '{use}: destroy the ' + low(o) + ' and short your rival',
+        climb: '{use}: climb the ladder', take: o => '{use}: equip the ' + low(o) + '   {grab}: carry it', held: (o, b) => '{use}: equip the ' + low(o) + '   {grab}: ' + (b ? 'hide it here' : 'put it down'), put: b => '{grab}: ' + (b ? 'hide it here' : 'put it down') + ' (no shooting while you carry)', cold: 'The altar is dormant', none: '{grab}: put the contract down, then {use} to destroy it', zip: '{use}: slide down (one way)', cut: '{use}: cut the line. Whoever is on it falls', gateB: '{use}: put the gates back', gate: '{use}: switch the gates', pawn: '{use}: pay 1 health for a free advance (revealed for 4 s)'
       },
       round: n => 'Round ' + n, weak: 'Weak signal', train: 'Training', hits: (h, s, r) => 'Hits ' + h + '/' + s + ' · streak ' + r, noShot: 'Shoot to see your accuracy',
       seen: 'Seen', smoke: 'Hidden in mist', hidden: 'Hidden',
@@ -173,24 +173,24 @@
     tr: {
       acts: ['Still', 'Walk', 'Easy', 'Normal', 'Hard', 'Awake'], spots: ['Open', 'Trees', 'High', 'Wall'], tip: 'Top left: change heroes, set up the dummy, switch off cooldowns or damage',
       godFoe: 'Your rival is invincible, so nothing happened', god: n => 'Invincible. In a real match a default costs ' + n + ' health, and being shorted liquidates you',
-      T: [['Borrow and settle', 'Press <b>1</b> to borrow a longbow, then touch the <b>longbow contract</b> (the real one on the field) to settle', 'Tap <b>Bow</b>, then touch the <b>longbow contract</b> (the real one on the field) to settle'], ['Short your rival', 'While the dummy is in debt, go to the contract it owes and press <b>Space</b>', 'While the dummy is in debt, go to the contract it owes and tap <b>Short</b>']],
+      T: [['Borrow and settle', 'Press <b>{bow}</b> to borrow a longbow, then touch the <b>longbow contract</b> (the real one on the field) to settle', 'Tap <b>Bow</b>, then touch the <b>longbow contract</b> (the real one on the field) to settle'], ['Short your rival', 'While the dummy is in debt, go to the contract it owes and press <b>{use}</b>', 'While the dummy is in debt, go to the contract it owes and tap <b>Short</b>']],
       done: 'Both exercises done', next: (a, b) => 'Done: ' + a + '. Next: ' + b, fold: 'Fold', unfold: 'Open', skip: 'Skipped. You can bring it back in the training settings', stock: 'The contract is reforging. Try again soon', reset: 'Field reset'
     },
 
     gd: {
       name: 'Tutorial', cards: 'Open the cards', skip: 'Skip', quit: 'Leave', ok: 'Got it', here: 'Walk here', target: 'Target', re: 'Start over', goOn: 'Continue', hits: (a, b) => a + '/' + b,
       S: [
-        ['Move', 'Walk to the light with <b>W A S D</b>', 'Hold and drag on the <b>left half</b> of the screen. Walk to the light'],
-        ['Quick shot', 'Point at the dummy and <b>click</b>. Hit it 3 times', 'Tap <b>Shoot</b>. It locks on within 7 tiles. Hit the dummy 3 times'],
-        ['Heavy shot', 'Hold the <b>left button</b> on the dummy for half a second, then let go. Double damage', 'Hold <b>Shoot</b> for half a second, flick towards the dummy and let go. Double damage'],
-        ['Borrow', 'Press <b>1</b> to borrow a longbow. You have it at once, and the clock starts at once', 'Tap <b>Bow</b> to borrow a longbow. You have it at once, and the clock starts at once'],
+        ['Move', 'Walk to the light with <b>{move}</b>', 'Hold and drag on the <b>left half</b> of the screen. Walk to the light'],
+        ['Quick shot', 'Point at the dummy and press <b>{fire}</b>. Hit it 3 times', 'Tap <b>Shoot</b>. It locks on within 7 tiles. Hit the dummy 3 times'],
+        ['Heavy shot', 'Hold <b>{fire}</b> on the dummy for half a second, then let go. Double damage', 'Hold <b>Shoot</b> for half a second, flick towards the dummy and let go. Double damage'],
+        ['Borrow', 'Press <b>{bow}</b> to borrow a longbow. You have it at once, and the clock starts at once', 'Tap <b>Bow</b> to borrow a longbow. You have it at once, and the clock starts at once'],
         ['Contract and settling', 'Your bow is on loan. The real one on the field is the <b>longbow contract</b>. Touch it before time runs out and you have settled', 'Your bow is on loan. The real one on the field is the <b>longbow contract</b>. Touch it before time runs out and you have settled'],
         ['Default', 'Too late is a default: you lose 3 health and the item, and <b>the round goes on</b>. Only at 3 health or less does it liquidate you', 'Too late is a default: you lose 3 health and the item, and <b>the round goes on</b>. Only at 3 health or less does it liquidate you'],
-        ['Short', 'Now the dummy is in debt. Get to the contract it owes and destroy it with <b>Space</b>. It is liquidated 2.5 s later', 'Now the dummy is in debt. Get to the contract it owes and destroy it with <b>Short</b>. It is liquidated 2.5 s later'],
-        ['High ground', 'Take the ramp to the lit platform, or press <b>Space</b> at the ladder marked <b>H</b>. You see far from up there, and those below cannot see you', 'Take the ramp to the lit platform, or tap <b>Climb</b> at the ladder marked <b>H</b>. You see far from up there, and those below cannot see you'],
+        ['Short', 'Now the dummy is in debt. Get to the contract it owes and destroy it with <b>{use}</b>. It is liquidated 2.5 s later', 'Now the dummy is in debt. Get to the contract it owes and destroy it with <b>Short</b>. It is liquidated 2.5 s later'],
+        ['High ground', 'Take the ramp to the lit platform, or press <b>{use}</b> at the ladder marked <b>H</b>. You see far from up there, and those below cannot see you', 'Take the ramp to the lit platform, or tap <b>Climb</b> at the ladder marked <b>H</b>. You see far from up there, and those below cannot see you'],
         ['Trees', 'Walk off the edge to jump down. In the lit trees you are <b>hidden</b>: a rival sees you only up close. Shooting gives you away', 'Walk off the edge to jump down. In the lit trees you are <b>hidden</b>: a rival sees you only up close. Shooting gives you away'],
         ['Map mechanics', 'Every map has its own. Have a look at each', 'Every map has its own. Have a look at each'],
-        ['Real fight', 'Beat the easy AI. Borrow, settle, short: anything goes. Skills are on <b>R</b> and <b>T</b>', 'Beat the easy AI. Borrow, settle, short: anything goes. The skill buttons are on too']
+        ['Real fight', 'Beat the easy AI. Borrow, settle, short: anything goes. Skills are on <b>{sk0}</b> and <b>{sk1}</b>', 'Beat the easy AI. Borrow, settle, short: anything goes. The skill buttons are on too']
       ],
       only: 'Borrow a longbow in this step', notyet: 'No borrowing in this step', late: n => 'Too late. In a real match you lose ' + n + ' health and the longbow, and the round goes on. Try again'
     },
@@ -218,6 +218,12 @@
       no3: 'Three.js did not load. The first visit needs a connection to fetch the 3D library. Check it and reload.', noGL: 'This browser cannot use WebGL right now. Turn on hardware acceleration, or use a recent Chrome, Safari, Edge or Firefox.',
       glxSolo: 'The browser took the 3D view away for a moment. The match is paused and continues once it is back.', glxNet: 'The browser took the 3D view away for a moment. The online match is still running. Restoring it now.', glxLong: 'It has not come back. Reload the page and start a new match.'
     },
+    bind: {
+      groups: ['Movement', 'Combat', 'Camera and more'], hint: 'Pick an action, then press its new key or mouse button.', wait: 'Press a key…', stop: 'Esc cancels', none: 'Not set',
+      acts: { up: 'Up', left: 'Left', down: 'Down', right: 'Right', fire: 'Shoot', undo: 'Cancel a charge', bow: 'Borrow bow', shield: 'Borrow shield', sk0: 'Skill 1', sk1: 'Skill 2', use: 'Use (settle, short, equip)', grab: 'Carry / put down', chop: 'Cut a tree', camL: 'Turn camera left', camR: 'Turn camera right', zin: 'Zoom in', zout: 'Zoom out', mute: 'Mute', tr: 'Training settings' },
+      set: (a, k) => a + ' is now ' + k, swap: (a, k, b, o) => a + ' is now ' + k + ', ' + b + ' moved to ' + o, reset: 'Default keys restored', bad: k => k + ' belongs to the browser or the menus. Pick another key', other: 'That key',
+      mouse: [['Left click', 'LMB'], ['Middle click', 'MMB'], ['Right click', 'RMB'], ['Mouse 4', 'M4'], ['Mouse 5', 'M5']], shiftR: 'Right Shift'
+    },
     lay: { keys: { b2: 'Bow', b3: 'Shield', bChop: 'Chop', bSk0: 'Skill 1', bSk1: 'Skill 2', bGrab: 'Carry', bUse: 'Use', bFire: 'Shoot', mm: 'Minimap', sys: 'Camera and menu', stick: 'Stick' }, saved: 'Layout saved', same: 'Layout unchanged', hint: 'Drag to move, pinch to resize', stick: v => 'Stick: ' + v, fix: 'Fixed', float: 'Floating' },
     net: {
       left: 'Your rival left the room.', full: 'The room is full.', noRoom: 'No such room. Check that the host is still waiting and that both of you have the same version (reload to update).', noRtc: 'This browser does not support WebRTC.', rtc: 'WebRTC failed. A firewall or VPN may be blocking it.', noServer: 'Cannot reach the PeerJS server.', tab: 'two tabs, one device', connecting: 'Connecting to the PeerJS server…',
@@ -242,11 +248,11 @@
 
     ui: {
       title: 'LIQUIDATION', sub: '清算', r1: 'Round 1', zoomIn: 'Zoom in', zoomOut: 'Zoom out', rotL: 'Turn camera left', rotR: 'Turn camera right', mute: 'Mute', menu: 'Menu',
-      trSet: 'Training<kbd>G</kbd>', trCd: 'No cooldown', trGod: 'Invincible', me: 'You', op: 'Rival', act: 'Mode', spot: 'Place', trHeroMe: 'Your hero, changes at once', trHeroOp: 'Rival hero', trAct: 'What the rival does: stand, walk, or fight as an AI', trActNote: 'Easy, Normal, Hard, Awake: the AI fights back', trSpot: 'Where the rival stands', trFgod: 'Invincible rival', trReset: 'Reset field', trLoan: 'Make rival borrow', trGuide: 'Show exercises',
+      trSet: 'Training<kbd>{tr}</kbd>', trCd: 'No cooldown', trGod: 'Invincible', me: 'You', op: 'Rival', act: 'Mode', spot: 'Place', trHeroMe: 'Your hero, changes at once', trHeroOp: 'Rival hero', trAct: 'What the rival does: stand, walk, or fight as an AI', trActNote: 'Easy, Normal, Hard, Awake: the AI fights back', trSpot: 'Where the rival stands', trFgod: 'Invincible rival', trReset: 'Reset field', trLoan: 'Make rival borrow', trGuide: 'Show exercises',
       gdA: 'Two contract exercises', gdT: 'Contract exercises', skip: 'Skip', gdLoan: 'Make the dummy borrow', ledger: 'Your debts', expose: 'Rival debts', opts: 'Settings', idSet: 'Name', spin: '↻ Drag to turn',
       glx: '3D view interrupted', glxB: 'Reload',
-      legend: '<kbd>WASD</kbd>Move <kbd>Left button</kbd>Shoot (hold to charge) <kbd>Wheel</kbd>Zoom', b2: 'Borrow the Arcane Longbow', b3: 'Borrow the Undying Shield', fire: 'Shoot: tap for a quick shot, hold half a second, flick and let go for a heavy shot',
-      keys: 'Edit buttons', smaller: 'Smaller', bigger: 'Bigger', size: 'Size', reset: 'Reset', cancel: 'Cancel', done: 'Done',
+      legend: '<kbd>{move}</kbd>Move <kbd>{fire}</kbd>Shoot (hold to charge) <kbd>Wheel</kbd>Zoom', b2: 'Borrow the Arcane Longbow', b3: 'Borrow the Undying Shield', fire: 'Shoot: tap for a quick shot, hold half a second, flick and let go for a heavy shot',
+      keys: 'Edit buttons', binds: 'Key bindings', bindsR: 'Restore defaults', smaller: 'Smaller', bigger: 'Bigger', size: 'Size', reset: 'Reset', cancel: 'Cancel', done: 'Done',
       back: 'Main menu', mapName: 'Map name', undo: 'Undo', redo: 'Redo', file: 'Save / load', brush: 'Brush', mapSize: 'Map size', mirror: 'Mirror', tide: 'Tides', dark: 'Blackout', dry: 'Dry', restore: 'Restore', fit: 'Reset zoom', viewL: 'Turn view left', viewR: 'Turn view right', edTest: 'Test against AI', edHost: 'Host this map',
       sheet: 'Saves and map codes', close: 'Close', save: 'Save on this device', blank: 'New blank map', loadT: 'Load a map (built-in = original state)', json: 'JSON map code', copy: 'Copy', paste: 'Paste', apply: 'Use map code',
       id: 'Name', id8: 'Up to 8 letters', prevMap: 'Previous map', nextMap: 'Next map', hero: 'Hero', pickHero: 'Choose a hero', lv: 'AI level', solo: 'Play against AI', quick: 'Quick match', qP: 'We pair you with another player who is waiting too. You fight the AI meanwhile, then switch over after a 3 second countdown.', qN: 'The two devices connect directly. A technical rival might find your network address (IP) and guess your city and carrier from it. They do not see the ID you chose.', qGo: 'Find a rival', qNext: 'Next rival', qStop: 'Stop searching', host: 'Host a room', join: 'Join a room', train: 'Training', edit: 'Map editor', how: 'The rules', full: 'Full screen',
@@ -276,7 +282,7 @@
       ['Borrow', 'Take an Arcane Longbow or an Undying Shield at once. The clock starts at once too. Touch the matching contract in time to settle: the longbow refills to 2 arrows, the shield makes you faster for 2.5 s. 2 debts at most.'],
       ['Default', 'Too late: you lose 3 health and the item, and the round goes on. Only at 3 health or less does a default liquidate you.'],
       ['Short', 'While your rival is in debt, reach the contract they owe and destroy it. After a 2.5 s countdown they are liquidated, however much health they have.'],
-      ['Quick and heavy shots', 'A tap is a quick shot: 1 damage, locks on within 7 tiles, unlikely to hit farther out. Hold for half a second, flick towards your rival and let go for a heavy shot (on a computer, hold the left button and let go on the target): 2 damage, half again as fast. The yellow frame is the predicted point. Letting go without a flick aims at where they are now, which mostly misses someone who moves. Charging slows you, your glowing hand can be seen, and a hit resets the charge. Drag back to the centre to cancel.'],
+      ['Quick and heavy shots', 'A tap is a quick shot: 1 damage, locks on within 7 tiles, unlikely to hit farther out. Hold for half a second, flick towards your rival and let go for a heavy shot (on a computer, hold {fire} and let go on the target): 2 damage, half again as fast. The yellow frame is the predicted point. Letting go without a flick aims at where they are now, which mostly misses someone who moves. Charging slows you, your glowing hand can be seen, and a hit resets the charge. Drag back to the centre to cancel.'],
       ['Carry and hide', 'Take a contract with you and hide it in the trees before you borrow, or carry it off and let your rival chase you. Carrying pays a storage fee: heal 1 every 2 s, or gain 1 shield at full health, up to 3 times a round. While a contract is away from its shrine and someone is in debt, an echo shows roughly where it is every 3 s.'],
       ['Opening and reforging', 'The first 5 s of each round are a plain fight: no contracts, no borrowing. Beams mark the shrines for the last 3 s, then both open at once. A used contract is reforged on its shrine after 20 s, with a beam for the last 4 s.'],
       ['Trees', 'You are hidden inside. A rival sees you only up close, from above, or within 3 tiles in the same trees. Shooting reveals you. Walls block sight and bolts, trees do not. They look different on each map: in the Zero Clearing House they are curtains of light, with the same rules.'],
@@ -289,7 +295,7 @@
       ['Seizure', 'After 60 s one ring is sealed off every 8 s, from the outside in. Inside it you stay revealed, and contracts are sent back to their shrines.'],
       ['Runes', 'The first appears at 6 s. Once taken, the next comes 5 s later at the other point. If you are 2 health behind, you see the next one early; the leader does not. Haste: faster. Extension: countdowns +5 s. Shadow: hidden until you shoot. Insight: see through the fog.'],
       ['The big map: Ruined City', 'Both contracts change place every round. Look for the diamonds on the minimap first. The four corners hold shards (triangles): 1 gives your debts 3 s. With 2 you trade: a bow shard last gives 1 arrow, a shield shard last gives 1 shield point. They grow back after 12 s.'],
-      ['Heroes', 'Choose one of thirteen (swipe sideways). Each has two skills, on R and T or the two skill buttons. On a phone, hold and drag the ones that need aiming.' + [
+      ['Heroes', 'Choose one of thirteen (swipe sideways). Each has two skills, on {sk0} and {sk1} or the two skill buttons. On a phone, hold and drag the ones that need aiming.' + [
         ['Ranger', 'Over the Ridge: nothing hits you while you dash. Mountain Mist: at your own feet it heals 1. Shooting reveals you for 0.45 s.'],
         ['Tow', 'Wheel Clamp: no leaping for 1.2 s. Forced Tow: deals 1, drags your rival to you and slows them for 1.2 s, even from one level up.'],
         ['Seer', 'Lucky Direction: +10% speed for 5 s. Redraw the Chart: back to 3 s ago. Your rival sees where.'],

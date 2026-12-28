@@ -88,6 +88,8 @@ Randomness comes from `Math.random`. The tests replace it with a seeded generato
 
 Every word a player can read is in `js/text.js` (Traditional Chinese) and `js/text_en.js` (English). The two objects have the same keys, and sentences with names or numbers are functions with the same arguments. `CD.TX` is the one in use. `index.html` refers to entries through `data-t`.
 
+Never write the name of a key in a sentence. Write the action in braces, for example `{use}` or `{fire}`, and `{move}` for the four directions: players can change their keys (`Bind` in `js/game.js`), and the braces are replaced by the key they chose.
+
 The language is chosen while the scripts load, because the other modules read `CD.TX` once. The order is `?lang=en` or `?lang=zh` in the address, the saved setting `cdj-lang`, then the browser. People who already had saved settings before there was an English version keep Chinese. The switch in the settings saves the choice and reloads the page.
 
 Two things cross the network and are put into the reader's language there: the names of built-in maps (`Maps.title`; the stored name is always the Chinese one) and the reason the host gives for refusing an action (`CD.local`).

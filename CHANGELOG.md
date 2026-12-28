@@ -5,6 +5,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ## Unreleased
 
 ### Added
+- Key bindings: every action can move to another key or mouse button, in the settings. A key that is already in use is swapped, the hints and labels follow, and the defaults can be restored
 - A fourth AI level, Awake (覺悟). It strafes, steps out of the way of bullets, borrows the bow when two arrows finish the round, keeps away from an opponent who holds arrows, and remembers within a match whether you like to borrow. It sees no more than you do, and has no extra health or damage. The other three levels play exactly as before
 - Result page: a review of every round. How it ended (combat, default or short), the moment that mattered, and when contracts were borrowed, settled or destroyed. Everything comes from what was recorded in the match. Enter starts a rematch, and the button stays in view
 - `tools/duel-metrics.mjs` measures how rounds play out, with paired seeds; the figures behind the changes below are in `docs/BALANCE.md`. `?open=8`, `?pay=3` and `?cap=0` in the address change the opening time, the storage fee interval and its limit for your own matches

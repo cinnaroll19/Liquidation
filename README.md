@@ -49,6 +49,8 @@ First to 5 rounds wins.
 | Rotate, zoom | Q/E, wheel | Buttons at the top right |
 | Mute, menu | M, Esc | Buttons at the top right |
 
+These are the defaults. Every key can be changed under Settings, Key bindings; mouse buttons work too.
+
 ## Run it locally
 
 Double-click `index.html`, or serve the folder, which also lets phones on the same network open it:
