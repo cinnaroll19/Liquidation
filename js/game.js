@@ -34,7 +34,7 @@
   /* 會動的地形：都由回合時間推得，連線時兩邊自然一致。TIDE1、DARK1、TRAIN1 = 第一次發生在第幾秒（一回合多半十幾秒，太晚就看不到），之後照週期走 */
   const SEAL0 = 60, SEALT = 8, SEALK = .6;           // 查封：第幾秒開始、每幾秒一圈、最後剩下的面積
   const TIDE = 25, TIDEW = 4, TIDE1 = 12, DARK1 = 12, TRAIN1 = 10, DARK0 = 30, DARKT = 5, DARKR = 3, SIGNR = 3.2, TRAIN = 20, TRAINW = 3, TRAINT = 1.5, TRAINL = 9;
-  const WADE = .85, FLOWV = .9, ZIPV = 13, GLASST = 3, GLASSX = 3, GLASSCD = 20, PAWNCD = 20, PAWNG = 4, RIPT = 2;
+  const WADE = .85, FLOWV = .9, ZIPV = 13, GLASST = 2, GLASSX = 3, GLASSCD = 20, PAWNCD = 20, PAWNG = 4, RIPT = 2;
   const TELECD = 5, TELER = .46, TELEC = 3, TELESTOP = .25, TELEREV = .8; // 傳送艙：每座各自冷卻幾秒、踩多近才算、尋路當成幾格、扛著原契出來停多久、暴露多久
   const FRT = 12, FRX = 3, FRN = 2;      // 碎片：撿走後幾秒再生、債多幾秒、幾片換一份
   const RFIRST = 9, RNEXT = 14, EXT = 5, HASTE = 1.35;
@@ -939,12 +939,12 @@
       }
       for (let i = 0; i < S.tp.length; i++) if (S.tp[i] > 0) S.tp[i] = Math.max(0, S.tp[i] - dt);
       this.gtT = Math.max(0, this.gtT - dt); for (const q of S.pw) { q.cd = Math.max(0, q.cd - dt); q.g = Math.max(0, q.g - dt); }
-      // 沙漏祭壇：一個人站滿 3 秒就翻轉；兩個人都在就停住
+      // 沙漏祭壇：一個人站滿 2 秒就翻轉，自己的技能立刻冷卻好；有負債時自己多 3 秒、對手少 3 秒。兩個人都在就停住
       if (M.glass) {
         const g = S.gl, on = S.p.filter(p => p.alive && !p.climb && near(S, p, M.glass, 1.15)); g.cd = Math.max(0, g.cd - dt);
         if (g.cd > 0 || !on.length) { g.t = 0; g.by = -1; } else if (on.length === 1) {
           const p = on[0]; if (g.by !== p.i) { g.by = p.i; g.t = 0; } if ((g.t += dt) >= GLASST) {
-            g.t = 0; g.by = -1; g.cd = GLASSCD; for (const q of S.p) for (const d of q.debts) if (d.st === 'open') { d.t = q === p ? d.t + GLASSX : Math.max(.1, d.t - GLASSX); d.max = Math.max(d.max, d.t); } this.emit('glass', { p: p.i });
+            const had = S.p.map(q => q.debts.some(d => d.st === 'open') ? 1 : 0); p.cds.fill(0); g.t = 0; g.by = -1; g.cd = GLASSCD; for (const q of S.p) for (const d of q.debts) if (d.st === 'open') { d.t = q === p ? d.t + GLASSX : Math.max(.1, d.t - GLASSX); d.max = Math.max(d.max, d.t); } this.emit('glass', { p: p.i, d: had });
           }
         }
       }
@@ -2848,7 +2848,7 @@
   const G = () => sim ? sim.S : V;
   /* 玩家 ID：最多 8 個字。對手的名字來自網路，一律重新清過、只用 textContent 顯示 */
   const Id = { me: '', op: '', clean: s => Array.from(String(s === undefined || s === null ? '' : s).slice(0, 80).normalize('NFC').replace(/[\p{C}\s]+/gu, ' ').trim()).slice(0, 8).join('').trim(), long: s => Array.from(s).reduce((n, c) => n + (c > '\u2e7f' ? 2 : 1), 0) > 8 };
-  const foe = () => drill && sim && sim.O.act < 2 ? TX.dummy : mode === 'solo' ? 'AI' : Id.op || TX.foe;
+  const foe = () => drill && sim && sim.O.act < 2 ? TX.dummy : mode === 'solo' ? drill || Opt.lv < 3 ? 'AI' : TX.awake : Id.op || TX.foe;
   const ai = () => TX.nm(foe());   // 接在句子前面的名字
   const who = i => i === me ? TX.you : ai();
   const K = {};
@@ -3093,6 +3093,7 @@
     if (S.phase === 'play' || S.phase === 'ready') {
       const p = S.p[me], o = S.p[1 - me], small = document.body.classList.contains('touch'), r = S.rune, rc = S.M.rs && S.M.rs[r.at];
       if (S.phase === 'play') S.M.tps.forEach((q, i) => { const c = S.tp[i], n = Math.hypot(q.a.x - p.pos.x, q.a.z - p.pos.z); if (n < 3.2) tag('tp' + i, q.a.x, gy(q.a.x, q.a.z) + 1.55, q.a.z, c > 0 ? GT.teleCd(c.toFixed(1)) : GT.tele, c > 0 ? '#8d99a4' : '#8fe8f6', ''); });
+      if (S.phase === 'play' && S.M.glass) { const q = S.M.glass, G = S.gl, hold = G.t > 0, his = hold && G.by !== me; if (Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 3.4) tag('glass', q.x + Math.sin(View.yaw) * 1.7, gy(q.x, q.z), q.z + Math.cos(View.yaw) * 1.7, G.cd > 0 ? GT.glass.cd(Math.ceil(G.cd)) : his ? GT.glass.foe : hold ? GT.glass.hold(Math.max(0, CD.GLASST - G.t).toFixed(1)) : GT.glass.go(CD.GLASST), G.cd > 0 ? '#8d99a4' : his ? '#ff8a6a' : '#ffd17a'); } // 靠近祭壇：說明站上去會怎樣
       if (rc && S.phase === 'play' && (r.on || r.t < 4)) { if (r.on) pointer('r', rc.x, rc.z, RIC[r.k], RCS[r.k], false); tag('rune', rc.x, gy(rc.x, rc.z) + 1.75, rc.z, r.on ? CD.RNAME[CD.RUNES[r.k]] : GT.rune(Math.ceil(r.t)), RCS[r.k]); }
       for (const k of GOODS2) {
         const m = S.know[me][k], re = S.items[k], h = S.M.items[k]; const er = CD.early(S), om = re.re <= CD.omen(S); if (!re.on && h && re.re > 0 && (er || om)) { if (!S.M.alts || Math.hypot(h.x - p.pos.x, h.z - p.pos.z) < 11) tag('f' + k, h.x, gy(h.x, h.z) + 1.7, h.z, (er ? GT.unseal : GT.reforge)(SHORT[k], Math.ceil(re.re)), TINT[k]); if (om || S.M.alts) pointer('i' + k, h.x, h.z, k === 'gun' ? 'bow' : 'shield', TINT[k], false); }
@@ -3249,7 +3250,7 @@
       case 'home': if (fx) View.column(e.x, gy(e.x, e.z), e.z, TINT_N[e.k], .4, .8); if (!quiet) toast(ET.home(SHORT[e.k]), 1.8); break;
       case 'drift': if (fx && (quiet || View.fogV[e.z * W + e.x])) View.spark(e.x, gy(e.x, e.z) + .2, e.z, 0xa8e4ff, 8, 1.6); break;
       case 'rip': if (seen || mine) { if (fx) View.ring(e.x, gy(e.x, e.z) + .09, e.z, 0xb8ecff, .8, .6, .5); if (mine && !quiet) X.wade(); } else if (!quiet) { if (fx) { View.ring(e.x, gy(e.x, e.z) + .1, e.z, 0xd8f6ff, 1.5, 1.1, 1); View.ring(e.x, gy(e.x, e.z) + .1, e.z, 0x8fd8ff, .8, 1.5, .8); } const n = Math.hypot(e.x - S.p[me].pos.x, e.z - S.p[me].pos.z); if (n < 12) X.wade(1); In.ping = { x: e.x, z: e.z, t: performance.now() }; } break;
-      case 'glass': X.settle(); if (fx && S.M.glass) { const q = S.M.glass; RU('clock', q, 0xffd070, .4, 3, .9, 3); View.column(q.x, gy(q.x, q.z), q.z, 0xffc860, .4, .8); } if (!quiet) B(mine ? ET.glass : ET.glassOp(ai()), mine ? A : R, { pri: 1, d: 1.8 }); break;
+      case 'glass': X.settle(); if (fx && S.M.glass) { const q = S.M.glass; RU('clock', q, 0xffd070, .4, 3, .9, 3); View.column(q.x, gy(q.x, q.z), q.z, 0xffc860, .4, .8); } if (!quiet) { const d = e.d || [0, 0], my = d[me], his = d[1 - me]; B(mine ? ET.glass(my, his) : ET.glassOp(ai(), my, his), mine ? A : R, { pri: 1, d: 2, key: 'glass' + (mine ? '+' : '') + my + his }); } break; // 只講真的發生的事
       case 'snap': { const y = gy(e.c[0], e.c[1]); X.rubble(1); if (fx) { View.shard(e.c[0], y + 1, e.c[1], 0xa8743c, 26, 3.4, .8); View.spark(e.c[0], y + .3, e.c[1], 0xa8e4ff, 20, 3); View.bump(.3); } if (!quiet) toast(ET.snap, 1.7); break; }
       case 'hack': if (seen || mine) { X.chop(); View.pl[e.p].swing = 1; } if (fx && View.fogV[e.c[1] * W + e.c[0]]) View.shard(e.c[0], gy(e.c[0], e.c[1]) + .3, e.c[1], 0xb07e50, 8, 2.4, .5); if (mine && !quiet) toast(ET.hack, 1.2); break;
       case 'zip': if (seen || mine) X.zip(); break;
@@ -3893,7 +3894,7 @@
   };
   function trPanel(on) { $('trP').hidden = !on; cls($('trB'), 'sel', on); $('trB').setAttribute('aria-expanded', on); if (on) $('toast').classList.remove('on'); }
   function bindTrain() {
-    const o = Maps.read('cdj-train', null), max = { cd: 1, god: 1, fgod: 1, act: 4, fhero: CD.HEROES.length - 1, spot: 3 }; if (o) for (const k in TR) if (Number.isInteger(o[k]) && o[k] >= 0 && o[k] <= max[k]) TR[k] = o[k];
+    const o = Maps.read('cdj-train', null), max = { cd: 1, god: 1, fgod: 1, act: TX.tr.acts.length - 1, fhero: CD.HEROES.length - 1, spot: 3 }; if (o) for (const k in TR) if (Number.isInteger(o[k]) && o[k] >= 0 && o[k] <= max[k]) TR[k] = o[k];
     const tap = CD.tap; document.querySelectorAll('[data-tr]').forEach(b => tap(b, () => setTr(b.dataset.tr, TR[b.dataset.tr] ? 0 : 1)));
     document.querySelectorAll('[data-trs]').forEach(s => TSEG[s.dataset.trs].forEach((n, i) => { const b = document.createElement('button'); b.className = 'tb'; b.textContent = n; tap(b, () => setTr(s.dataset.trs, i)); s.appendChild(b); }));
     Coach.load(); tap('gdF', () => { if (guide) return sim.skip(); Coach.open = !$('gd').classList.contains('open'); Coach.sync(); }); tap('gdX', () => { if (guide) return Tut.quit(); Coach.off = true; Coach.save(); Coach.sync(); toast(TX.tr.skip); }); tap('trG', () => { trPanel(false); Coach.again(); });
@@ -4074,7 +4075,7 @@
     const fatal = m => { $('fatalP').textContent = m; view('vFatal'); };
     if (!ok) return fatal(NT.no3);
     for (const [k, lo, hi] of [['open', 3, 20], ['pay', 1, 10], ['cap', 0, 99]]) { const v = parseFloat((new RegExp('[?&]' + k + '=([\\d.]+)').exec(location.search) || [])[1]); if (v >= lo && v <= hi) Own[k] = v; } // 測試用：?open=8 換回第 8 秒解封
-    Snd.mute = !!Maps.read('cdj-mute', false); for (const k of ['hero', 'lv']) { const v = Maps.read('cdj-' + k, k === 'lv' ? 1 : 0); Opt[k] = Number.isInteger(v) && v >= 0 && v < (k === 'lv' ? 3 : CD.HEROES.length) ? v : k === 'lv' ? 1 : 0; } bindPicks(); Lay.load(); const t = Maps.read('cdj-touch', 'auto'); Opt.touch = ['auto', 'on', 'off'].includes(t) ? t : 'auto'; Opt.ori = Maps.read('cdj-ori', 'land') === 'port' ? 'port' : 'land';
+    Snd.mute = !!Maps.read('cdj-mute', false); for (const k of ['hero', 'lv']) { const v = Maps.read('cdj-' + k, k === 'lv' ? 1 : 0); Opt[k] = Number.isInteger(v) && v >= 0 && v < (k === 'lv' ? TX.menu.lv.length : CD.HEROES.length) ? v : k === 'lv' ? 1 : 0; } bindPicks(); Lay.load(); const t = Maps.read('cdj-touch', 'auto'); Opt.touch = ['auto', 'on', 'off'].includes(t) ? t : 'auto'; Opt.ori = Maps.read('cdj-ori', 'land') === 'port' ? 'port' : 'land';
     const z = +Maps.read('cdj-zf', 1); View.zf = z >= .6 && z <= 1.7 ? z : 1;
     applyGfx(Maps.read('cdj-gfx', 'auto'));
     document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal(NT.noGL);

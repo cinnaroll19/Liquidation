@@ -1,7 +1,7 @@
 /* The core loop: borrow → settle, default, or get shorted. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DT, loadEngine, rng, startMatch } from './helpers/engine.mjs';
+import { DT, loadEngine, plain, rng, startMatch, template } from './helpers/engine.mjs';
 
 const CD = loadEngine();
 /* Two players far apart on an empty map, so that nothing but the tested action happens. */
@@ -220,4 +220,28 @@ test('storage fee: one every two seconds, health first, then a shield, three tim
   const m = setup(), p = m.p[0], q = m.S.items.gun; p.hp = 5; m.sim.warp(p, { x: q.x - 1, z: q.z }); m.sim.cmd(0, { a: 'grab' }); m.run(.1); assert.equal(p.carry, 'gun');
   m.run(1.8); assert.equal(p.hp, 5); m.run(.3); assert.equal(p.hp, 6); m.run(4); assert.deepEqual([p.hp, p.sh], [7, 1]);
   p.hp = 3; p.sh = 0; m.run(8); assert.deepEqual([p.hp, p.sh], [3, 0], 'nothing more this round'); assert.deepEqual(m.events.filter(e => e.e === 'keep').map(e => e.n), [2, 1, 0]);
+});
+
+/* The hourglass altar. It used to do nothing at all unless somebody had borrowed. */
+const hourglass = (mine, his) => { const CD = loadEngine({ seed: 8 }), m = startMatch(CD, template(CD, '零號清算所')), [me, op] = m.p; m.sim.warp(op, { x: 23, z: 2 }); m.sim.warp(me, { x: 12, z: 9 });
+  if (mine) m.sim.borrow(0, 'gun'); if (his) m.sim.borrow(1, 'shield'); me.cds = [9, 9]; op.cds = [9, 9]; return { CD, m, me, op, t: p => p.debts[0].t }; };
+
+test('hourglass: standing for 2 seconds readies both of your skills, with no debt in play', () => {
+  const { m, me, op } = hourglass(); m.run(1.9); assert.ok(me.cds[0] > 6); assert.equal(m.saw('glass'), undefined);
+  m.run(.2); assert.deepEqual(plain(m.saw('glass')), { e: 'glass', p: 0, d: [0, 0] }); assert.deepEqual(plain(me.cds), [0, 0]); assert.ok(op.cds[0] > 6 && op.cds[1] > 6);
+  m.run(3); assert.equal(m.events.filter(e => e.e === 'glass').length, 1);   // 20 s before it works again
+});
+
+test('hourglass: open debts still move by 3 seconds, and the event says whose', () => {
+  const { m, me, op, t } = hourglass(true, true), a = t(me), b = t(op); m.run(2.1);
+  assert.ok(Math.abs(t(me) - (a - 2.1 + 3)) < .1); assert.ok(Math.abs(t(op) - (b - 2.1 - 3)) < .1); assert.deepEqual(plain(m.saw('glass').d), [1, 1]);
+});
+
+test('hourglass: it stops while both players stand on it, and leaving starts it over', () => {
+  const { m, me, op } = hourglass(); m.run(1); m.sim.warp(op, { x: 13, z: 9 }); m.run(2); assert.equal(m.saw('glass'), undefined);
+  m.sim.warp(op, { x: 23, z: 2 }); m.sim.warp(me, { x: 9, z: 11 }); m.run(.1); m.sim.warp(me, { x: 12, z: 9 }); m.run(1.8); assert.equal(m.saw('glass'), undefined); m.run(.4); assert.ok(m.saw('glass'));
+});
+
+test('hourglass: the message only names what happened', () => {
+  for (const lang of [undefined, 'en']) { const T = loadEngine({ lang }).TX.ev, three = /3/; assert.ok(!three.test(T.glass(0, 0)[1])); assert.ok(!three.test(T.glassOp('AI', 0, 0)[1])); assert.equal(T.glass(1, 1)[1].match(/3/g).length, 2); assert.equal(T.glass(1, 0)[1].match(/3/g).length, 1); }
 });

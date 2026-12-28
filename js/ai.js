@@ -11,11 +11,12 @@
   const CD = root.CD;
 
   /* 難度：see 看到人後多久敢開槍、err 準度誤差、gap 每槍多等幾秒、owe 多久發現你欠債、turn 轉身速度、skill 用技能的積極度、
-     dodge 看到子彈後多常會閃、react 隔幾秒才反應過來、pro 會左右晃、算準才借弓、避開手上有箭的對手、記得對手愛不愛借弓 */
+     只有「覺悟」才有：dodge 看到子彈後多常會閃、react 隔幾秒才反應過來、pro 會左右晃、算準才借弓、避開手上有箭的對手、記得對手愛不愛借弓 */
   const LV = [
     { see: .8, err: .4, gap: .65, owe: 1.4, turn: 4, skill: .3, fool: .9, chg: .1, jk: 0 },
     { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1, fool: .65, chg: .4, jk: .45 },
-    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8, dodge: .75, react: .13, pro: 1 }
+    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8 },
+    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8, dodge: .75, react: .13, pro: 1 } // 覺悟：反應和準度跟困難一樣，差在打法
   ];
 
   class Bot {
@@ -102,11 +103,12 @@
       let b = null, bs = 1e9; for (let z = 0; z < M.D; z++) for (let x = 0; x < M.W; x++) { const c = { x, z }; if (bad(c) || !CD.walkable(S, x, z)) continue; const s = this.cost(S, me, c); if (s < bs) { bs = s; b = c; } }
       if (b) { this.goal = { x: b.x, y: M.lv[b.z * M.W + b.x], z: b.z }; this.tacT = Math.max(this.tacT, .2); }
     }
-    /* 祭壇：抵押換一筆不必還的預支；有債在身或對手欠債時去翻沙漏 */
+    /* 祭壇：抵押換一筆不必還的預支；有人欠債時去翻沙漏 */
     altar(S, me, op) {
       const M = S.M; if (me.carry) return false;
       if (M.glass && S.gl.cd <= 0) {
-        const n = this.cost(S, me, M.glass), mine = me.debts.filter(d => d.st === 'open'), his = op.debts.filter(d => d.st === 'open'); if (n < 3 && (his.length || mine.length) && !(this.vis && me.hp < 3) && mine.every(d => d.t > n + 3.4)) { this.mode = 'altar'; this.goal = n < .15 ? null : M.glass; return true; }
+        const n = this.cost(S, me, M.glass), mine = me.debts.filter(d => d.st === 'open'), his = op.debts.filter(d => d.st === 'open'); if (this.lv.pro && !this.vis && !me.debts.length && !(this.last && S.time - this.last.t < 1.2) && n < 3 && Math.min(me.cds[0], me.cds[1]) > n + CD.GLASST + 1) { this.mode = 'altar'; this.goal = n < .15 ? null : M.glass; return true; } // 技能都用掉了、附近又沒人：去翻沙漏
+        if (n < 3 && (his.length || mine.length) && !(this.vis && me.hp < 3) && mine.every(d => d.t > n + CD.GLASST + .4)) { this.mode = 'altar'; this.goal = n < .15 ? null : M.glass; return true; }
       }
       if (M.pawn.length && !me.free && !me.debts.length && !me.ammo && me.hp >= 4 && !this.vis && this.pawnW) for (let i = 0; i < M.pawn.length; i++) { if (S.pw[i].cd > 0) continue; const n = this.cost(S, me, M.pawn[i]); if (n < 2.6) { if (this.tryUse(S, 'pawn')) { this.pawnW = Math.random() < .4; return true; } this.mode = 'altar'; this.goal = M.pawn[i]; return true; } }
       return false;
@@ -145,7 +147,7 @@
         if (!best || d.t - need < best.slack) best = { k, m, need, slack: d.t - need };
       }
       if (best) {
-        if (best.slack < 0 && S.M.glass && S.gl.cd <= 0 && !me.carry) { const n = this.cost(S, me, S.M.glass); if (n + 3.2 < me.debts.reduce((q, d) => Math.min(q, d.t), 99)) { this.mode = 'altar'; this.goal = n < .15 ? null : S.M.glass; return; } } // 來不及還：先翻沙漏多爭取 3 秒
+        if (best.slack < 0 && S.M.glass && S.gl.cd <= 0 && !me.carry) { const n = this.cost(S, me, S.M.glass); if (n + CD.GLASST + .2 < me.debts.reduce((q, d) => Math.min(q, d.t), 99)) { this.mode = 'altar'; this.goal = n < .15 ? null : S.M.glass; return; } } // 來不及還：先翻沙漏多爭取 3 秒
         const m = best.m, foeNear = this.vis && m && m.st === 'at' && CD.cheb(op.cell, m) < 4;
         if ((this.lv.pro ? me.ammo > 0 && best.k === 'gun' && best.slack > .9 && !(op.sh > 1) : this.holdT > 0 && best.slack > 3 && !foeNear) && this.vis) { this.mode = 'fight'; return this.fight(S, me, op); }
         this.mode = 'repay';
@@ -155,7 +157,7 @@
         return;
       }
 
-      if (S.M.glass && S.gl.cd <= 0 && !me.carry && me.hp > 2) for (const k of CD.GOODS2) { const d = his(k); if (d && this.owe[k] > this.lv.owe && this.roll[k] > .45) { const n = this.cost(S, me, S.M.glass); if (n < 2.6 && n + 3 < d.t) { this.mode = 'altar'; this.goal = n < .15 ? null : S.M.glass; return; } } } // 對手欠債：翻沙漏逼他逾期
+      if (S.M.glass && S.gl.cd <= 0 && !me.carry && me.hp > 2) for (const k of CD.GOODS2) { const d = his(k); if (d && this.owe[k] > this.lv.owe && this.roll[k] > .45) { const n = this.cost(S, me, S.M.glass); if (n < 2.6 && n + CD.GLASST < d.t) { this.mode = 'altar'; this.goal = n < .15 ? null : S.M.glass; return; } } } // 對手欠債：翻沙漏逼他逾期
       // ③ 做空玩家：粉碎真貨，或扛走它鑽進樹林
       for (const k of CD.GOODS2) {
         if (!his(k) || !S.items[k].on || this.owe[k] < this.lv.owe) continue;

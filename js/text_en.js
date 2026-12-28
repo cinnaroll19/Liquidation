@@ -18,7 +18,7 @@
   const low = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : '';   // a name in the middle of a sentence. The HUD may build a line before it has a name
 
   const en = {
-    end: '. ', you: 'You', foe: 'Rival', dummy: 'Dummy', sec: ' s',
+    end: '. ', you: 'You', foe: 'Rival', dummy: 'Dummy', awake: 'Awake AI', sec: ' s',
     nm: n => n, dot: ' · ', of: '/', col: ': ', img: 'en/', fit: 480,
     debt: { gun: 'Bow debt', shield: 'Shield debt' },
     goods: { gun: 'Arcane Longbow', shield: 'Undying Shield' },
@@ -114,7 +114,7 @@
       seen: 'Seen', smoke: 'Hidden in mist', hidden: 'Hidden',
       bad: { stun: s => 'Stunned: ' + s + ' s', blur: s => 'Out of focus: 2 tiles for ' + s + ' s', drow: s => 'Numbed: no skills for ' + s + ' s', jam: 'Fuse box: no skills. Shoot the box', oil: 'Grease: hard to turn', mute: s => 'Silenced: no borrowing or shorting for ' + s + ' s', root: s => 'Held: no leaping for ' + s + ' s', slow: 'Held: half speed' },
       buff: { cast: 'Suturing. Stand still', par: 'Pan up', sure: 'On schedule', audit: 'Auditing', zoom: 'Range +5', dose: 'Next hit numbs', surge: 'Lucky direction', boost: 'Settled: faster', ext: 'Next debt +5 s', haste: 'Haste', veil: 'Hidden', sight: 'Insight' },
-      tag: { rune: s => 'Rune ' + s, unseal: (o, s) => o + ' ' + s, reforge: (o, s) => o + ' reforging ' + s, icedMe: s => 'Frozen ' + s, iced: s => 'Frozen, cannot settle ' + s, repay: o => 'Settle: ' + low(o), shortable: o => 'Short: ' + low(o), frag: { gun: (a, b) => 'Bow shard ' + a + '/' + b, shield: (a, b) => 'Shield shard ' + a + '/' + b }, back: 'Redraw point', chop: 'Chop this', tele: 'Teleporter', teleCd: s => 'Teleporter ' + s, dist: n => n + ' tiles', debt: s => ' · debt ' + s, mute: s => ' · silenced ' + s, drow: s => ' · numbed ' + s, blur: s => ' · blurred ' + s, fused: ' · fused', cast: ' · suturing', decoy: 'Double', liq: s => 'Liquidation ' + s },
+      tag: { rune: s => 'Rune ' + s, unseal: (o, s) => o + ' ' + s, reforge: (o, s) => o + ' reforging ' + s, icedMe: s => 'Frozen ' + s, iced: s => 'Frozen, cannot settle ' + s, repay: o => 'Settle: ' + low(o), shortable: o => 'Short: ' + low(o), frag: { gun: (a, b) => 'Bow shard ' + a + '/' + b, shield: (a, b) => 'Shield shard ' + a + '/' + b }, back: 'Redraw point', chop: 'Chop this', tele: 'Teleporter', teleCd: s => 'Teleporter ' + s, glass: { go: s => 'Stand ' + s + ' s: skills ready at once', hold: s => 'Hold ' + s, foe: 'Rival is turning it', cd: s => 'Hourglass ' + s }, dist: n => n + ' tiles', debt: s => ' · debt ' + s, mute: s => ' · silenced ' + s, drow: s => ' · numbed ' + s, blur: s => ' · blurred ' + s, fused: ' · fused', cast: ' · suturing', decoy: 'Double', liq: s => 'Liquidation ' + s },
       guard: 'Blocked'
     },
 
@@ -149,7 +149,7 @@
       tideUp: ['High tide in 4 s', 'Leave deep water. Stones and bridges stay open'], tideDown: ['Low tide in 4 s', 'You will be able to wade through deep water'], tideHi: 'High tide: deep water is closed', tideLo: 'Low tide: the river is open', wash: ['Washed ashore', ''],
       dark: ['Blackout for 5 s', 'You see clearly only near the signs'], light: 'Power is back', train: ['Train in 3 s', 'Get off the centre track'], crashMe: ['Hit by the train', 'Stunned for 1 s'], crash: w => [w + ' was hit by the train', 'Stunned for 1 s'],
       seal1: 'The seizure begins', seal: 'The seizure closes in', sealEnd: 'As small as it gets. The grey zone keeps you revealed', sealOn: 'The grey zone keeps you revealed. One ring every 8 s',
-      glass: ['Hourglass turned', 'Your debts +3 s, your rival −3 s'], glassOp: w => [w + ' turned the hourglass', 'Your debts −3 s, your rival +3 s'],
+      glass: (my, his) => ['Hourglass turned', 'Your skills are ready' + (my ? ' · your debts +3 s' : '') + (his ? ' · rival’s debts −3 s' : '')], glassOp: (w, my, his) => [w + ' turned the hourglass', 'Rival’s skills are ready' + (my ? ' · your debts −3 s' : '') + (his ? ' · rival’s debts +3 s' : '')],
       snap: 'The bridge is down. Wade across for the rest of the round', hack: 'One more cut and the bridge breaks', cutMe: 'Line cut', cut: 'Someone cut the line', gateMe: 'Gates switched', gate: 'A gate moved somewhere',
       teleMe: 'Teleported. Your rival heard where', teleCarry: 'Teleported. The contract reveals you for 0.8 s', tele: w => w + ' took a teleporter. The exit is at the ring of light',
       pawnMe: ['Pawned', '−1 health. Your next bow or shield is free'], pawn: w => [w + ' pawned at an altar', 'They are at the red light, and hold a free advance'],
@@ -169,7 +169,7 @@
     first: 'A “contract” is the real longbow or shield on the field. To repay what you borrowed, touch its contract.',
 
     tr: {
-      acts: ['Still', 'Walk', 'Easy', 'Normal', 'Hard'], spots: ['Open', 'Trees', 'High', 'Wall'], tip: 'Top left: change heroes, set up the dummy, switch off cooldowns or damage',
+      acts: ['Still', 'Walk', 'Easy', 'Normal', 'Hard', 'Awake'], spots: ['Open', 'Trees', 'High', 'Wall'], tip: 'Top left: change heroes, set up the dummy, switch off cooldowns or damage',
       godFoe: 'Your rival is invincible, so nothing happened', god: n => 'Invincible. In a real match a default costs ' + n + ' health, and being shorted liquidates you',
       T: [['Borrow and settle', 'Press <b>1</b> to borrow a longbow, then touch the <b>longbow contract</b> (the real one on the field) to settle', 'Tap <b>Bow</b>, then touch the <b>longbow contract</b> (the real one on the field) to settle'], ['Short your rival', 'While the dummy is in debt, go to the contract it owes and press <b>Space</b>', 'While the dummy is in debt, go to the contract it owes and tap <b>Short</b>']],
       done: 'Both exercises done', next: (a, b) => 'Done: ' + a + '. Next: ' + b, fold: 'Fold', unfold: 'Open', skip: 'Skipped. You can bring it back in the training settings', stock: 'The contract is reforging. Try again soon', reset: 'Field reset'
@@ -205,7 +205,7 @@
       }
     },
     menu: {
-      lv: ['Easy', 'Normal', 'Hard'], next: 'Takes effect next round', ori: v => 'Phone held：' + v, land: 'Landscape', port: 'Portrait', on: 'On', off: 'Off', auto: 'Auto', touch: v => 'Touch buttons：' + v, gfx: v => 'Graphics：' + v, gfxs: { auto: 'Auto', hi: 'High', mid: 'Balanced', lo: 'Low' }, mute: v => 'Sound：' + v, lang: v => 'Language 語言：' + v, sndOn: 'Sound on', sndOff: 'Sound off',
+      lv: ['Easy', 'Normal', 'Hard', 'Awake'], next: 'Takes effect next round', ori: v => 'Phone held：' + v, land: 'Landscape', port: 'Portrait', on: 'On', off: 'Off', auto: 'Auto', touch: v => 'Touch buttons：' + v, gfx: v => 'Graphics：' + v, gfxs: { auto: 'Auto', hi: 'High', mid: 'Balanced', lo: 'Low' }, mute: v => 'Sound：' + v, lang: v => 'Language 語言：' + v, sndOn: 'Sound on', sndOff: 'Sound off',
       tpl: 'Built-in', draft: 'Editor draft', mine: 'My map', bad: e => 'Cannot start: ' + e, count: (t, w, h, i, n) => t + ' · ' + w + '×' + h + ' (' + i + '/' + n + ')',
       turn: 'Turn your phone sideways to see more', touchTip: 'Left half: move · tap lower right: quick shot · hold half a second, flick, let go: heavy shot', hostMap: n => 'Map: ' + n + ' (sent to your rival at the start)',
       goOn: 'Resume', goTrain: 'Resume', pause: 'Paused', online: 'Online match', noPause: 'The match does not pause. Hurry back.', askHost: 'Ask host to restart', reset: 'Reset field', again: 'Restart',
@@ -240,7 +240,7 @@
 
     ui: {
       title: 'LIQUIDATION', sub: '清算', r1: 'Round 1', zoomIn: 'Zoom in', zoomOut: 'Zoom out', rotL: 'Turn camera left', rotR: 'Turn camera right', mute: 'Mute', menu: 'Menu',
-      trSet: 'Training<kbd>G</kbd>', trCd: 'No cooldown', trGod: 'Invincible', me: 'You', op: 'Rival', act: 'Mode', spot: 'Place', trHeroMe: 'Your hero, changes at once', trHeroOp: 'Rival hero', trAct: 'What the rival does: stand, walk, or fight as an AI', trActNote: 'Easy, Normal, Hard: the AI fights back', trSpot: 'Where the rival stands', trFgod: 'Invincible rival', trReset: 'Reset field', trLoan: 'Make rival borrow', trGuide: 'Show exercises',
+      trSet: 'Training<kbd>G</kbd>', trCd: 'No cooldown', trGod: 'Invincible', me: 'You', op: 'Rival', act: 'Mode', spot: 'Place', trHeroMe: 'Your hero, changes at once', trHeroOp: 'Rival hero', trAct: 'What the rival does: stand, walk, or fight as an AI', trActNote: 'Easy, Normal, Hard, Awake: the AI fights back', trSpot: 'Where the rival stands', trFgod: 'Invincible rival', trReset: 'Reset field', trLoan: 'Make rival borrow', trGuide: 'Show exercises',
       gdA: 'Two contract exercises', gdT: 'Contract exercises', skip: 'Skip', gdLoan: 'Make the dummy borrow', ledger: 'Your debts', expose: 'Rival debts', opts: 'Settings', idSet: 'Name', spin: '↻ Drag to turn',
       glx: '3D view interrupted', glxB: 'Reload',
       legend: '<kbd>WASD</kbd>Move <kbd>Left button</kbd>Shoot (hold to charge) <kbd>Wheel</kbd>Zoom', b2: 'Borrow the Arcane Longbow', b3: 'Borrow the Undying Shield', fire: 'Shoot: tap for a quick shot, hold half a second, flick and let go for a heavy shot',
@@ -258,7 +258,7 @@
       high: ['High ground', 'Every map', 'There are three levels: river, ground and high. From the ground you cannot see what is above. From above you see far, even into the trees.', 'Take a ramp or a ladder to win the view. To get down, push over the edge.'],
       bush: ['Trees', 'Every map', 'You are hidden inside. A rival sees you only up close, from above, or within 3 tiles in the same trees. Shooting gives you away.', 'Hide before you borrow, or wait beside a path. Walls stop bolts. Trees do not.'],
       river: ['River', 'Maps with a river', 'Wading is 15% slower and leaves ripples your rival can see. The current pushes people, and carries contracts downstream.', 'Bridges and stones are quiet. A wooden bridge breaks after one longbow arrow or two cuts.'],
-      altar: ['Altars', 'Night Market · Ebb Tide Harbour · Zero Clearing House', 'Pawn altar, left: pay 1 health and be revealed for 4 s, and your next advance is free. Hourglass, right: stand for 3 s, and your debts get 3 s while your rival’s lose 3 s.', 'Pawn while you have health to spare. When both of you are in debt, take the hourglass.'],
+      altar: ['Altars', 'Night Market · Ebb Tide Harbour · Zero Clearing House', 'Pawn altar, left: pay 1 health and be revealed for 4 s, and your next advance is free. Hourglass, right: stand for 2 s and both your skills are ready at once. Debts change too: yours get 3 s, your rival’s lose 3 s.', 'Pawn while you have health to spare. When both skills are spent, turn the hourglass.'],
       rune: ['Runes', 'Every map', 'From 9 s on they appear at two points in turn. Haste: faster. Extension: countdowns +5 s. Shadow: hidden. Insight: see through the fog.', 'Touch one to take it. The ground counts down first, so get there early.'],
       seal: ['Seizure', 'Every map', 'After 60 s the outermost ring is sealed off, and another every 8 s. Inside it you stay revealed, and contracts are sent back to their shrines.', 'Late in the round, move to the middle.'],
       tide: ['Tides', 'Ebb Tide Harbour', 'First high tide at 12 s, then a change every 25 s, with a bell 4 s ahead. Deep water closes: anyone in it is washed ashore and stunned for half a second.', 'When the bell rings, leave deep water. Use the stones or the bridge.'],
@@ -283,7 +283,7 @@
       ['River', 'Wading is 15% slower and leaves ripples that show even in the fog. Stones do neither. The current pushes people and carries contracts downstream. A longbow arrow or two cuts break a bridge.'],
       ['Moving maps', 'The harbour has tides that wash people away. In the station a train runs down the centre track. In the night market the power fails and you see less. The tower site has zip lines and boards that fall to one cut. All are announced a few seconds ahead.'],
       ['Teleporters', 'The Zero Clearing House has one-way teleporters on its north and south sides. Step on an entrance with arrows and you arrive at the far flank. The entrance and the way back both cool down for 5 s, so you cannot return at once. Both players hear it and see the ring at the exit, so your rival can aim there. You can bring a contract, but you stop for 0.25 s and are revealed for 0.8 s.'],
-      ['Altars', 'Pawn altar: pay 1 health and be revealed for 4 s, and your next advance is free. Hourglass: stand for 3 s, and your debts get 3 s while your rival’s lose 3 s.'],
+      ['Altars', 'Pawn altar: pay 1 health and be revealed for 4 s, and your next advance is free. Hourglass: stand for 2 s and both your skills are ready at once. Debts change too: yours get 3 s, your rival’s lose 3 s.'],
       ['Seizure', 'After 60 s one ring is sealed off every 8 s, from the outside in. Inside it you stay revealed, and contracts are sent back to their shrines.'],
       ['Runes', 'From 9 s on they appear at two points in turn. Haste: faster. Extension: countdowns +5 s. Shadow: hidden until you shoot. Insight: see through the fog.'],
       ['The big map: Ruined City', 'Both contracts change place every round. Look for the diamonds on the minimap first. The four corners hold shards (triangles): 1 gives your debts 3 s. With 2 you trade: a bow shard last gives 1 arrow, a shield shard last gives 1 shield point. They grow back after 12 s.'],

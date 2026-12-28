@@ -10,7 +10,7 @@
   'use strict';
   const CD = root.CD = root.CD || {}, NX = CD.TX.net;
   const SEATS = 5; // 快速匹配的等候位數量：同時正在交涉的組數上限，不是人數上限
-  const PROTO = 25, PREFIX = 'causality-jungle-pvp-v25-';
+  const PROTO = 26, PREFIX = 'causality-jungle-pvp-v26-';
   const LIBS = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',

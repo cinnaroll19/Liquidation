@@ -5,6 +5,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ## Unreleased
 
 ### Added
+- A fourth AI level, Awake (覺悟). It strafes, steps out of the way of bullets, borrows the bow when two arrows finish the round, keeps away from an opponent who holds arrows, and remembers within a match whether you like to borrow. It sees no more than you do, and has no extra health or damage. The other three levels play exactly as before
 - Result page: a review of every round. How it ended (combat, default or short), the moment that mattered, and when contracts were borrowed, settled or destroyed. Everything comes from what was recorded in the match. Enter starts a rematch, and the button stays in view
 - `tools/duel-metrics.mjs` measures how rounds play out, with paired seeds; the figures behind the changes below are in `docs/BALANCE.md`. `?open=8`, `?pay=3` and `?cap=0` in the address change the opening time, the storage fee interval and its limit for your own matches
 - A warning when the connection is weak, and warnings for the moving wall, the frying pan and the loaded dose
@@ -19,7 +20,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
-- The Hard AI plays much better: it strafes instead of standing still, steps out of the way of bullets, borrows the bow when two arrows finish the round, keeps away from an opponent who holds arrows, and remembers within a match whether you like to borrow. It sees no more than you do. Easy and Normal are exactly as before
+- **Protocol 26.** The hourglass altar works in every round: stand on it for 2 seconds instead of 3 and both your skills are ready at once. Open debts still move by 3 seconds. Before, it did nothing unless somebody had borrowed, yet the game said that debts had changed. A label now says what it does, and the message only names what happened
 - **Protocol 25.** Both contracts open after 5 seconds instead of 8. Before, somebody was already down to 3 health in every second round when borrowing became possible, and on hard one round in five was over
 - The storage fee is paid at most three times a round. Hiding with a contract did not win more rounds, but one in five of them took longer than 40 seconds
 - The camera flash charges for 0.35 s first. Turning away was always meant to be the counter, but nobody could do it in time
