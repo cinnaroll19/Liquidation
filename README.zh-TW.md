@@ -38,7 +38,7 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 2. repo 的 Settings → Pages → Source 選 `Deploy from a branch`，分支 `main`、資料夾 `/ (root)`。
 3. 約一分鐘後，手機開 `https://<帳號>.github.io/<repo>/`。
 
-**手機全螢幕**：Android 開局時會自動進全螢幕。iPhone 的 Safari 沒有網頁全螢幕功能，要按「分享」→「加入主畫面」，再從主畫面的圖示打開，就沒有網址列（需要先放上網站，例如上面的 GitHub Pages）。
+**手機全螢幕**：Android 開局時會自動進全螢幕。iPhone 的 Safari 沒有網頁全螢幕功能，要按「分享」→「加入主畫面」，再從主畫面的圖示打開，就沒有網址列（需要先放上網站，例如上面的 GitHub Pages）。手機第一次打開時會跳出這個提示。從 Threads、IG、LINE 點連結進來的，用的是 App 內建的瀏覽器，關不掉網址列，也可能轉不成橫向，提示會改成請玩家換到 Safari 或 Chrome，並附上「複製網址」。
 
 第一次開啟需要網路，要從 CDN 下載 Three.js 和 PeerJS。
 
@@ -348,7 +348,7 @@ npm run test:browser             # 用真的瀏覽器跑一遍大廳、對戰、
 |---|---|
 | `index.html`、`style.css` | 頁面結構與全站樣式。大廳、對戰、訓練場、編輯器共用 `style.css` 最上面的同一組顏色變數 |
 | `manifest.json` | 加入主畫面時的名稱、圖示與全螢幕設定 |
-| `icons/` | 主畫面與分頁圖示（沙漏）、大廳標題用的 `logo.jpg` |
+| `icons/` | 主畫面與分頁圖示、大廳標題用的沙漏 `logo.jpg` |
 | `img/` | `mech/` 是地圖機制圖卡，`titles/` 是爆倉、擊殺與終局的書法字圖（中文介面用，沒有圖的會改用字型） |
 | `js/text.js` | 所有玩家看得到的中文與文字顏色，集中在這裡；第一次開啟時選語言的規則也在這裡 |
 | `js/text_en.js` | 英文文字，鍵和 `text.js` 一樣；改了一邊要記得改另一邊，測試會比對 |

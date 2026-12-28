@@ -4030,6 +4030,9 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
 
     addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
     for (const t of ['gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false }); // iOS 雙指與雙擊縮放
+    /* App 內建的瀏覽器（Threads 等）不一定理會 touch-action，拖搖桿時整頁會被拉著上下跑：除了真的要捲動的地方，滑動一律不交給瀏覽器 */
+    document.addEventListener('touchmove', e => { if (e.cancelable && !(e.target.closest && e.target.closest('.scr, #trP, #edBrush, #ed, input, textarea'))) e.preventDefault(); }, { passive: false });
+    for (const id of ['stick', 'cv', 'bFire']) $(id).addEventListener('touchstart', e => { if (e.cancelable && playing()) e.preventDefault(); }, { passive: false });
   }
 
   /* ════════ 10. 主循環 ════════
@@ -4561,10 +4564,17 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     document.querySelectorAll('[data-opt=touch]').forEach(b => tap(b, () => { Opt.touch = { auto: 'on', on: 'off', off: 'auto' }[Opt.touch]; Maps.write('cdj-touch', Opt.touch); applyTouch(); }));
     const setOri = v => { Opt.ori = v; Maps.write('cdj-ori', v); syncOpts(); if (v === 'port' && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch (x) { /* 沒鎖過 */ } if (View.ok) layout(); };
     document.querySelectorAll('[data-opt=ori]').forEach(b => tap(b, () => { setOri(Opt.ori === 'land' ? 'port' : 'land'); goLand(); })); tap('tPort', () => { setOri('port'); if (!$('vTurn').hidden) turned(); });
-    // iPhone 的 Safari 沒有全螢幕功能：改教玩家加入主畫面，從那裡打開就沒有網址列
-    const ios = /iPhone|iPod/.test(navigator.userAgent) && root.top === root && /^http/.test(location.protocol); let from = 'vMain'; tap('fBack', () => { Maps.write('cdj-full', 1); view(from); });
-    if (ios && !Full.app() && !Maps.read('cdj-full', 0)) setTimeout(() => { if (mode === 'menu' && !$('vMain').hidden) view('vFull'); }, 0); // 第一次用 iPhone 開：先教怎麼去掉網址列
-    document.querySelectorAll('[data-opt=full]').forEach(b => { b.hidden = Full.app() || !(Full.req || ios); tap(b, () => { if (!Full.req) { from = $('vMain').hidden ? 'vPause' : 'vMain'; view('vFull'); } else if (Full.on) Full.out(); else Full.go().catch(() => { b.textContent = NT.noFull; }); }); });
+    /* 手機第一次來：教他加到主畫面（沒有網址列、好轉橫）。從 Threads、LINE 這類 App 點進來的，用的是 App 內建的瀏覽器，
+       關不掉網址列、鎖不了方向，也沒有「加入主畫面」，只能先請他換到 Safari 或 Chrome。識別字：Threads 是 Barcelona，wv 是 Android 內嵌頁面 */
+    const UA = navigator.userAgent, web = root.top === root && /^http/.test(location.protocol) && !Full.app(), apple = /iPhone|iPad|iPod/.test(UA), ios = web && /iPhone|iPod/.test(UA);
+    const inApp = web && (/Barcelona|Instagram|\bFB[\w]+[/;]|\bLine\/|MicroMessenger|musical_ly|Bytedance|Twitter|Snapchat|LinkedInApp|; wv\)/i.test(UA) || (apple && !/Safari\//.test(UA)));
+    const kind = inApp ? 'app' : ios ? 'ios' : web && /Android/.test(UA) && mq('(pointer:coarse)') ? 'and' : ''; let from = 'vMain', put = null;
+    const guideTo = f => { from = f; view('vFull'); }, key = inApp ? 'cdj-app' : 'cdj-full';
+    if (kind) { const q = NT.home[kind]; $('fT').textContent = q.t; $('fP').textContent = q.p; $('fL').innerHTML = q.l(apple ? 'Safari' : 'Chrome').map(s => '<li>' + s + '</li>').join(''); $('fCopy').hidden = !inApp; $('turnA').hidden = !inApp; }
+    tap('fBack', () => { Maps.write(key, 1); view(from); checkTurn(); }); tap('turnA', () => guideTo('vTurn')); tap('fCopy', () => copyText(location.href).then(ok => flash('fCopy', ok, NT.copiedL, TX.ui.fullC)));
+    addEventListener('beforeinstallprompt', e => { if (kind !== 'and') return; e.preventDefault(); put = e; $('fPut').hidden = false; }); tap('fPut', () => { if (put) put.prompt(); put = null; $('fPut').hidden = true; }); // Android 可以直接跳出安裝視窗
+    if (kind && !Maps.read(key, 0)) setTimeout(() => { if (mode === 'menu' && !$('vMain').hidden) guideTo('vMain'); }, 0);
+    document.querySelectorAll('[data-opt=full]').forEach(b => { b.hidden = Full.app() || !(Full.req || kind); tap(b, () => { if (inApp || (!Full.req && kind)) guideTo($('vMain').hidden ? 'vPause' : 'vMain'); else if (Full.on) Full.out(); else Full.go().catch(() => { b.textContent = NT.noFull; }); }); });
     document.querySelectorAll('[data-opt=keys]').forEach(b => tap(b, () => { if (mode === 'menu') { goLand(); train(); Lay.open(false); } else Lay.open(true); })); Lay.bind();
     document.querySelectorAll('[data-opt=binds]').forEach(b => tap(b, () => { Ov.open('vKeys'); Bind.draw(); })); tap('kR', () => { Bind.reset(); Bind.stop(TX.bind.reset); });
     const nm = $('inName'), cut = () => { if (Array.from(nm.value).length > 8) nm.value = Id.clean(nm.value); Id.me = Id.clean(nm.value); Maps.write('cdj-name', Id.me); tagId(); }, tagId = () => { $('idTag').textContent = Id.me || TX.ui.idSet; }; nm.value = Id.me = Id.clean(Maps.read('cdj-name', '')); tagId();

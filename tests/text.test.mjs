@@ -27,7 +27,7 @@ test('sentences can be built before a name is known', () => {
 });
 
 test('no Chinese is left in the English text', () => {
-  const allowed = ['.ui.sub', '.ui.full3', '.menu.lang', '.menu.share'], bad = [];   // the game's own name, and the label of the language switch
+  const allowed = ['.ui.sub', '.menu.lang', '.menu.share'], bad = [];   // the game's own name, and the label of the language switch
   each(zh, en, (at, a, b) => {
     if (allowed.includes(at)) return; const s = JSON.stringify(kind(b) === 'function' ? b(...args) : b);
     if (HAN.test(s.replace(/：/, ''))) bad.push(at + ' ' + s);    // ： splits a settings row in two

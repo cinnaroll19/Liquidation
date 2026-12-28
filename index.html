@@ -10,7 +10,7 @@
 <title>清算 / LIQUIDATION</title>
 <meta name="description" content="《清算》LIQUIDATION：暗黑奇幻 3D 等角 1v1 競技場。在迷霧中預支未來、奪取原契、做空對手。手機與電腦皆可遊玩，附新手引導、訓練場與地圖編輯器。 A 3D isometric 1v1 duel built around debt, in English and Chinese, for desktop and phone.">
 <link rel="icon" href="icons/icon-64.png" type="image/png" sizes="64x64">
-<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%230E1115'/%3E%3Cg fill='none' stroke='%23EAE3D2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='5.6' d='M14 13C22 8 42 8 50 13C49 22 34 23 32 32C30 41 15 42 14 51C22 56 42 56 50 51'/%3E%3Cpath stroke-width='3.4' d='M14 13C16 22 29 25 32 32C35 39 48 42 50 51'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='4.6' fill='%23D42A20'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='540 152 600 600'%3E%3Crect x='540' y='152' width='600' height='600' rx='122' fill='%230E1115'/%3E%3Cpath fill='%23C9D0D8' d='M637 283H697L667 552Q666 566 680 566H786L857 441Q880 412 902 441L950 566H1003L972 621H925Q912 621 908 611L871 517 820 606Q811 621 795 621H640Q585 616 589 565L619 299Q621 283 637 283Z'/%3E%3Cpath fill='%23E01010' d='M1024 566H1091L1056 621H990Z'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="清算">
 <link rel="stylesheet" href="style.css">
@@ -228,7 +228,7 @@
     <svg class="turn" viewBox="0 0 64 64" aria-hidden="true"><rect x="21" y="8" width="22" height="42" rx="4"/><path d="M52 24a22 22 0 01-14 32M44 50l-7 6 7 6"/></svg>
     <h2 data-t="turnT"></h2>
     <p class="note" data-t="turnP"></p>
-    <div class="btns"><button class="btn" id="tPort" data-t="portrait"></button></div>
+    <div class="btns"><button class="btn" id="turnA" data-t="turnA" hidden></button><button class="btn" id="tPort" data-t="portrait"></button></div>
   </div>
 
   <div class="card" id="vPause" hidden>
@@ -258,10 +258,10 @@
   </div>
 
   <div class="card" id="vFull" hidden>
-    <h2 data-t="fullT"></h2>
-    <p data-t="fullP"></p>
-    <ol class="ways"><li data-t="full1"></li><li data-t="full2"></li><li data-t="full3"></li></ol>
-    <div class="btns"><button class="btn" id="fBack" data-t="fullB"></button></div>
+    <h2 id="fT"></h2>
+    <p id="fP"></p>
+    <ol class="ways" id="fL"></ol>
+    <div class="btns"><button class="btn pri" id="fPut" data-t="fullI" hidden></button><button class="btn pri" id="fCopy" data-t="fullC" hidden></button><button class="btn" id="fBack" data-t="fullB"></button></div>
   </div>
 
   <div class="card" id="vFatal" hidden>

@@ -17,8 +17,8 @@ before(async () => {
 after(async () => { await browser?.close(); server?.close(); });
 
 /** A new visitor. `saved` is what an earlier visit left in localStorage. */
-async function visitor(t, { width = 960, height = 540, touch = false, saved = {}, peer = true, locale = 'zh-TW', fresh = false } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale });
+async function visitor(t, { width = 960, height = 540, touch = false, saved = {}, peer = true, locale = 'zh-TW', fresh = false, userAgent } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale, userAgent });
   await ctx.route(u => u.hostname !== '127.0.0.1', r => r.abort());
   await ctx.route(/three(@[\d.]+\/build\/|\.js\/r128\/)three\.min\.js/, r => r.fulfill({ path: lib('three/build/three.min.js') }));
   await ctx.route(/GLTFLoader\.js/, r => r.fulfill({ path: lib('three/examples/js/loaders/GLTFLoader.js') }));
@@ -212,6 +212,31 @@ test('staging: with reduced motion only the stamp and the words are left', T, as
 /* A tester's browser painted `transparent` inside CSS gradients as solid black: the vignette became a black ellipse over the arena and the round
    buttons turned into black discs. Do the same to our style sheet and check that the arena and the button icons can still be seen. */
 const blackGradients = css => css.replace(/\{([^{}]*gradient[^{}]*)\}/g, (m, d) => '{' + d.split(';').filter(q => !/mask/.test(q)).map(q => /gradient/.test(q) ? q.replace(/transparent|rgba\([^)]*,\s*0(\.0+)?\)/g, '#000') : q).join(';') + '}');
+/* Links in Threads, LINE and other apps open in a browser inside that app: no home screen, the address bar stays, and the page itself can be dragged */
+const APPLE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ', DROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const card = p => p.evaluate(() => ({ open: document.getElementById('vFull').offsetParent !== null, title: document.getElementById('fT').textContent, steps: document.getElementById('fL').innerText, buttons: [...document.querySelectorAll('#vFull button')].filter(b => b.offsetParent).map(b => b.id) }));
+
+test('phone, first visit inside another app: says to use the real browser, once, and a drag never moves the page', T, async t => {
+  const v = await visitor(t, { width: 390, height: 664, touch: true, userAgent: APPLE + 'Mobile/15E148 Barcelona 360.0.0.30.109 (iPhone16,2; iOS 18_1; zh_TW)' }), p = await v.open();
+  await p.waitForFunction(() => document.getElementById('vFull').offsetParent); const c = await card(p);
+  assert.deepEqual(c.buttons, ['fCopy', 'fBack']); assert.match(c.title, /瀏覽器/); assert.match(c.steps, /Safari/);
+  await p.evaluate(() => { CD.copied = ''; navigator.clipboard.writeText = s => { CD.copied = s; return Promise.resolve(); }; }); await p.tap('#fCopy');
+  await p.waitForFunction(() => document.getElementById('fCopy').textContent === '連結已複製'); assert.equal(await p.evaluate(() => CD.copied), p.url()); await p.waitForFunction(() => document.getElementById('fCopy').textContent === '複製網址');
+  await p.tap('#fBack'); await p.tap('#bSolo'); await p.waitForFunction(() => document.getElementById('vTurn').offsetParent); await p.tap('#turnA'); assert.equal((await card(p)).open, true);   // it will not turn: same card
+  await p.setViewportSize({ width: 740, height: 360 }); await p.tap('#fBack'); await playing(p); assert.equal(await p.evaluate(() => document.getElementById('menu').hidden), true);
+  const moved = await p.evaluate(() => { const go = id => { const e = document.getElementById(id), q = new Touch({ identifier: 9, target: e, clientX: 60, clientY: 200 }), m = new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [q], targetTouches: [q], changedTouches: [q] }); e.dispatchEvent(m); return !m.defaultPrevented; }; return { stick: go('stick'), fire: go('bFire'), arena: go('cv'), menu: go('vMain'), settings: go('vOpts') }; });
+  assert.deepEqual(moved, { stick: false, fire: false, arena: false, menu: true, settings: true });   // true = the browser may scroll
+  await p.reload(); await p.waitForFunction(() => window.CD && CD.Game); await p.waitForTimeout(300); assert.equal((await card(p)).open, false); assert.deepEqual(v.errors, []);
+});
+
+test('phone, first visit in Safari or Chrome: how to put the game on the home screen', T, async t => {
+  const a = await visitor(t, { width: 390, height: 664, touch: true, userAgent: APPLE + 'Version/18.1 Mobile/15E148 Safari/604.1' }), p = await a.open(); await p.waitForFunction(() => document.getElementById('vFull').offsetParent);
+  const c = await card(p); assert.deepEqual(c.buttons, ['fBack']); assert.match(c.steps, /加入主畫面/); assert.match(c.steps, /直向鎖定/);
+  const b = await visitor(t, { width: 390, height: 664, touch: true, userAgent: DROID }), q = await b.open(); await q.waitForFunction(() => document.getElementById('vFull').offsetParent); assert.deepEqual((await card(q)).buttons, ['fBack']);
+  await q.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { CD.asked = true; }; dispatchEvent(e); }); assert.deepEqual((await card(q)).buttons, ['fPut', 'fBack']);
+  await q.tap('#fPut'); assert.equal(await q.evaluate(() => CD.asked), true); await q.tap('#fBack'); await q.waitForFunction(() => document.getElementById('vMain').offsetParent); assert.deepEqual([...a.errors, ...b.errors], []);
+});
+
 test('phone, portrait: the arena stays visible in a browser that paints transparent gradients black', T, async t => {
   const v = await visitor(t, { width: 400, height: 820, touch: true, saved: { 'cdj-ori': '"port"' } }), css = blackGradients(readFileSync(path.join(ROOT, 'style.css'), 'utf8'));
   await v.ctx.route(/\/style\.css/, r => r.fulfill({ contentType: 'text/css', body: css }));
