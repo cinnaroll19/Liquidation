@@ -83,10 +83,12 @@ test('staging: the closing shot leads to the result, can be skipped, and skippin
   await end(0); await shot(); assert.equal(await p.textContent('#finB'), '清算成立'); assert.equal(await result(), false);
   await p.waitForFunction(() => !document.getElementById('vEnd').hidden && !document.getElementById('menu').hidden); await p.waitForFunction(() => CD.View.im.z.v === 0); assert.deepEqual(await clean(p), CLEAN);   // by itself
   await p.click('#bAgain'); await playing(p); await alone(p);
-  await end(1); await shot(); assert.equal(await p.textContent('#finB'), '宣告破產'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+  const shown = () => p.waitForFunction(() => !document.getElementById('menu').hidden && !document.getElementById('vEnd').hidden);
+  await p.evaluate(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 1250 ? 1e6 : ms, ...a); });   // from here on it no longer ends by itself, only by skipping
+  await end(1); await shot(); assert.equal(await p.textContent('#finB'), '宣告破產'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await shown(); await p.waitForTimeout(500);
   assert.deepEqual([await result(), await p.evaluate(() => CD.Game.state.phase)], [true, 'match'], 'Enter shows the result and does not start a rematch');
   await p.click('#bAgain'); await playing(p); await alone(p);
-  const b = await p.evaluate(() => { const m = CD.Game.sim; m.S.score = [4, 0]; return [innerWidth / 2, innerHeight * .7]; }); await end(0); await shot(); await p.waitForTimeout(300); await p.mouse.click(...b); await p.waitForTimeout(700);
+  const b = await p.evaluate(() => { const m = CD.Game.sim; m.S.score = [4, 0]; return [innerWidth / 2, innerHeight * .7]; }); await end(0); await shot(); await p.waitForTimeout(300); await p.mouse.click(...b); await shown(); await p.waitForTimeout(500);
   assert.deepEqual([await result(), await p.evaluate(() => CD.Game.state.phase)], [true, 'match']);
   await p.click('#bAgain'); await playing(p); await alone(p); await end(0); await shot(); await p.evaluate(() => CD.Game.menu()); await p.waitForTimeout(1500);   // leaving in the middle
   assert.deepEqual([await result(), await p.evaluate(() => CD.Game.mode)], [false, 'menu']); assert.deepEqual(await clean(p), CLEAN); assert.deepEqual(v.errors, []);

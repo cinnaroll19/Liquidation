@@ -12,11 +12,11 @@
 </head>
 <body>
 <h1>Sound board</h1>
-<p>Building blocks: <code>tone(wave, from, to, seconds, volume, delay)</code> and <code>noise(filter, from, to, q, seconds, volume, delay)</code>. Browsers need a tap or click before they play anything, which is what <code>unlock()</code> is for.</p>
+<p>Building blocks: <code>tone(wave, from, to, seconds, volume, delay)</code> and <code>noise(filter, from, to, q, seconds, volume, delay)</code>, and <code>sub(from, to, seconds, volume, delay)</code> for deep hits. <code>duck(delay, seconds, level)</code> makes everything else quieter for a moment. Browsers need a tap or click before they play anything, which is what <code>unlock()</code> is for.</p>
 <div id="b"></div>
 <script src="../js/audio.js"></script>
 <script>
-  const A = CD.Audio, helpers = ['unlock', 'setMute', 'ready', 'env', 'tone', 'noise'];
+  const A = CD.Audio, helpers = ['unlock', 'setMute', 'ready', 'env', 'tone', 'noise', 'sub', 'wire', 'cut', 'via', 'duck'];
   // A few sounds take an intensity or a variant, for example wall(isWood) and beat(0…1); 1 is valid for all of them
   for (const k of Object.keys(A)) if (typeof A[k] === 'function' && !helpers.includes(k)) {
     const b = document.createElement('button'); b.textContent = k; b.onclick = () => { A.unlock(); A[k](1); }; document.getElementById('b').append(b);
