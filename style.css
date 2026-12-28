@@ -356,7 +356,7 @@ input.code::placeholder { color: #333A43; }
 #gdL i { flex: none; width: 18px; height: 18px; font: 700 11px/16px var(--sans); text-align: center; border: 1px solid currentColor; border-radius: 50%; } #gdB { width: 100%; height: 36px; margin-top: 7px; }
 #gd:not(.open) #gdL li:not(.now) { display: none; } #trP:not([hidden]) ~ #gd { visibility: hidden; }
 .train #ledger { top: calc(124px + var(--gh, 0px) + var(--st)); }
-@media (orientation: portrait) { .train.touch #gd { left: calc(8px + var(--sl)); top: calc(184px + var(--st)); width: min(236px, calc(100% - 16px)); } @media (max-width: 350px) { .train.touch #gd { width: 196px; } } .train.touch #books { top: calc(184px + var(--gh, 0px) + var(--st)); } }
+@media (orientation: portrait) { .train.touch #gd { left: calc(8px + var(--sl)); top: calc(184px + var(--st)); width: min(174px, calc(100% - 16px)); } .train.touch #gdT { display: none; } .train.touch #books { top: calc(184px + var(--gh, 0px) + var(--st)); } }
 @media (orientation: landscape) { .train.touch #gd { left: calc(12px + var(--sl)); top: calc(92px + var(--st)); width: 214px; padding: 4px 8px 6px; } .train.touch #ledger { top: calc(94px + var(--gh, 0px) + var(--st)); } }
 
 /* 對局結算：因果帳本 */
@@ -388,7 +388,7 @@ input.code::placeholder { color: #333A43; }
 .stg { height: 148px; margin: 10px 0 2px; position: relative; overflow: hidden; border: 1px solid rgba(234, 227, 210, .14); border-radius: 4px; background: radial-gradient(ellipse at 50% 100%, #3a3f49 0, #171c22 62%, #0e1216 100%); }
 .stg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity .3s; } .stg.on canvas { opacity: 1; }
 #stWin { height: 218px; margin-top: 0; }
-.plate, .spin { position: absolute; bottom: 7px; z-index: 1; pointer-events: none; font: 500 11px/1.3 var(--sans); color: var(--ink); white-space: nowrap; transition: opacity .16s; } .plate { left: 10px; letter-spacing: .08em; opacity: .62; text-shadow: 0 1px 3px #000; } .plate.sw { opacity: 0; } .spin { right: 10px; opacity: .48; transition-duration: .6s; } .spin.off { opacity: 0; }
+.plate, .spin { position: absolute; bottom: 7px; z-index: 1; pointer-events: none; font: 500 11px/1.3 var(--sans); color: var(--ink); white-space: nowrap; transition: opacity .16s; } .plate i { font-style: normal; } .plate { left: 10px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; letter-spacing: .08em; opacity: .62; text-shadow: 0 1px 3px #000; } .plate:has(+ .spin) { max-width: calc(100% - 104px); } .plate.sw { opacity: 0; } .spin { right: 10px; opacity: .48; transition-duration: .6s; } .spin.off { opacity: 0; }
 @media (orientation: landscape) and (max-height: 500px) { .plate { left: 6px; bottom: 4px; font-size: 9.5px; letter-spacing: 0; } .spin { right: 6px; bottom: auto; top: 5px; font-size: 10px; } }
 @media (orientation: landscape) and (max-height: 500px) { #vEnd #stWin { position: absolute; top: 14px; left: calc(18px + (100% - 58px) / 2.25 - 128px); width: 128px; height: 104px; margin: 0; } #vEnd #endT { width: calc(100% - 138px); font-size: 20px; } #vEnd #endS { margin-bottom: 12px; } }
 @media (min-width: 1101px) { #menu .card .stg { position: fixed; right: 0; bottom: 0; left: auto; top: 0; width: 34vw; height: auto; margin: 0; border: 0; background: linear-gradient(90deg, rgba(9, 11, 14, 0), rgba(9, 11, 14, .82) 34%, rgba(9, 11, 14, .92)); } .stg .plate { left: 24%; bottom: 30px; font-size: 13px; } .stg .spin { right: 28px; bottom: 30px; } }
@@ -441,9 +441,9 @@ input.code::placeholder { color: #333A43; }
 
 /* ── 新手引導 ── */
 #gdL b u { text-decoration: none; margin-left: 8px; color: var(--t-ok); font-variant-numeric: tabular-nums; } .guide #tr { display: none; } .guide #gd { top: calc(76px + var(--st)); } .guide #gdL small { font-size: 13.5px; line-height: 1.45; } .guide #ledger { top: calc(78px + var(--gh, 0px) + var(--st)); }
-.guide .gh { flex-wrap: nowrap; white-space: nowrap; } .guide #gd { width: 252px; }
+.guide .gh { flex-wrap: nowrap; white-space: nowrap; } .guide #gd { width: 232px; padding: 5px 9px 7px; } .guide #gd:not(.open) #gdL i { display: none; } .guide #gdL li { margin-top: 2px; }
 @media (orientation: portrait) { .guide.touch #gd { top: calc(54px + var(--st)); width: min(252px, calc(100% - 106px - var(--mw, 85px))); } .guide.touch #sys { display: none; } .guide.touch #books { top: calc(56px + var(--gh, 0px) + var(--st)); } }
-@media (orientation: landscape) { .guide.touch #gd { top: calc(50px + var(--st)); width: 236px; } .guide.touch #ledger { top: calc(52px + var(--gh, 0px) + var(--st)); } }
+@media (orientation: landscape) { .guide.touch #gd { top: calc(50px + var(--st)); width: 208px; } .guide.touch .gh button { height: 28px; } .guide.touch #ledger { top: calc(52px + var(--gh, 0px) + var(--st)); } }
 /* 這一步要按的鍵：外圈亮起 */
 #pad .hint::before, .touch #pad .hint { box-shadow: 0 0 0 3px var(--t-ok), 0 0 18px var(--t-ok); } #pad .hint { animation: hint 1.1s ease-in-out infinite; } @keyframes hint { 50% { filter: brightness(1.45); } }
 @media (prefers-reduced-motion: reduce) { #pad .hint { animation: none; } }
@@ -479,9 +479,11 @@ input.code::placeholder { color: #333A43; }
 :lang(en) .lock h1 { margin-right: -.1em; letter-spacing: .1em; } :lang(en) .lock .sub { letter-spacing: .5em; }
 @media (max-width: 480px), (max-height: 500px) { :lang(en) .lock h1 { font-size: 19px; letter-spacing: .06em; } }
 :lang(en) .seg.hc .tb b { font-size: 11.5px; line-height: 1.45; letter-spacing: -.02em; } :lang(en) .seg.hc .tb small { font-size: 10.5px; }
-:lang(en) .plate { right: 8px; white-space: normal; } :lang(en) .plate:has(+ .spin) { right: 96px; }
-@media (orientation: landscape) and (max-height: 500px) { :lang(en) .plate:has(+ .spin) { right: 6px; line-height: 1.2; } }
-:lang(en) #trP .seg.hl, :lang(en) .train.touch #trP .seg.hl { grid-template-columns: repeat(auto-fill, minmax(49px, 1fr)); } :lang(en) #trP .seg.hl .tb { padding-left: 0; padding-right: 0; font-size: 11px; font-weight: 700; letter-spacing: -.035em; }
+/* 英文稱號長：旋轉提示移到右上角，銘牌獨佔底下一整行，兩個不會碰到 */
+:lang(en) .plate { letter-spacing: .02em; } :lang(en) .plate:has(+ .spin) { max-width: calc(100% - 20px); } :lang(en) .stg .spin { bottom: auto; top: 7px; }
+@media (orientation: landscape) and (max-height: 500px) { :lang(en) .plate, :lang(en) .plate:has(+ .spin) { max-width: calc(100% - 10px); font-size: 9px; letter-spacing: -.01em; } :lang(en) .plate i { display: none; } :lang(en) .stg .spin { top: 5px; } }
+@media (min-width: 1101px) { #menu .card .stg .plate, #menu .card .stg .plate:has(+ .spin) { max-width: calc(76% - 28px); } :lang(en) #menu .card .stg .spin { top: auto; bottom: 54px; } }
+:lang(en) #trP { width: 372px; } :lang(en) #trP .trb .tb { font-size: 13px; padding: 0 6px; } :lang(en) #trP .seg.hl, :lang(en) .train.touch #trP .seg.hl { grid-template-columns: repeat(auto-fill, minmax(55px, 1fr)); } :lang(en) #trP .seg.hl .tb { padding-left: 0; padding-right: 0; font-size: 11px; font-weight: 700; letter-spacing: -.035em; }
 @media (max-width: 480px), (max-width: 740px) and (max-height: 500px) {
   :lang(en) .sks span { padding: 5px 7px 6px; column-gap: 4px; } :lang(en) .sks b { font-size: 11.5px; line-height: 1.55; letter-spacing: -.02em; } :lang(en) .sks .ic { margin-right: 3px; } :lang(en) .sks small { font-size: 11px; }
   :lang(en) #bOpts { gap: 5px; } :lang(en) #mapPick b { font-size: 15px; } :lang(en) #mapPick small { font-size: 11.5px; } :lang(en) #mapI { padding-right: 0; font-size: 12.5px; white-space: nowrap; }

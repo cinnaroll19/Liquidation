@@ -35,7 +35,7 @@
   const SEAL0 = 60, SEALT = 8, SEALK = .6;           // 查封：第幾秒開始、每幾秒一圈、最後剩下的面積
   const TIDE = 25, TIDEW = 4, TIDE1 = 12, DARK1 = 12, TRAIN1 = 10, DARK0 = 30, DARKT = 5, DARKR = 3, SIGNR = 3.2, TRAIN = 20, TRAINW = 3, TRAINT = 1.5, TRAINL = 9;
   const WADE = .85, FLOWV = .9, ZIPV = 13, GLASST = 2, GLASSX = 3, GLASSCD = 20, PAWNCD = 20, PAWNG = 4, RIPT = 2;
-  const TELECD = 5, TELER = .46, TELEC = 3, TELESTOP = .25, TELEREV = .8; // 傳送艙：每座各自冷卻幾秒、踩多近才算、尋路當成幾格、扛著原契出來停多久、暴露多久
+  const TELECD = 5, TELER = .5, TELEV = 3, TELET = .08, TELEC = 3, TELESTOP = .25, TELEREV = .8; // 傳送艙：每座各自冷卻幾秒、踩多近才算、慢到每秒幾格才算停下、停多久才傳送、尋路當成幾格、扛著原契出來停多久、暴露多久
   const FRT = 12, FRX = 3, FRN = 2;      // 碎片：撿走後幾秒再生、債多幾秒、幾片換一份
   const RFIRST = 6, RNEXT = 5, RSOON = 4, RDIF = 2, EXT = 5, HASTE = 1.35; // 符文：第幾秒出現、被拿走後隔幾秒、平常提早幾秒看到、血差幾點算落後
 
@@ -1018,9 +1018,9 @@
       if (p.climb) this.climbing(p, dt);
       if (p.net) { // 線上玩家：照順序重播 Client 已經走過的輸入；bank 限制總時間，改時鐘也跑不快
         p.bank = Math.min(.3, p.bank + dt); p.idle += dt;
-        while (p.q.length) { const s = p.q[0]; if (s.k) { p.q.shift(); if (p.stun <= 0 && !p.climb && !(p.cast > 0)) this[s.k](p); continue; } if (s.t > p.bank + .004) break; p.q.shift(); p.bank -= s.t; p.ack = s.n; p.idle = 0; if (s.d && p.cds[0] <= .12 && canDash(p)) { startDash(p, s.x, s.z); p.cds[0] = SK.dash.cd; this.emit('dash', { p: p.i }); } drive(S, p, s.x, s.z, s.t, foe); this.tele(p); }
-        if (p.idle > .25) { drive(S, p, 0, 0, dt, foe); this.tele(p); }
-      } else { drive(S, p, p.in.x, p.in.z, dt, foe); this.tele(p); }
+        while (p.q.length) { const s = p.q[0]; if (s.k) { p.q.shift(); if (p.stun <= 0 && !p.climb && !(p.cast > 0)) this[s.k](p); continue; } if (s.t > p.bank + .004) break; p.q.shift(); p.bank -= s.t; p.ack = s.n; p.idle = 0; if (s.d && p.cds[0] <= .12 && canDash(p)) { startDash(p, s.x, s.z); p.cds[0] = SK.dash.cd; this.emit('dash', { p: p.i }); } drive(S, p, s.x, s.z, s.t, foe); this.tele(p, s.t); }
+        if (p.idle > .25) { drive(S, p, 0, 0, dt, foe); this.tele(p, dt); }
+      } else { drive(S, p, p.in.x, p.in.z, dt, foe); this.tele(p, dt); }
       for (const k of GOODS2) if (onGround(S, k) && openDebt(p, k) && !iced(S, p.i, k) && near(S, p, S.items[k], .8)) this.settle(p, k); // 欠債時「摸到」真貨就平帳
       this.sewing(p, dt);
       if (p.stun > 0 || p.climb || p.cast > 0) return;
@@ -1029,10 +1029,11 @@
       if (p.gt > 0) { p.gt = 0; this.grab(p); }
       if ((p.in.f || p.ft > 0) && p.cd <= 0 && !p.climb) this.shoot(p);
     }
-    /* 傳送艙：踩進入口就到對面的出口，速度不變。聲音和出口的光圈兩邊都有；扛著原契也能用，但出來會頓一下並暴露位置 */
-    tele(p) {
-      const S = this.S, M = S.M; if (!M.tps.length || p.stun > 0 || p.climb) return; const k = idx(M, p.cell), n = M.tpAt[k]; if (n < 0 || S.tp[n] > 0) return;
-      const q = M.tps[n], o = S.p[1 - p.i]; if (Math.hypot(p.pos.x - q.a.x, p.pos.z - q.a.z) > TELER) return; if (teleAt(S, k) < 0) return this.toast(p, TX.no.tele);
+    /* 傳送艙：在入口停一下就到對面的出口。只是跑過去不算：入口常在一格寬的通道裡，貼著外線走一定會踩到。聲音和出口的光圈兩邊都有；扛著原契也能用，但出來會頓一下並暴露位置 */
+    tele(p, dt) {
+      const S = this.S, M = S.M; if (!M.tps.length) return; const k = idx(M, p.cell), n = M.tpAt[k], w = p.pad; p.pad = null; if (n < 0 || S.tp[n] > 0 || p.stun > 0 || p.climb) return;
+      const q = M.tps[n], o = S.p[1 - p.i], x = p.pos.x, z = p.pos.z; if (Math.hypot(x - q.a.x, z - q.a.z) > TELER) return; p.pad = { x, z, t: w && Math.hypot(x - w.x, z - w.z) <= TELEV * dt ? w.t + dt : 0 }; // 看實際移動了多少：頂著牆不動也算停下
+      if (p.pad.t < TELET) return; p.pad = null; if (teleAt(S, k) < 0) return this.toast(p, TX.no.tele);
       let b = q.b; if (o.alive && Math.hypot(o.pos.x - b.x, o.pos.z - b.z) < .7) { const d = DIRS.find(([x, z]) => { const u = b.x + x, w = b.z + z; return walkable(S, u, w) && M.lv[w * M.W + u] === b.y && M.rd[w * M.W + u] < 0 && M.tpAt[w * M.W + u] < 0 && Math.hypot(o.pos.x - u, o.pos.z - w) > .7; }); if (d) b = cellAt(M, b.x + d[0], b.z + d[1]); } // 出口站著人：落在旁邊那格
       const vx = p.vx, vz = p.vz; S.tp[n] = TELECD; for (const j of q.by) S.tp[j] = TELECD; this.warp(p, b); p.dash = 0; if (p.carry) { p.stun = Math.max(p.stun, TELESTOP); p.rev = Math.max(p.rev, TELEREV); } else { p.vx = vx; p.vz = vz; }
       S.ping[p.i] = { x: b.x, z: b.z, t: S.time }; this.emit('tele', { p: p.i, n, a: [q.a.x, q.a.z], b: [b.x, b.z], c: p.carry ? 1 : 0 });
@@ -2947,7 +2948,7 @@
   const tags = {};
   function tag(id, x, y, z, txt, color, c = '') {
     let t = tags[id]; if (!t) { t = tags[id] = { e: document.createElement('div'), s: '' }; $('tags').appendChild(t.e); }
-    t.live = true; const p = View.proj(x, y, z), s = txt + '|' + color + '|' + c; t.x = p.x; t.y = Math.max(p.y, View.box[2] + 20);
+    t.live = true; const p = View.proj(x, y, z), s = txt + '|' + color + '|' + c; t.x = p.x; t.y = p.y;
     if (t.s !== s) { t.s = s; if (t.z !== txt.length + c) { t.z = txt.length + c; t.w = 0; } t.e.textContent = txt; t.e.style.color = c.includes('hot') ? '' : color; t.e.className = 'tag ' + c; }
   }
   function sweepTags() { for (const k in tags) { const t = tags[k]; if (!t.live) { t.e.remove(); delete tags[k]; } else t.live = false; } }
@@ -3011,9 +3012,9 @@
     if (u && In.mouse && !document.body.classList.contains('touch')) {
       t = {
         settle: PT.settle(SHORT[u.k]), short: PT.short(SHORT[u.k]),
-        climb: PT.climb, take: PT.take(SHORT[u.k]), none: u.cold ? PT.cold : PT.none, zip: PT.zip, cut: PT.cut, gate: S.gt ? PT.gateB : PT.gate, pawn: PT.pawn
+        climb: PT.climb, take: p.carry ? PT.held(SHORT[u.k], isBush(S, p.cell)) : PT.take(SHORT[u.k]), none: u.cold ? PT.cold : PT.none, zip: PT.zip, cut: PT.cut, gate: S.gt ? PT.gateB : PT.gate, pawn: PT.pawn
       }[u.act];
-    }
+    } else if (p.carry && live && In.mouse && !document.body.classList.contains('touch')) t = PT.put(isBush(S, p.cell));
     const pr = $('prompt'); if (pr.hidden !== !t) pr.hidden = !t; if (t) { put('prompt', t); pr.style.setProperty('--pc', col); }
   }
   function skillBtn(S, p, live) {
@@ -3060,21 +3061,31 @@
     let b = bars[i]; if (!b) { const e = document.createElement('div'); e.className = 'hb'; e.innerHTML = '<b></b><div>' + '<i></i>'.repeat(CD.MAXHP) + '<s></s><s></s></div>'; $('tags').appendChild(e); b = bars[i] = { e, n: e.firstChild, c: e.lastChild.children, k: '' }; }
     b.live = true; const p = View.proj(v.x, v.y + 1.86, v.z), k = [q.hp, q.sh, q.shLoan ? 1 : 0, own ? 1 : 0].join(); if (b.name !== name) { if (!b.name || b.name.length !== name.length) b.w = 0; b.n.textContent = b.name = name; }
     if (b.k !== k) { b.k = k; b.w = 0; b.e.className = 'hb ' + (own ? 'me' : 'op') + (q.shLoan ? ' loan' : ''); for (let j = 0, n = CD.MAXHP; j < n + 2; j++) cls(b.c[j], 'on', j < n ? j < q.hp : j - n < q.sh); }
-    b.x = p.x; b.y = Math.max(p.y, View.box[2] + 26); if (b.off) { b.off = false; b.w = 0; b.e.style.display = ''; }
+    b.x = p.x; b.y = p.y; if (b.off) { b.off = false; b.w = 0; b.e.style.display = ''; }
   }
   function sweepBars() { for (const b of bars) if (b) { if (!b.live && !b.off) { b.off = true; b.e.style.display = 'none'; } b.live = false; } }
+  /* 介面佔住的地方，標籤不壓上去：最上面整排血條（UI.top 是它的下緣）、系統鍵、小地圖、負債卡、引導與訓練卡。每 0.25 秒量一次 */
+  const UI = { t: 0, top: 0, l: [], pr: null, at(x, y, w = 0, h = 0) { return this.l.find(r => x + w / 2 > r.left - 3 && x - w / 2 < r.right + 3 && y > r.top - 3 && y - h < r.bottom + 3); } };
+  function uiBoxes(dt) {
+    if ((UI.t -= dt) > 0) return; UI.t = .25; UI.top = $('top').getBoundingClientRect().bottom - (document.body.classList.contains('touch') ? 0 : 12); UI.l.length = 0;
+    for (const id of ['sys', 'mm', 'gd', 'tr', 'trP', 'ledger', 'expose']) { const e = $(id); if (!e.offsetWidth || !e.offsetHeight) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (c.visibility !== 'hidden' && +c.opacity > .1 && r.height > 4) UI.l.push(r); }
+    const p = $('prompt'); UI.pr = p.hidden ? null : p.getBoundingClientRect();
+  }
+  const laid = [], TAGMAX = 70, BARMAX = 44; // 為了讓開介面，標籤和名牌最多離開原位幾像素。再遠的標籤收起來，改看畫面邊緣的箭頭；名牌留在原位，免得看起來像掛在別人頭上
   /* 標籤互相避讓：血條先放，其他標籤碰到就往上疊；頂到上緣才改往旁邊。位移會平滑過去，寬高只在字數或樣式變了才重量 */
-  const laid = [];
   function spread(dt) {
-    const top = View.box[2] + 20, g = 1 - Math.exp(-dt * 18), low = (a, b) => (b.y - (b.oy < -2 ? 6 : 0)) - (a.y - (a.oy < -2 ? 6 : 0)), L = [...bars.filter(b => b && b.live).sort(low), ...Object.values(tags).filter(t => t.live).sort(low)]; laid.length = 0;
+    uiBoxes(dt); const top = UI.top, g = 1 - Math.exp(-dt * 18), low = (a, b) => (b.y - (b.oy < -2 ? 6 : 0)) - (a.y - (a.oy < -2 ? 6 : 0)), L = [...bars.filter(b => b && b.live).sort(low), ...Object.values(tags).filter(t => t.live).sort(low)]; laid.length = 0;
     for (const t of L) if (!t.w) { t.w = t.e.offsetWidth; t.h = t.e.offsetHeight; }
     for (const t of L) {
-      let x = t.x, y = t.y;
-      for (let n = 0; n < 8; n++) {
+      let x = t.x, y = t.y, dn = false; const tag = t.s !== undefined;
+      for (let n = 0; n < 12; n++) {
+        if (y - t.h < top) { y = top + t.h; dn = true; } const r0 = UI.at(x, y, t.w, t.h); if (r0) { const lf = r0.left - 4 - t.w / 2 - x, rt = r0.right + 4 + t.w / 2 - x, d = r0.bottom + 4 + t.h - y, sd = x + lf > t.w / 2 && -lf < rt ? lf : x + rt < View.w - t.w / 2 ? rt : -1e9; if (Math.abs(sd) < d) x += sd; else { y = r0.bottom + 4 + t.h; dn = true; } } // 碰到介面：往左、右、下最近的那邊讓
         const o = laid.find(o => Math.abs(x - o.x) < (t.w + o.w) / 2 + 4 && y > o.y - o.h - 3 && y - t.h < o.y + 3); if (!o) break;
-        const up = o.y - o.h - 3; if (up >= top) { y = up; continue; }
+        const up = o.y - o.h - 3; if (dn) { y = o.y + 4 + t.h; continue; } if (up - t.h >= top && !UI.at(x, up, t.w, t.h)) { y = up; continue; }
         const r = (t.w + o.w) / 2 + 4.5; let k = x < o.x ? -1 : 1; if (o.x + k * r < t.w / 2 || o.x + k * r > View.w - t.w / 2) k = -k; x = o.x + k * r;
       }
+      const mv = UI.at(x, y, t.w, t.h) ? 999 : Math.hypot(x - t.x, dn ? y - t.y : 0); if (!tag && mv > BARMAX) { x = t.x; y = Math.max(t.y, top + t.h); }
+      if (tag) { const far = mv > TAGMAX; if (t.far !== far) { t.far = far; t.e.style.visibility = far ? 'hidden' : ''; } if (far) continue; }
       laid.push({ x, y, w: t.w, h: t.h }); const dx = x - t.x, dy = y - t.y; if (t.ox === undefined) { t.ox = dx; t.oy = dy; } t.ox += (dx - t.ox) * g; t.oy += (dy - t.oy) * g; if (Math.abs(dx - t.ox) < .3) t.ox = dx; if (Math.abs(dy - t.oy) < .3) t.oy = dy;
       t.e.style.transform = `translate(${(t.x + t.ox).toFixed(1)}px,${(t.y + t.oy).toFixed(1)}px) translate(-50%,-100%)`;
     }
@@ -3084,8 +3095,9 @@
   function pointer(id, x, z, icon, color, hot) {
     const C = View.C; if (!C) return; const w = View.w, h = View.h, y = View.yaw, dx = x - C.x, dz = z - C.z, a = dx * Math.cos(y) - dz * Math.sin(y), b = -dx * Math.sin(y) - dz * Math.cos(y), q = View.proj(x, gy(x, z) + .5, z), touch = document.body.classList.contains('touch'), port = h > w;
     const pad = touch ? memo.get('padR') || [w, h] : [w, h], S = In.ins || { l: 0, t: 0 }, L = 26 + S.l, T = touch ? port ? View.box[2] + 128 : 66 + S.t : 120, R = touch && !port ? pad[0] - 24 : w - 26, B = touch && port ? pad[1] - 22 : h - (touch ? 40 : 122);
-    if (b > -13 && q.x > L - 14 && q.x < R + 14 && q.y > (touch ? View.box[2] : 60) && q.y < B + 14) return;
-    const cx = (L + R) / 2, cy = (T + B) / 2, g = Math.atan2(-b * .85, a), k = Math.min((R - cx) / Math.max(1e-3, Math.abs(Math.cos(g))), (B - cy) / Math.max(1e-3, Math.abs(Math.sin(g)))); let px = cx + Math.cos(g) * k; const py = cy + Math.sin(g) * k; if (!touch && py < 350) px = clamp(px, 280, w - 280);
+    if (b > -13 && q.x > L - 14 && q.x < R + 14 && q.y > Math.max(touch ? View.box[2] : 60, UI.top) && q.y < B + 14 && !UI.at(q.x, q.y)) return; // 被介面蓋住的也算看不到，一樣給箭頭
+    const cx = (L + R) / 2, cy = (T + B) / 2, g = Math.atan2(-b * .85, a), k = Math.min((R - cx) / Math.max(1e-3, Math.abs(Math.cos(g))), (B - cy) / Math.max(1e-3, Math.abs(Math.sin(g)))); let px = cx + Math.cos(g) * k, py = cy + Math.sin(g) * k; if (!touch && py < 350) px = clamp(px, 280, w - 280);
+    const pr = UI.pr, bx = UI.at(px, py + 16, 32, 32); if (bx) px = bx.left < w / 2 ? bx.right + 20 : bx.left - 20; if (pr && px > pr.left - 20 && px < pr.right + 20 && py > pr.top - 20 && py < pr.bottom + 20) py = pr.top - 21; // 不壓在面板和提示條上
     let e = ptrs[id]; if (!e) { e = ptrs[id] = { e: document.createElement('div'), s: '' }; $('tags').appendChild(e.e); } e.live = true; const s = icon + color + hot; if (e.s !== s) { e.s = s; e.e.className = 'ptr' + (hot ? ' hot' : ''); e.e.innerHTML = CD.icon(icon) + '<u></u>'; e.e.style.setProperty('--c', color); }
     e.e.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-50%)`; e.e.lastChild.style.transform = `rotate(${g.toFixed(2)}rad)`;
   }

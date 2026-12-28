@@ -20,6 +20,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- **Protocol 28.** A teleporter takes you when you stop on it, not when you run across. The entrances of the Zero Clearing House stand in passages one tile wide, so whoever ran along the edge of the map was sent away without wanting to. Stopping for 0.08 s is enough, pushing against the wall counts, and the label says so
 - **Protocol 27.** Runes appear after 6 seconds instead of 9, and 5 seconds after the last one was taken instead of 14. A player who is 2 health behind sees the next one early, with its place and kind; the leader sees it only once it is there. Before, more than half of the time after the first 9 seconds passed with nothing on the map to go for
 - **Protocol 26.** The hourglass altar works in every round: stand on it for 2 seconds instead of 3 and both your skills are ready at once. Open debts still move by 3 seconds. Before, it did nothing unless somebody had borrowed, yet the game said that debts had changed. A label now says what it does, and the message only names what happened
 - **Protocol 25.** Both contracts open after 5 seconds instead of 8. Before, somebody was already down to 3 health in every second round when borrowing became possible, and on hard one round in five was over
@@ -34,6 +35,10 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
 
 ### Fixed
+- Labels in the arena keep clear of the health bars, the buttons, the minimap and the cards. They move the shortest way out, and where that is too far an arrow at the edge shows the direction instead
+- While you carry a contract, the hint at the bottom says what the keys do now (equip, put down, hide) instead of offering to carry it
+- English: the buttons of the training panel are no longer cut off, and the name of the hero on the stand stays on one line and away from "Drag to turn"
+- Tutorial and training ground: the task card is smaller and no longer covers the dummy on a phone held upright
 - Phone layout: in a browser that paints transparent gradients black, a black ellipse covered the arena and the round buttons lost their icons. The vignette, the warning arc and the button rings no longer use such gradients; they look the same as before
 - Messages that have faded out are now hidden, so screen readers and tools that read the page do not take "the round has not started" or "contracts open" for the current state. The first one also disappears when the round starts, and an outdated notice no longer waits in the queue
 - On devices that draw fewer than about six pictures a second, matches ran up to 1.5 times too fast, and notices such as "contracts open" stayed on the screen long after the fact. Both now keep real time

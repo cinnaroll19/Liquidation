@@ -258,3 +258,16 @@ test('runes: 2 health behind sees the next one early, 2 ahead only once it is th
   hp(7, 7); assert.deepEqual([lead(0), lead(1)], [4, 4]); hp(6, 7); assert.deepEqual([lead(0), lead(1)], [4, 4]);
   hp(4, 6); assert.deepEqual([lead(0), lead(1)], [99, 0]); hp(7, 2); assert.deepEqual([lead(0), lead(1)], [0, 99]);
 });
+
+/* Teleporters stand in passages one tile wide, so whoever runs along the edge of the map has to cross them. */
+const pad = (carry, x = 4, z = 0) => { const CD = loadEngine({ seed: 5 }), m = startMatch(CD, template(CD, '零號清算所')), [me, op] = m.p; m.sim.warp(op, { x: 12, z: 9 }); m.sim.warp(me, { x, z }); if (carry) me.carry = 'gun';
+  const go = (dx, dz, s) => m.run(s, () => { me.in = { x: dx, z: dz, f: false }; }); return { m, me, go, q: m.S.M.tps.find(t => t.a.x === 7 && t.a.z === 0) }; };
+
+test('teleporters: running across, along the wall or down the middle, does nothing', () => {
+  for (const [dx, dz] of [[1, 0], [1, -.2], [1, .08]]) for (const carry of [false, true]) { const { m, me, go } = pad(carry); go(dx, dz, 1.2); assert.equal(m.saw('tele'), undefined, `${dx},${dz} ${carry}`); assert.ok(me.pos.x > 8.5); }
+});
+
+test('teleporters: stopping on one takes you across within a fifth of a second, also when pushing against the wall', () => {
+  for (const [dx, dz] of [[0, 0], [0, -1]]) { const { m, me, go, q } = pad(false); go(1, 0, 5); m.events.length = 0; m.sim.warp(me, { x: 4, z: 0 }); while (me.pos.x < 6.75) go(1, 0, DT); assert.equal(m.saw('tele'), undefined); go(dx, dz, .2);
+    assert.ok(m.saw('tele'), `${dx},${dz}`); assert.deepEqual([Math.round(me.pos.x), Math.round(me.pos.z)], [q.b.x, q.b.z]); }
+});

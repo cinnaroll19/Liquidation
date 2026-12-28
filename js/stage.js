@@ -13,8 +13,8 @@ CD.Stage = (() => {
   /* 左下角銘牌、右下角「拖曳旋轉」。提示只留到玩家真的轉過一次，同一次開啟不再出現 */
   function plate(at, i) {
     let e = at.querySelector('.plate'), s = at.querySelector('.spin'); if (!e) { e = document.createElement('div'); e.className = 'plate'; s = document.createElement('div'); s.className = 'spin'; s.textContent = CD.TX.ui.spin; s.setAttribute('aria-hidden', 'true'); at.append(e, s); }
-    s.classList.toggle('off', done); const t = 'NO.' + String(i + 1).padStart(2, '0') + ' · ' + CD.HEROES[i].n; if (e.dataset.t === t) return; const first = !e.dataset.t; e.dataset.t = t; clearTimeout(e.tm); if (first) { e.textContent = t; return; }
-    e.classList.add('sw'); e.tm = setTimeout(() => { e.textContent = t; e.classList.remove('sw'); }, 160);
+    s.classList.toggle('off', done); const t = '<i>NO.' + String(i + 1).padStart(2, '0') + ' · </i>' + CD.HEROES[i].n.replace(/^The /, '<i>The </i>'); if (e.dataset.t === t) return; const first = !e.dataset.t; e.dataset.t = t; clearTimeout(e.tm); if (first) { e.innerHTML = t; return; }
+    e.classList.add('sw'); e.tm = setTimeout(() => { e.innerHTML = t; e.classList.remove('sw'); }, 160);
   }
   function spun() { if (done) return; done = true; try { sessionStorage.setItem('cdj-spin', 1); } catch (e) { /* 同上 */ } document.querySelectorAll('.stg .spin').forEach(s => s.classList.add('off')); }
   const script = u => wait[u] = wait[u] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete wait[u]; s.remove(); no(new Error(u)); }; document.head.appendChild(s); });
