@@ -46,7 +46,6 @@
       due: '償還的時刻到了。',
       short: '他的未來，已被你抹去。',
       broke: '你已無力償還。',
-      win: '帳本清空，對手的未來歸你。',
       lose: '你透支了自己的未來。'
     },
     en: { adv: 'ADVANCE', debt: 'DEBT', ok: 'SETTLED', short: 'SHORT SELL', late: 'DEFAULT', dead: 'LIQUIDATED', win: 'LIQUIDATION SUCCESSFUL', lose: 'BANKRUPT' },

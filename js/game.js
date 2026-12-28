@@ -3974,7 +3974,8 @@
   };
   function showEnd(w) {
     const S = G(); const win = w === me; $('endT').textContent = win ? NT.win : NT.lose; $('endE').textContent = win ? TX.en.win : TX.en.lose; cls($('vEnd'), 'lost', !win); $('endS').textContent = S.score[me] + ' : ' + S.score[1 - me];
-    $('endP').textContent = win ? TX.lore.win : TX.lore.lose; { // 因果帳本統計
+    $('endP').textContent = win ? '' : TX.lore.lose; $('endP').hidden = win; // 獲勝不加旁白
+    { // 因果帳本統計
       const a = S.tally[me], b = S.tally[1 - me], pc = t => t.shot ? NT.pct(t.hit, t.shot, Math.min(100, Math.round(t.hit / t.shot * 100))) : '0'; $('endMe').textContent = Id.me || TX.you; $('endWho').textContent = foe();
       $('endL').innerHTML = [[a.borrow, b.borrow], [a.settle, b.settle], [a.short, b.short], [pc(a), pc(b)], [a.best, b.best], [a.snipe, b.snipe]].map((r, i) => '<tr><th scope="row">' + NT.tally[i] + '</th><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
     }

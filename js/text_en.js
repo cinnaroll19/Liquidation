@@ -32,7 +32,6 @@
       due: 'Payment is due.',
       short: 'You have erased their future.',
       broke: 'You have nothing left to pay with.',
-      win: 'The ledger is clear. Their future is yours.',
       lose: 'You overdrew your own future.'
     },
     en: { adv: '', debt: '', ok: '', short: '', late: '', dead: '', win: '', lose: '' },
