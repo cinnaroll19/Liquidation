@@ -15,7 +15,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
-TEXT = '清算成立做空爆倉違約宣告破產得手一筆勾銷血本無歸'
+TEXT = '清算成立做空爆倉違約宣告破產得手一筆勾銷血本無歸功'
 
 
 def chan(font):

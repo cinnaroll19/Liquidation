@@ -140,7 +140,7 @@ test('staging: when the opponent is liquidated the winner sees the harvest, not 
 test('staging: every character of the big words is in the embedded brush font', T, async t => {
   const v = await visitor(t, { width: 640, height: 360 }), p = await v.open();
   const r = await p.evaluate(async () => {
-    const TX = CD.TX, words = [...Object.values(TX.ev.stamp), ...Object.values(TX.ev.reap).map(q => q[0]), ...TX.ev.clear, TX.fin.win[0], TX.fin.lose[0]], all = [...new Set(words.join(''))]; await document.fonts.load('48px "QS Brush"', all.join(''));
+    const TX = CD.TX, words = [...Object.values(TX.ev.stamp), ...Object.values(TX.ev.reap).map(q => q[0]), ...TX.ev.clear, TX.fin.win[0], TX.fin.lose[0]], all = [...new Set(words.join('') + TX.ev.shortBy('', '')[0])]; await document.fonts.load('48px "QS Brush"', all.join(''));
     const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d', { willReadFrequently: true }), ink = (f, ch) => { x.clearRect(0, 0, 64, 64); x.font = '48px ' + f; x.fillText(ch, 6, 50); return x.getImageData(0, 0, 64, 64).data.join(); };
     return { words, missing: all.filter(ch => ink('"QS Brush", serif', ch) === ink('serif', ch)), family: getComputedStyle(document.querySelector('#finB')).fontFamily };
   });

@@ -1417,10 +1417,13 @@
   /* —— 著色器 —— */
   const FULL_VS = 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}';
   /* 戰爭迷霧：沒有視野的地方蓋上深藍灰陰影，地形和樹的輪廓還看得到 */
+  /* 最後一道：亮部偏紙色、暗部偏墨色，整體提亮一階。演出天黑時退掉，演出的亮度才不會跟著變 */
+  const TONE_FN = `vec3 toned(vec3 c){float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.10);c=c*1.34/(1.+.30*l);float h=smoothstep(.08,.70,l);return c*mix(vec3(.96,.98,1.03),vec3(1.09,1.01,.89),h);}
+`;
   /* 手機沒有後製那一趟，調色（冷暗部、暖亮部、對比）直接在材質裡做，顏色才會和電腦版一致 */
-  const GRADE_FN = `uniform float uGr;
-    vec3 grade(vec3 c){if(uGr<.5)return c;c=min(c,vec3(1.));float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.05);c*=mix(vec3(.92,.98,1.10),vec3(1.06,1.01,.93),smoothstep(.08,.55,l));return mix(c,c*c*(3.-2.*c),.28);}
-    uniform float uNt;uniform vec3 uNk,uNc;uniform vec4 uNl;
+  const GRADE_FN = TONE_FN + `uniform float uGr,uNt;
+    vec3 grade(vec3 c){if(uGr<.5)return c;c=min(c,vec3(1.));float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.05);c*=mix(vec3(.92,.98,1.10),vec3(1.06,1.01,.93),smoothstep(.08,.55,l));c=mix(c,c*c*(3.-2.*c),.28);return mix(toned(c),c,uNt);}
+    uniform vec3 uNk,uNc;uniform vec4 uNl;
     vec3 night(vec3 c,vec3 w){if(uNt<.002)return c;vec3 q=w-uNl.xyz;float f=1./(1.+dot(q,q)*uNl.w),g=dot(c,vec3(.3,.55,.15));return mix(c,(c*.45+g*.55)*uNk+uNk*.035+(g*.95+.03)*uNc*f,uNt);}`; // 終結演出的天黑：環境光與主光壓暗，只剩爆點那一團光；發光物件不受影響
   const FOG_FN = GRADE_FN + `uniform sampler2D uFog;uniform vec2 uMS;uniform vec4 uSl;uniform float uDk;
     vec3 fogOfWar(vec3 c,vec3 w){float v=texture2D(uFog,(w.xz+.5)/uMS).r;float g=dot(c,vec3(.3,.5,.2));vec2 o=max(uSl.xy-w.xz,w.xz-uSl.zw);float s=smoothstep(-.03,.05,max(o.x,o.y));
@@ -1496,7 +1499,7 @@
   const BRIGHT_FS = 'uniform sampler2D tA;varying vec2 vU;void main(){vec3 c=texture2D(tA,vU).rgb;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.72,1.05,m),1.);}';
   /* 合成：柔光、暗部偏冷亮部偏暖、暮色暗角。演出專用（FX）：uX 橫向撕裂、uG 脫色（紅與金留著）、uK 壓暗；
      uWv 衝擊波折射（中心 xy、半徑、強度）、uRb 徑向拉絲模糊（中心 xy、強度）、uI 漫畫閃切：只剩死黑、純白、刺紅，加上從爆點射出的墨線 */
-  const COMP_FS = `uniform sampler2D tA,tB,tC,tD;uniform float uS,uT,uX,uN,uG,uK,uI,uAs;uniform vec3 uF,uJ,uRb;uniform vec4 uWv;varying vec2 vU;
+  const COMP_FS = TONE_FN + `uniform sampler2D tA,tB,tC,tD;uniform float uTn,uS,uT,uX,uN,uG,uK,uI,uAs;uniform vec3 uF,uJ,uRb;uniform vec4 uWv;varying vec2 vU;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){
       vec2 p=vU,k=(vU-.5)*uS;vec3 c;
@@ -1518,7 +1521,7 @@
       #ifdef FX
       c+=vec3(1.,.62,.48)*rim*4.;
       #endif
-      c=min(c,vec3(1.));float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.05);c*=mix(vec3(.92,.98,1.10),vec3(1.06,1.01,.93),smoothstep(.08,.55,l));c=mix(c,c*c*(3.-2.*c),.28);
+      c=min(c,vec3(1.));float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.05);c*=mix(vec3(.92,.98,1.10),vec3(1.06,1.01,.93),smoothstep(.08,.55,l));c=mix(c,c*c*(3.-2.*c),.28);c=mix(c,toned(c),uTn);
       float v=length((vU-.5)*vec2(1.1,1.));c=mix(c,c*vec3(.34,.42,.52),smoothstep(.46,.98,v)*.8);
       c+=uF;
       #ifdef FX
@@ -1652,7 +1655,7 @@
       if (!b.rt || b.rt.width !== X || b.rt.height !== Y) { if (b.rt) b.rt.dispose(); b.rt = new THREE.WebGLRenderTarget(X, Y, { minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: mip, depthBuffer: false, stencilBuffer: false, anisotropy: Math.min(4, r.capabilities.getMaxAnisotropy()) }); }
       this.gu.tGr.value = null; const t = r.getRenderTarget(), su = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; r.setRenderTarget(b.rt); r.render(b.s, b.c); r.setRenderTarget(t); r.shadowMap.needsUpdate = su; this.gu.tGr.value = b.rt.texture;
     },
-    heroMat(o) { const m = new THREE.MeshStandardMaterial(Object.assign({ map: Tex('props'), vertexColors: true, roughness: .86, metalness: 0 }, o)); m.onBeforeCompile = s => this.patchProp(s, false); m.customProgramCacheKey = () => 'hero'; return m; },
+    heroMat(o) { const m = new THREE.MeshStandardMaterial(Object.assign({ map: Tex('props'), vertexColors: true, roughness: .86, metalness: 0 }, o)); m.onBeforeCompile = s => { this.patchProp(s, false); s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n{float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);gl_FragColor.rgb+=(gl_FragColor.rgb*.12+rm*vec3(1.,.92,.76)*.34*(.35+.65*max(0.,normal.y)))*(1.-uNt);}'); }; /* 輪廓光：人物從地面跳出來 */ m.customProgramCacheKey = () => 'hero'; return m; },
     /* —— 戰爭迷霧貼圖：R = 1 樓亮度，G = 2 樓亮度 —— */
     initFog() { this.env = { uGr: { value: 0 }, uSl: { value: new THREE.Vector4(-99, -99, 999, 999) }, uDk: { value: 0 }, uNt: { value: 0 }, uNk: { value: new THREE.Vector3(.25, .17, .18) }, uNc: { value: new THREE.Vector3(1, 1, 1) }, uNl: { value: new THREE.Vector4(0, 0, 0, .2) } }; this.uT = { value: 0 }; this.uFog = { value: null }; this.uMS = { value: new THREE.Vector2(W, D) }; this.sizeFog(); },
     sizeFog() {
@@ -2290,7 +2293,7 @@
       this.bl = [0, 1, 2].map(() => [mk(), mk()]);
       const sm = (fs, u) => new THREE.ShaderMaterial({ vertexShader: FULL_VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false }), T = () => ({ value: null });
       this.mBr = sm(BRIGHT_FS, { tA: T() }); this.mBl = sm(BLUR_FS, { tA: T(), uD: { value: new THREE.Vector2() } });
-      this.mCo = sm(COMP_FS, { tA: T(), tB: T(), tC: T(), tD: T(), uS: { value: 0 }, uT: { value: 0 }, uF: { value: new THREE.Vector3() }, uX: { value: 0 }, uN: { value: 0 }, uG: { value: 0 }, uK: { value: 0 }, uI: { value: 0 }, uJ: { value: new THREE.Vector3() }, uAs: { value: 1 }, uWv: { value: new THREE.Vector4(.5, .5, 0, 0) }, uRb: { value: new THREE.Vector3(.5, .5, 0) } });
+      this.mCo = sm(COMP_FS, { uTn: { value: 1 }, tA: T(), tB: T(), tC: T(), tD: T(), uS: { value: 0 }, uT: { value: 0 }, uF: { value: new THREE.Vector3() }, uX: { value: 0 }, uN: { value: 0 }, uG: { value: 0 }, uK: { value: 0 }, uI: { value: 0 }, uJ: { value: new THREE.Vector3() }, uAs: { value: 1 }, uWv: { value: new THREE.Vector4(.5, .5, 0, 0) }, uRb: { value: new THREE.Vector3(.5, .5, 0) } });
       this.mCx = this.mCo.clone(); this.mCx.uniforms = this.mCo.uniforms; this.mCx.defines = { FX: 1 };   // 演出專用的版本：平常的畫面不必付這些計算
       this.fs = new THREE.Scene(); this.fcam = new THREE.Camera(); this.fq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mBr); this.fq.frustumCulled = false; this.fs.add(this.fq);
     },
@@ -2306,7 +2309,7 @@
         u.tA.value = src.texture; u.uD.value.set(1 / src.width, 0); this.pass(this.mBl, b);
         u.tA.value = b.texture; u.uD.value.set(0, 1 / b.height); this.pass(this.mBl, a);
       });
-      const u = this.mCo.uniforms; u.tA.value = this.rt.texture; u.tB.value = this.bl[0][0].texture; u.tC.value = this.bl[1][0].texture; u.tD.value = this.bl[2][0].texture;
+      const u = this.mCo.uniforms; u.uTn.value = 1 - this.env.uNt.value; u.tA.value = this.rt.texture; u.tB.value = this.bl[0][0].texture; u.tC.value = this.bl[1][0].texture; u.tD.value = this.bl[2][0].texture;
       const m = this.im; u.uS.value = this.shake * .007 + m.ab.v; u.uX.value = m.tr.v; u.uN.value = Math.floor(performance.now() / 34) % 89; u.uG.value = m.g.v; u.uK.value = m.k.v; u.uI.value = m.inv > 0 ? 1 : 0; u.uJ.value.fromArray(m.ink); this.warpAt(); u.uAs.value = this.w / this.h; u.uWv.value.set(m.cx, m.cy, m.wr, m.wv); u.uRb.value.set(m.cx, m.cy, m.b.v);
       u.uT.value = this.t % 10; u.uF.value.fromArray(this.fc3).multiplyScalar(this.flash);
       this.pass(m.inv > 0 || m.g.v > .004 || m.k.v > .001 || m.tr.v > .0005 || m.wv > .0005 || m.b.v > .003 ? this.mCx : this.mCo, null);
@@ -3027,8 +3030,8 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     hit() { if (this.m === 'reap') { this.tb = this.t; this.u.uB.value = this.t; this.on('core', 'coil', 'coil2', 'ball', 'gem', 'dust', 'silk', 'f2'); return; } if (this.m !== 'boom') return; this.tb = this.t; this.u.uB.value = this.t; this.on('rift', 'f2'); },
     /* 收割（對手爆倉、自己是贏的那一方）：對手照樣被紅柱劈中，但往外炸的是流金與象牙白，金塵慢慢飄，金絲回到自己身上。to() 回傳自己現在的位置 */
     reap(at, to) { this.start('reap', at, [.30, .36, .52], [1.7, 1.1, .62], .16); this.to = to; this.skinRing(0xfff2d4, 0xc8a86b, 0xe0a850); this.on('ring', 'f1'); this.tint(0xfff4dc, 0xe2ad55, .55); un(this.gem).uM.value = 1; const u = un(this.ball); u.uC0.value.set(0xfffaf0); u.uC1.value.set(0xd8a648); },
-    /* 做空：同一套的縮小版，半秒內收乾淨，不擋住還在打的人 */
-    short(at) { this.start('short', at, [.34, .24, .25], [2.0, .34, .24], .3); this.skinRing(0xffb890, 0xc8401c, 0xe0281a); this.tb = 0; this.u.uB.value = 9; this.on('ring', 'ball', 'rift', 'f1'); this.ground(); },
+    /* 做空：只讓天色暗一下，半秒內收乾淨，不擋住還在打的人。畫面上的裂痕和紅線才是主角 */
+    short(at) { this.start('short', at, [.34, .24, .25], [2.0, .34, .24], .3); this.tb = 0; this.u.uB.value = 9; this.on('f1'); },
     win(at) { this.start('win', at, [.10, .14, .24], [.66, .52, .35], .17); this.skinRing(0xfff2d4, 0xc8a86b, 0xe0bc78); this.on('fall', 'fall2', 'ring', 'ball', 'dust', 'f2'); this.halo.visible = this.seal.visible = this.st1.visible = this.st2.visible = true; const u = this.ball.material.uniforms; u.uC0.value.set(0xfff6e0); u.uC1.value.set(0xc8a050); this.tint(0xfff4dc, 0xe2ad55, 1); },
     lose(at) { this.start('lose', at, [.17, .11, .13], [1.5, .22, .16], .12); this.skinRing(0xff9a70, 0x8a2a18, 0xb81c12); this.on('ring', 'coil', 'dust', 'rift', 'f1'); this.ground(); this.tint(0xff8a5c, 0x8a2018, -.8); },
     tint(a, b, v) { const u = this.dust.material.uniforms; u.uC0.value.set(a); u.uC1.value.set(b); u.uV.value = v; },
@@ -3050,7 +3053,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
           B.uR.value = .3 + 15 * b; B.uW.value = Math.max(0, 1 - b / 1.05) * .95 * ss(.02, .12, b); this.ball.visible = b < 1.05; un(this.gem).uA.value = fade; un(this.dust).uA.value = 1.15 * ss(0, .3, b) * fade; const q = this.to && this.to(), a = this.at, E = un(this.silk).uE.value; if (q) E.set(q.x - a.x, q.y - a.y, q.z - a.z); un(this.silk).uA.value = fade; this.f2.position.set(E.x, E.y + .9, E.z); const g = ss(.42, .72, b) * (1 - ss(.8, 1.3, b)); this.f2.scale.set(2.4 + 2.2 * g, 2.4 + 2.2 * g, 1); this.f2.material.opacity = .55 * g;
         }
       } else if (m === 'short') {
-        if (t > .62) return this.off(); const f = 1 - ss(.22, .6, t); e.uNt.value = .8 * ss(0, .05, t) * f; R.uG.value = .28 + .34 * out(clamp(t / .3, 0, 1)); R.uV.value = 3.2; R.uA.value = .42 * f; B.uR.value = .2 + 17 * t; B.uW.value = Math.max(0, 1 - t / .45) * .5; K.uGr.value = 5 * out(clamp(t / .18, 0, 1)); K.uHt.value = .5 * f; K.uW.value = f; this.f1.position.y = .8; const z = 2.4 + 5 * Math.exp(-t * 9); this.f1.scale.set(z, z, 1); this.f1.material.opacity = .3 * f;
+        if (t > .62) return this.off(); const f = 1 - ss(.22, .6, t); e.uNt.value = .32 * ss(0, .08, t) * f; this.f1.position.y = .8; const z = 2.4 + 5 * Math.exp(-t * 9); this.f1.scale.set(z, z, 1); this.f1.material.opacity = .07 * f;
       } else if (m === 'win') {
         const i = ss(0, .35, t), g = out(clamp((t - .1) / .55, 0, 1)); e.uNt.value = ss(0, .28, t); un(this.dust).uA.value = .6 * i; for (const o of this.veils) un(o).uD.value = 1; un(this.fall).uR.value = 2.5 - 1.0 * out(clamp(t / .7, 0, 1)); un(this.fall2).uR.value = 1.35 - .5 * out(clamp(t / .7, 0, 1)); un(this.fall).uA.value = .15 * i; un(this.fall2).uA.value = .09 * i;
         R.uG.value = .3 + .34 * g; R.uV.value = .32; R.uA.value = .20 * i; B.uR.value = .3 + 15 * t; B.uW.value = Math.max(0, 1 - t / 1.1) * .62; this.ball.visible = t < 1.1; this.f2.position.set(0, 1.9, 0); this.f2.scale.set(6.5, 6.5, 1); this.f2.material.opacity = .04 * i + .22 * Math.exp(-t * 6);
@@ -3065,11 +3068,11 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   View.swing = function (at, low, k) { const S = CD.Game.state, p = PITCH - low, a = { x: at.x, y: at.y + 1, z: at.z }; for (const o of [k, -k, k * .5, -k * .5, 0]) { const y = this.yaw + o, h = S && raycast(S, a, { x: a.x + Math.sin(y) * Math.cos(p) * 5, y: a.y + Math.sin(p) * 5, z: a.z + Math.cos(y) * Math.cos(p) * 5 }, at.y); if (!h || h.w === 'e') return o; } return k * .3; };
 
   /* ════════ 7⅞. 全螢幕 2D 特效（#vfx2d） ════════
-     碎屏玻璃、心電圖紅線、生命線、刀光弧斬、速度線、電弧、字標火花。只在演出時顯示與重畫；沒有演出時畫布是隱藏的，每幀直接 return。
+     碎屏玻璃、裂痕、心電圖紅線、生命線、刀光弧斬、字標火花。只在演出時顯示與重畫；沒有演出時畫布是隱藏的，每幀直接 return。
      顏色只用四種：清算紅、流金、象牙白、死黑。同一層裡先畫暗邊、再用加亮混合疊光，疊出來才有厚度，不是一條色塊 */
   const Vfx = {
     on: false, hold: false, w: 0, h: 0, k: 1, r: Math.random,
-    init() { this.ink(); this.cv = $('vfx2d'); this.x = this.cv.getContext('2d'); this.web = { a: 0, t: 0, c: document.createElement('canvas'), g: [], sn: document.createElement('canvas') }; this.sl = [0, 1, 2, 3].map(() => ({ t: 9, T: 1 })); this.sp = Array.from({ length: 260 }, () => ({ l: 0, L: 1, x: 0, y: 0, vx: 0, vy: 0, c: 0, w: 1, g: 0 })); this.sn = 0; this.ln = { t: 9, T: 1, x: 0, y: 0 }; this.pu = { t: 9, T: 1, go: .3, n: 0, p: new Float32Array(270) }; this.lf = { on: false, f: 0, k: 0, h: 0, a: new Float32Array(200).fill(-9) }; { const d = this.dot = document.createElement('canvas'); d.width = d.height = 128; const g = d.getContext('2d'), I = g.createImageData(128, 128); for (let j = 0, i = 0; j < 128; j++) for (let k = 0; k < 128; k++, i += 4) { const r = Math.hypot(k - 63.5, j - 63.5) / 63.5, a = Math.max(0, 1 - r), c = Math.exp(-r * r * 90), m = Math.pow(a, 3) * .42; I.data[i] = 255; I.data[i + 1] = 70 + 180 * c; I.data[i + 2] = 40 + 200 * c; I.data[i + 3] = 255 * Math.min(1, m + c); } g.putImageData(I, 0, 0); } this.bu = { t: 9, T: .5 };  },
+    init() { this.ink(); this.cv = $('vfx2d'); this.x = this.cv.getContext('2d'); this.web = { a: 0, t: 0, c: document.createElement('canvas'), g: [], sn: document.createElement('canvas') }; this.sl = [0, 1, 2, 3].map(() => ({ t: 9, T: 1 })); this.sp = Array.from({ length: 260 }, () => ({ l: 0, L: 1, x: 0, y: 0, vx: 0, vy: 0, c: 0, w: 1, g: 0 })); this.sn = 0; this.pu = { t: 9, T: 1, go: .3, n: 0, p: new Float32Array(270) }; this.lf = { on: false, f: 0, k: 0, h: 0, a: new Float32Array(200).fill(-9) }; { const d = this.dot = document.createElement('canvas'); d.width = d.height = 128; const g = d.getContext('2d'), I = g.createImageData(128, 128); for (let j = 0, i = 0; j < 128; j++) for (let k = 0; k < 128; k++, i += 4) { const r = Math.hypot(k - 63.5, j - 63.5) / 63.5, a = Math.max(0, 1 - r), c = Math.exp(-r * r * 90), m = Math.pow(a, 3) * .42; I.data[i] = 255; I.data[i + 1] = 70 + 180 * c; I.data[i + 2] = 40 + 200 * c; I.data[i + 3] = 255 * Math.min(1, m + c); } g.putImageData(I, 0, 0); } this.bu = { t: 9, T: .5 };  },
     /* 字標後面的墨韻：一筆由左掃到右的乾筆。每一橫絲的起點、收筆、濃淡都不同，越往右飛白越多，四邊全部化開，沒有任何直線邊界。啟動時算一次，之後只是一張貼圖 */
     ink() {
       const w = 384, h = 128, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), I = x.createImageData(w, h), H = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }, N = (v, s) => { const i = Math.floor(v), f = v - i, u = f * f * (3 - 2 * f); return H(i, s) + (H(i + 1, s) - H(i, s)) * u; }, S = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
@@ -3083,11 +3086,12 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     },
     /* 收割方的畫面不碎：自己做空時留下的裂痕還沒淡完，也先收掉 */
     mend() { if (this.cv) { this.web.a = 0; this.web.g.length = 0; } },
-    clear() { if (!this.cv) return; this.on = this.hold = false; this.cv.hidden = true; this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.cv.width, this.cv.height); this.web.a = 0; this.web.g.length = 0; for (const s of this.sl) s.t = 9; for (const s of this.sp) s.l = 0; this.ln.t = this.pu.t = this.bu.t = 9; this.lf.on = false; this.lf.a.fill(-9); },
+    clear() { if (!this.cv) return; this.on = this.hold = false; this.cv.hidden = true; this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.cv.width, this.cv.height); this.web.a = 0; this.web.g.length = 0; for (const s of this.sl) s.t = 9; for (const s of this.sp) s.l = 0; this.pu.t = this.bu.t = 9; this.lf.on = false; this.lf.a.fill(-9); },
     C: ['212,42,32', '255,196,104', '255,246,228', '255,96,58'],
     rgba(c, a) { return 'rgba(' + this.C[c] + ',' + a.toFixed(3) + ')'; },
 
-    /* —— 裂痕 —— 做空那一下，畫面上一小片蜘蛛網：主裂痕從爆點放射、環向裂痕把它們連起來。先畫好在另一張畫布，之後每幀只貼圖 */
+    /* —— 裂痕 —— 做空那一下，畫面上一小片蜘蛛網：主裂痕從爆點放射、環向裂痕把它們連起來。先畫好在另一張畫布，之後每幀只貼圖。
+       只有黑縫、細細的亮邊和幾滴朱墨，不發光：這時候兩邊都還在打，不能蓋住場面 */
     crack(px, py, S) {
       if (!this.open()) return; const W2 = this.web, w = this.w, h = this.h, R = this.r, N = 18 + (R() * 7 | 0), D = Math.hypot(Math.max(px, w - px), Math.max(py, h - py)), RR = [.035, .09, .17, .28, .43, .64, .95].map(v => v * D * S * (.9 + R() * .2)), V = [], main = [], thin = []; Object.assign(W2, { a: 1, t: 0, pt: null, x: px, y: py, D, loose: 0, S });
       for (let i = 0; i < N; i++) { let a = (i + (R() - .5) * .62) / N * 6.2832, dr = 0; const row = []; for (let j = 0; j < RR.length; j++) { dr += (R() - .5) * .13; const r = RR[j] * (.86 + R() * .28); row.push([px + Math.cos(a + dr) * r, py + Math.sin(a + dr) * r]); } V.push(row); }
@@ -3098,9 +3102,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
       // 裂痕畫進快取：深黑縫 → 紅光滲出 → 亮邊，三層
       const c = W2.c, k = this.k; if (c.width !== this.cv.width || c.height !== this.cv.height) { c.width = this.cv.width; c.height = this.cv.height; } const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, 0);
       const u = Math.min(1.25, Math.max(.62, h / 720)) * (S < 1 ? .8 : 1), strip = (L, m, ox) => { const p = new Path2D(); for (const [l, w0, w1] of L) { const n = l.length - 1, A = [], B = []; for (let i = 0; i <= n; i++) { const q = l[Math.max(0, i - 1)], s = l[Math.min(n, i + 1)], dx = s[0] - q[0], dy = s[1] - q[1], e = Math.hypot(dx, dy) || 1, wd = Math.max(.12, (w0 + (w1 - w0) * i / n) * m * u), nx = -dy / e, ny = dx / e, X = l[i][0] + nx * ox * u, Y = l[i][1] + ny * ox * u; A.push([X + nx * wd, Y + ny * wd]); B.push([X - nx * wd, Y - ny * wd]); } A.concat(B.reverse()).forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); } return p; };
-      const all = main.concat(thin); x.globalCompositeOperation = 'lighter'; x.fillStyle = this.rgba(0, .055); x.fill(strip(main, 6, 0)); x.fillStyle = this.rgba(0, .12); x.fill(strip(main, 2.7, 0)); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(6,2,4,.93)'; x.fill(strip(all, 1.05, 0)); x.globalCompositeOperation = 'lighter'; x.fillStyle = this.rgba(3, .85); x.fill(strip(main, .34, .9)); x.fillStyle = 'rgba(255,240,226,.9)'; x.fill(strip(all, .24, -1.1));
-      x.fillStyle = this.rgba(3, .8); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) if (R() < .5) { const q = V[i][j], r = (1 + R() * 2.4) * u; x.globalAlpha = .28; x.beginPath(); x.arc(q[0], q[1], r * 3.4, 0, 7); x.fill(); x.globalAlpha = 1; x.beginPath(); x.arc(q[0], q[1], r * .8, 0, 7); x.fill(); } // 交匯處滲出的紅光
-      this.burst(px, py, S < 1 ? 26 : 60, 900, 3); this.burst(px, py, S < 1 ? 8 : 26, 620, 1);
+      x.fillStyle = 'rgba(10,8,10,.88)'; x.fill(strip(main, 1.5, 0)); x.fill(strip(thin, .8, 0)); x.fillStyle = 'rgba(214,205,186,.34)'; x.fill(strip(main, .22, -1.4)); this.burst(px, py, 14, 760, 4);
     },
     /* —— 整片玻璃碎開 —— 被爆倉的那一方。整個畫面就是一片玻璃：從爆點「咔、嚓」兩段裂到四角，每一片折射的角度都差一點點；
        定格 0.3 秒，shatter() 之後從爆點往外一片片鬆脫，朝鏡頭翻著掉下去，露出後面還在的場景。直線切邊、大小不一、有的合併有的再裂成三角，才像玻璃而不是蜘蛛網 */
@@ -3129,7 +3131,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     },
     /* 把這一刻的遊戲畫面貼進玻璃。要在 View.frame() 之後、同一幀裡呼叫，WebGL 的畫面才讀得到 */
     snap() { const W2 = this.web, s = W2.sn, q = View.cv, k = Math.min(1, 1400 / q.width), w = Math.round(q.width * k), h = Math.round(q.height * k); if (s.width !== w || s.height !== h) { s.width = w; s.height = h; } const x = s.getContext('2d'); x.drawImage(q, 0, 0, w, h); W2.pt = x.createPattern(s, 'no-repeat'); W2.pk = this.w / w; },
-    shatter() { const q = this.web; if (q.a && !q.loose) { q.loose = q.t; if (q.S < 1) this.burst(q.x, q.y, 40, 1100, 0); } },
+    shatter() { const q = this.web; if (q.a && !q.loose) q.loose = q.t; },
     drawWeb(dt) {
       const q = this.web; if (!q.a) return false; if (q.S > 1) return this.drawPane(dt); q.t += dt; const x = this.x, k = this.k, g = q.t, fl = q.loose ? g - q.loose : 0, T = .34, fade = q.loose ? Math.max(0, 1 - fl / T) : 1; if (q.loose && fl > T) { q.a = 0; return false; }
       const grow = q.D * 1.05 * (1 - Math.pow(1 - Math.min(1, g / .13), 3));
@@ -3152,23 +3154,16 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
 
     /* —— 火星 —— 固定 260 顆的池子，畫成拖尾 */
     spk(x, y, vx, vy, L, c, w, g) { const s = this.sp[this.sn = (this.sn + 1) % 260]; s.x = x; s.y = y; s.vx = vx; s.vy = vy; s.l = s.L = L; s.c = c; s.w = w; s.g = g; },
-    burst(x, y, n, v, c) { for (let i = 0; i < n; i++) { const a = this.r() * 6.283, q = v * (.18 + Math.pow(this.r(), 1.6)); this.spk(x, y, Math.cos(a) * q * 1.25, Math.sin(a) * q - 60, .3 + this.r() * .75, this.r() < .22 ? 2 : c, .8 + this.r() * 1.9, 640); } },
+    burst(x, y, n, v, c) { for (let i = 0; i < n; i++) { const a = this.r() * 6.283, q = v * (.18 + Math.pow(this.r(), 1.6)); this.spk(x, y, Math.cos(a) * q * 1.25, Math.sin(a) * q - 60, .3 + this.r() * .75, c < 4 && this.r() < .22 ? 2 : c, .8 + this.r() * 1.9, 640); } },
     drawSparks(dt) {
       const x = this.x; let any = false; x.globalCompositeOperation = 'lighter'; x.lineCap = 'round'; const dr = Math.exp(-dt * 1.9);
       for (let c = 0; c < 4; c++) for (let b = 0; b < 3; b++) { x.beginPath(); let k = 0; for (const s of this.sp) { if (s.l <= 0 || s.c !== c) continue; const f = s.l / s.L; if ((f > .6 ? 2 : f > .28 ? 1 : 0) !== b) continue; const e = .034 + .012 * s.w; x.moveTo(s.x, s.y); x.lineTo(s.x - s.vx * e, s.y - s.vy * e); k++; } if (!k) continue; any = true; const a = (b + 1) / 3; x.lineWidth = 5; x.strokeStyle = this.rgba(c, .13 * a); x.stroke(); x.lineWidth = 1 + .45 * b; x.strokeStyle = this.rgba(b === 2 ? 2 : c, .95 * a); x.stroke(); }
+      { x.beginPath(); let k = 0; for (const s of this.sp) { if (s.l <= 0 || s.c !== 4) continue; const f = s.l / s.L, r = s.w * (.5 + .8 * f) * 1.15, v = Math.hypot(s.vx, s.vy) || 1, e = Math.min(9, v * .012) * f, dx = s.vx / v, dy = s.vy / v; x.moveTo(s.x + r, s.y); x.arc(s.x, s.y, r, 0, 6.3); x.moveTo(s.x - dy * r, s.y + dx * r); x.lineTo(s.x - dx * e * 1.6, s.y - dy * e * 1.6); x.lineTo(s.x + dy * r, s.y - dx * r); k++; } if (k) { any = true; x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(176,40,28,.92)'; x.fill(); } } /* 朱墨：不發光的水滴 */
       for (const s of this.sp) if (s.l > 0) { s.l -= dt; s.vx *= dr; s.vy = s.vy * dr + s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; } return any;
     },
 
-    /* —— 做空 —— 速度線往中央急收、撕裂電弧，紅線由左到右劃過、在原契的位置崩跌 */
-    seize(px, py, mine) { if (!this.open()) return; Object.assign(this.ln, { t: 0, T: .46, x: this.w / 2, y: this.h / 2, m: mine }); this.pulse(px, py, Math.max(this.h * .10, Math.min(this.h * .20, py - this.h * .19)), this.h * .34, .62, 0, 'crash'); },
-    drawLines(dt) {
-      const q = this.ln; if (q.t >= q.T) return false; const x = this.x, u = q.t / q.T; q.t += dt; const D = Math.hypot(this.w, this.h) / 2, in0 = D * (.94 - .50 * Math.pow(Math.min(1, u / .55), .6) + .30 * Math.max(0, u - .6) / .4), al = Math.min(1, u * 9) * (1 - Math.pow(u, 3)), n = 84, st = Math.floor(q.t * 26);
-      const rnd = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7 + st * 74.7) * 43758.5453; return s - Math.floor(s); };
-      for (let p = 0; p < 2; p++) { x.globalCompositeOperation = p ? 'lighter' : 'source-over'; for (let c = 0; c < 2; c++) { x.beginPath(); for (let i = c; i < n; i += 2) { const a = (i + rnd(i, 1)) / n * 6.2832, w = (.007 + .030 * Math.pow(rnd(i, 2), 3)) * (p ? .30 : 1), r0 = in0 * (.92 + .5 * rnd(i, 3)), r1 = D * 1.25; x.moveTo(q.x + Math.cos(a) * r0, q.y + Math.sin(a) * r0 * .86); x.lineTo(q.x + Math.cos(a - w) * r1, q.y + Math.sin(a - w) * r1); x.lineTo(q.x + Math.cos(a + w) * r1, q.y + Math.sin(a + w) * r1); x.closePath(); } x.fillStyle = p ? (c ? this.rgba(3, .55 * al) : 'rgba(255,236,224,' + (.50 * al).toFixed(3) + ')') : c ? 'rgba(122,14,12,' + (.80 * al).toFixed(3) + ')' : 'rgba(9,2,4,' + (.88 * al).toFixed(3) + ')'; x.fill(); } }
-      // 撕裂電弧：從畫面邊緣往中間劈，每兩幀換一次形狀
-      if (u > .06 && u < .8) for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + .5 + rnd(i, 7) * .6, r1 = D * 1.05, r0 = in0 * (.60 + .2 * rnd(i, 8)); let lo = 0; x.beginPath(); const X = (r, o) => q.x + Math.cos(a) * r - Math.sin(a) * o, Y = (r, o) => q.y + Math.sin(a) * r * .86 + Math.cos(a) * o; for (let j = 0; j <= 30; j++) { const v = j / 30, r = r1 + (r0 - r1) * v; if (j % 6 === 0) lo = (rnd(i * 13 + j, 9) - .5) * D * .07; const nx = (rnd(i * 13 + j - j % 6 + 6, 9) - .5) * D * .07, o = (lo + (nx - lo) * (j % 6) / 6 + (rnd(i * 31 + j, 4) - .5) * D * .022) * Math.sin(Math.PI * Math.min(1, v * 1.05)); x.lineTo(X(r, o), Y(r, o)); if (j === 12 || j === 19) { const s = rnd(i + j, 6) < .5 ? -1 : 1; for (let m = 1; m < 5; m++) x.lineTo(X(r + (r0 - r1) * .035 * m, o + s * D * .018 * m + (rnd(j + m, 2) - .5) * D * .014), Y(r + (r0 - r1) * .035 * m, o + s * D * .018 * m)); x.moveTo(X(r, o), Y(r, o)); } } x.lineWidth = 8; x.strokeStyle = this.rgba(0, .15 * al); x.stroke(); x.lineWidth = 2.8; x.strokeStyle = this.rgba(3, .45 * al); x.stroke(); x.lineWidth = .9; x.strokeStyle = 'rgba(255,246,240,' + (.9 * al).toFixed(3) + ')'; x.stroke(); }
-      return true;
-    },
+    /* —— 做空 —— 一筆紅線由左到右劃過、在原契的位置崩跌 */
+    seize(px, py) { if (!this.open()) return; this.pulse(px, py, Math.max(this.h * .10, Math.min(this.h * .20, py - this.h * .19)), this.h * .34, .62, 0, 'crash'); },
     /* —— 心電圖紅線 —— 從左劃到右：先兩下小跳，經過爆點時暴衝、再一針插到底，最後拉成平線。
        折線在觸發時算好（最多 90 個點），之後每幀只是沿著長度往前描；尖角用斜接，才是針，不是圓角 */
     pulse(px, y0, up, dn, T, c, kind) {
@@ -3180,7 +3175,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     drawPulse(dt) {
       const q = this.pu; if (q.t >= q.T) return false; q.t += dt; const x = this.x, P = q.p, go = Math.min(1, q.t / q.go), l1 = q.len * (go < 1 ? 1 - Math.pow(1 - go, 1.35) : 1), al = 1 - Math.pow(Math.max(0, (q.t - q.go) / (q.T - q.go)), 2.2), z = q.z; let hx = P[0], hy = P[1];
       const line = l0 => { x.beginPath(); let on = false; for (let i = 0; i < q.n; i++) { const a = P[i * 3 + 2]; if (a < l0) continue; if (!on) { on = true; if (i) { const k = (l0 - P[i * 3 - 1]) / (a - P[i * 3 - 1] || 1); x.moveTo(P[i * 3 - 3] + (P[i * 3] - P[i * 3 - 3]) * k, P[i * 3 - 2] + (P[i * 3 + 1] - P[i * 3 - 2]) * k); } else x.moveTo(P[0], P[1]); } if (a > l1) { const b = P[i * 3 - 1], k = (l1 - Math.max(b, l0)) / (a - Math.max(b, l0) || 1), k2 = (l1 - b) / (a - b || 1); hx = P[i * 3 - 3] + (P[i * 3] - P[i * 3 - 3]) * k2; hy = P[i * 3 - 2] + (P[i * 3 + 1] - P[i * 3 - 2]) * k2; if (k >= 0) x.lineTo(hx, hy); return; } x.lineTo(P[i * 3], P[i * 3 + 1]); hx = P[i * 3]; hy = P[i * 3 + 1]; } };
-      const st = (w, c) => { x.lineWidth = w * z; x.strokeStyle = c; x.stroke(); }; x.lineJoin = 'miter'; x.miterLimit = 30; x.lineCap = 'butt'; x.globalCompositeOperation = 'source-over'; line(0); st(13, 'rgba(7,1,3,' + (.62 * al).toFixed(3) + ')'); x.globalCompositeOperation = 'lighter'; st(30, this.rgba(0, .07 * al)); st(18, this.rgba(0, .13 * al)); st(9.5, this.rgba(0, .30 * al)); st(5, this.rgba(q.c, .95 * al)); st(1.7, 'rgba(255,236,222,' + (.95 * al).toFixed(3) + ')');
+      const st = (w, c) => { x.lineWidth = w * z; x.strokeStyle = c; x.stroke(); }; if (q.k === 'crash') { /* 做空：一筆朱砂，幾根筆毛各自乾掉，不發光 */ x.globalCompositeOperation = 'source-over'; x.lineJoin = 'miter'; x.miterLimit = 30; x.lineCap = 'butt'; line(0); st(10, 'rgba(8,6,8,' + (.55 * al).toFixed(3) + ')'); const H = 9, hz = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < H; i++) { const h = hz(i, 3), g = hz(i, 8); x.save(); x.translate(0, (i - (H - 1) / 2) * .82 * z); x.setLineDash(i > 1 && i < H - 2 ? [260 + 500 * h, 6 + 20 * g, 120 + 300 * g, 4 + 10 * h] : [60 + 160 * h, 30 + 70 * g, 24 + 60 * g, 40 + 60 * h]); x.lineDashOffset = 400 * g; st(1.35, 'rgba(' + ['142,28,20', '186,42,28', '206,62,42', '224,120,92'][g > .86 ? 3 : g > .5 ? 2 : g > .2 ? 1 : 0] + ',' + (.95 * al).toFixed(3) + ')'); x.restore(); } if (go < 1) this.spk(hx, hy, -120 + this.r() * 420, (this.r() - .6) * 420, .25 + this.r() * .4, 4, .9 + this.r() * 2, 620); x.miterLimit = 10; return true; } x.lineJoin = 'miter'; x.miterLimit = 30; x.lineCap = 'butt'; x.globalCompositeOperation = 'source-over'; line(0); st(13, 'rgba(7,1,3,' + (.62 * al).toFixed(3) + ')'); x.globalCompositeOperation = 'lighter'; st(30, this.rgba(0, .07 * al)); st(18, this.rgba(0, .13 * al)); st(9.5, this.rgba(0, .30 * al)); st(5, this.rgba(q.c, .95 * al)); st(1.7, 'rgba(255,236,222,' + (.95 * al).toFixed(3) + ')');
       if (go < 1) { line(Math.max(0, l1 - q.len * .22)); st(24, this.rgba(3, .10)); st(7.5, this.rgba(3, .55)); st(3.4, 'rgba(255,250,244,.98)'); const g = this.dot, d = 150 * z; x.drawImage(g, hx - d, hy - d, d * 2, d * 2); x.drawImage(g, hx - d * 2.6, hy - d * .10, d * 5.2, d * .20); for (let i = 0; i < 3; i++) this.spk(hx, hy, -260 + this.r() * 700, (this.r() - .5) * 700, .2 + this.r() * .45, this.r() < .4 ? 2 : 3, .8 + this.r() * 1.4, 420); }
       x.miterLimit = 10; return true;
     },
@@ -3213,7 +3208,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     /* 每幀在 View.frame() 之後呼叫 */
     tick(dt) {
       if (!this.on) return; const x = this.x, k = this.k; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, this.cv.width, this.cv.height); x.setTransform(k, 0, 0, k, 0, 0); x.lineJoin = 'miter';
-      let on = this.drawWarp(); on = this.drawWeb(dt) || on; x.setTransform(k, 0, 0, k, 0, 0); on = this.drawLines(dt) || on; for (const s of this.sl) if (s.t < s.T) on = this.drawBlade(s, dt) || on; on = this.drawLife(dt) || on; on = this.drawPulse(dt) || on; on = this.drawBurst(dt) || on; on = this.drawSparks(dt) || on; if (!on && !this.hold) this.clear();
+      let on = this.drawWarp(); on = this.drawWeb(dt) || on; x.setTransform(k, 0, 0, k, 0, 0); for (const s of this.sl) if (s.t < s.T) on = this.drawBlade(s, dt) || on; on = this.drawLife(dt) || on; on = this.drawPulse(dt) || on; on = this.drawBurst(dt) || on; on = this.drawSparks(dt) || on; if (!on && !this.hold) this.clear();
     }
   };
   CD.Vfx = Vfx;
@@ -3291,8 +3286,8 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     /* 同一種戰報：這台裝置第一次看到給完整說明，之後只報標題、1.1 秒就收。開局、爆倉、引導與訓練場不縮 */
     known(k) { const s = this.seen = this.seen || Maps.read('cdj-ban', null) || {}; if (s[k]) return true; s[k] = 1; Maps.write('cdj-ban', s); return false; },
     /* t = [標題, 副標]；en 英文小字、lore 氛圍短句（同一行，不多佔高度） */
-    show(t, c, o = {}) { const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, tag: o.tag || '', d: o.d || 2, en: o.en || '', lore: o.lore || '' }; if (o.key && !drill && !b.alarm && b.pri < 4 && this.known(o.key)) Object.assign(b, { S: '', en: '', lore: '', d: Math.min(b.d, 1.1), brief: true }); if (b.tag) this.q = this.q.filter(x => x.tag !== b.tag); /* 「即將解封」還在排隊就已經解封：舊的不播 */ if (b.pri >= 4) this.q = []; /* 勝負已定，前面排隊的戰況都過期了 */ if (this.cur && this.cur.pri > b.pri && this.t < 1.4) { this.q = this.q.slice(-1); this.q.push(b); return; } this.play(b); },
-    play(b) { this.cur = b; this.t = 0; const e = $('banner'); e.classList.remove('on', 'alarm'); void e.offsetWidth; $('bT').textContent = b.T; $('bS').textContent = b.S || ''; $('bE').textContent = b.en; $('bL').textContent = b.lore; $('bX').hidden = !b.en && !b.lore; e.style.setProperty('--bc', b.c); if (b.alarm) e.classList.add('alarm'); cls(e, 'brief', !!b.brief); e.style.marginTop = ''; e.classList.add('on'); this.f = true; },
+    show(t, c, o = {}) { const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, tag: o.tag || '', d: o.d || 2, en: o.en || '', lore: o.lore || '', brush: !!o.brush }; if (o.key && !drill && !b.alarm && b.pri < 4 && this.known(o.key)) Object.assign(b, { S: '', en: '', lore: '', d: Math.min(b.d, 1.1), brief: true }); if (b.tag) this.q = this.q.filter(x => x.tag !== b.tag); /* 「即將解封」還在排隊就已經解封：舊的不播 */ if (b.pri >= 4) this.q = []; /* 勝負已定，前面排隊的戰況都過期了 */ if (this.cur && this.cur.pri > b.pri && this.t < 1.4) { this.q = this.q.slice(-1); this.q.push(b); return; } this.play(b); },
+    play(b) { this.cur = b; this.t = 0; const e = $('banner'); e.classList.remove('on', 'alarm'); void e.offsetWidth; $('bT').textContent = b.T; cls($('bT'), 'brush', !!b.brush); $('bS').textContent = b.S || ''; $('bE').textContent = b.en; $('bL').textContent = b.lore; $('bX').hidden = !b.en && !b.lore; e.style.setProperty('--bc', b.c); if (b.alarm) e.classList.add('alarm'); cls(e, 'brief', !!b.brief); e.style.marginTop = ''; e.classList.add('on'); this.f = true; },
     /* 手機：橫幅不蓋住負債卡、引導卡。直向往下挪到卡片下方，橫向空間不夠就讓被蓋到的那邊先淡出 */
     fit(e) {
       const L = $('ledger'), X = $('expose'), D = $('gd'); L.classList.remove('dim'); X.classList.remove('dim'); if (!document.body.classList.contains('touch')) return;
@@ -3615,8 +3610,8 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
       }
       case 'short': {
         X.crush(); buzz([80, 60, 160]); const y = gy(c[0], c[2]);
-        if (fx) { View.rune('pact', c[0], y, c[2], COL.rd, 2.6, .12, .5, 2); View.rune('rune', c[0], y, c[2], 0xff8a3a, .3, 3.4, .9, 1); View.rune('scorch', c[0], y, c[2], 0, .8, 1.05, 3.2, 0, .95); View.shard(c[0], y + .8, c[2], COL[e.k], 70, 5.2, 1); View.spark(c[0], y + .8, c[2], COL.rd, 60, 6); View.spark(c[0], y + .8, c[2], 0xffa040, 30, 4, 3, .8); View.wave(c[0], c[2], 0x8a1a10, 12); View.bump(.9); if (quiet) View.hitstop = .06; else if (CALM) View.tint(COL.rd, .32); else { const at = { x: c[0], y, z: c[2] }; View.fin3.short(at); View.impact({ at, hot: { x: at.x, y: y + .8, z: at.z }, pull: .45, reach: 2.6, zoom: 1.16, tilt: (c[0] < S.p[me].pos.x ? 1 : -1) * .03, stop: .11, flash: .055, ink: [.93, .06, .045], gray: .5, ab: .011, tear: .016, wave: .055, wt: .55, into: .05, keep: .09, out: .34 }); const p = View.proj(at.x, y + .8, at.z); Vfx.seize(p.x, p.y); Vfx.crack(p.x, p.y, .58); Cue.at(230, () => Vfx.shatter()); } }
-        if (mine) B(ET.shorted(SHORT[e.k]), TN.liq, { pri: 3, alarm: true, d: 2.5 }); else B(ET.shortBy(SHORT[e.k], ai()), TN.short, { pri: 3, d: 2.6, en: E.short, lore: quiet ? '' : TX.lore.short }); break;
+        if (fx) { if (quiet || CALM) { View.rune('pact', c[0], y, c[2], COL.rd, 2.6, .12, .5, 2); View.rune('rune', c[0], y, c[2], 0xff8a3a, .3, 3.4, .9, 1); } View.rune('scorch', c[0], y, c[2], 0, .8, 1.05, 3.2, 0, .95); View.shard(c[0], y + .8, c[2], COL[e.k], 70, 5.2, 1); View.spark(c[0], y + .8, c[2], COL.rd, 60, 6); View.spark(c[0], y + .8, c[2], 0xffa040, 30, 4, 3, .8); View.wave(c[0], c[2], 0x8a1a10, 12); View.bump(quiet ? .9 : .4); if (quiet) View.hitstop = .06; else if (CALM) View.tint(COL.rd, .32); else { const at = { x: c[0], y, z: c[2] }; View.fin3.short(at); View.impact({ at, hot: { x: at.x, y: y + .8, z: at.z }, pull: .45, reach: 2.6, zoom: 1.16, tilt: (c[0] < S.p[me].pos.x ? 1 : -1) * .015, stop: .11, gray: .5, ab: .002, wave: .016, wt: .55, into: .05, keep: .09, out: .34 }); const p = View.proj(at.x, y + .8, at.z); Vfx.seize(p.x, p.y); Vfx.crack(p.x, p.y, .58); Cue.at(230, () => Vfx.shatter()); } }
+        if (mine) B(ET.shorted(SHORT[e.k]), TN.liq, { pri: 3, alarm: true, d: 2.5 }); else B(ET.shortBy(SHORT[e.k], ai()), TN.short, { pri: 3, d: 2.6, en: E.short, lore: quiet ? '' : TX.lore.short, brush: CD.lang === 'zh-Hant' }); break;
       }
       case 'take': X.take(); if (fx) { const q = COL[e.k]; View.rune('rune', P.x, P.y, P.z, q, .3, 1.6, .7, 1); View.column(P.x, P.y, P.z, q, .4, .6); View.spark(P.x, P.y + .6, P.z, q, 30, 3); } B([ET.take(who(e.p), SHORT[e.k]), e.k === 'gun' ? ET.takeGun : ET.takeShield], mine ? A : R); break;
       case 'lift':
