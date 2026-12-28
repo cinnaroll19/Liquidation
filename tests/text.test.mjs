@@ -46,11 +46,11 @@ test('every built-in map has an English name, and saved names stay the same in b
   assert.deepEqual(plain(T.map(t => t.name)), plain(CD.Maps.TEMPLATES.map(t => t.name)));
   for (const t of T) { assert.doesNotMatch(E.Maps.title(t), HAN); assert.equal(CD.Maps.title(t), t.name); }
   const m = E.Maps.normalize(T[1]); m.g[1] = '#' + m.g[1].slice(1); E.Maps.label(m);
-  assert.equal(m.name, '退潮港口（改）');                  // what is stored
-  assert.equal(E.Maps.title(m), 'Ebb Tide Harbour (edited)');
-  assert.equal(E.Maps.title({ name: m.name + ' 2' }), 'Ebb Tide Harbour (edited) 2');
-  assert.equal(E.Maps.title({ name: '退潮港口我的版本' }), '退潮港口我的版本');
-  assert.equal(E.Maps.base(m).name, '退潮港口');
+  assert.equal(m.name, '殘潮碼頭（改）');                  // what is stored
+  assert.equal(E.Maps.title(m), 'Ebb Pier (edited)');
+  assert.equal(E.Maps.title({ name: m.name + ' 2' }), 'Ebb Pier (edited) 2');
+  assert.equal(E.Maps.title({ name: '殘潮碼頭我的版本' }), '殘潮碼頭我的版本');
+  assert.equal(E.Maps.base(m).name, '殘潮碼頭');
 });
 
 test('online: a refusal written by a host in the other language is translated', () => {
@@ -83,7 +83,7 @@ test('the language is chosen from the address, then the saved setting, then the 
 
 test('each language has its own mechanics cards, and the rules do not depend on the language', () => {
   for (const L of [zh, en]) for (const k in L.mech) assert.ok(existsSync(path.join(ROOT, 'img/mech', L.img, k + '.webp')), L.img + k);
-  const run = lang => { const E = loadEngine({ seed: 5, lang }); return playMatch(E, template(E, '退潮港口'), { heroes: [3, 7], maxSeconds: 90 }); };
+  const run = lang => { const E = loadEngine({ seed: 5, lang }); return playMatch(E, template(E, '殘潮碼頭'), { heroes: [3, 7], maxSeconds: 90 }); };
   const [a, b] = [run('zh-Hant'), run('en')];
   assert.ok(Object.keys(a.events).length > 5);
   assert.deepEqual([a.score, a.events, plain(a.state.p.map(p => p.pos))], [b.score, b.events, plain(b.state.p.map(p => p.pos))]);

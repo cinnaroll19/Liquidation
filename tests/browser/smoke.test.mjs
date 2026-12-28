@@ -317,7 +317,7 @@ const words = p => p.evaluate(() => [document.documentElement.lang, document.get
 test('language: a new visitor gets the browser\'s language and can change it', T, async t => {
   const v = await visitor(t, { locale: 'en-GB', fresh: true }), p = await v.open();
   await p.waitForFunction(() => document.getElementById('mapN').textContent);
-  assert.deepEqual(await words(p), ['en', 'Play against AI', 'Zero Clearing House']);
+  assert.deepEqual(await words(p), ['en', 'Play against AI', 'Vault Zero']);
   await p.reload({ waitUntil: 'domcontentloaded' });               // now there are saved settings from the first visit
   assert.equal((await words(p))[0], 'en');
   await p.click('#bOpts'); await Promise.all([p.waitForEvent('load'), p.click('[data-opt=lang]')]);

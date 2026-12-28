@@ -17,7 +17,7 @@ for (const t of Maps.TEMPLATES) test(`${t.name}: valid, reachable and fair`, () 
 });
 
 /* [minimum obstacles %, maximum %, open rows, mid-range %, 5×5 areas], from README「地圖規格」 */
-const LIMIT = { '零號清算所': [3.8, 5.5, 7, 48, 12], '退潮港口': [3.8, 6, 6, 45, 8], '爛尾樓工地': [3.8, 6, 6, 45, 8], '打烊的夜市': [3.8, 6, 6, 45, 8], '末班地鐵站': [3.8, 6, 6, 45, 8] };
+const LIMIT = { '零號清算所': [3.8, 5.5, 7, 48, 12], '殘潮碼頭': [3.8, 6, 6, 45, 8], '未竟高樓': [3.8, 6, 6, 45, 8], '熄燈暗市': [3.8, 6, 6, 45, 8], '末班地鐵站': [3.8, 6, 6, 45, 8] };
 for (const [name, [lo, hi, rows, mid, flat]] of Object.entries(LIMIT)) test(`${name}: open enough to fight in`, () => {
   const r = measure(CD, template(CD, name));
   assert.ok(r.obstaclePercent >= lo && r.obstaclePercent <= hi, `obstacles ${r.obstaclePercent}`);

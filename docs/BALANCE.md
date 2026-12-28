@@ -15,7 +15,7 @@ To play the old rules, add `?open=8&cap=0` to the address. In an online match th
 
 The first shot falls after about 1.5 seconds. With 8 seconds of waiting, many rounds were nearly over when borrowing became possible.
 
-| Zero Clearing House | Normal, before | Normal, after | Hard, before | Hard, after |
+| Vault Zero | Normal, before | Normal, after | Hard, before | Hard, after |
 |---|---|---|---|---|
 | Round length, median (10% to 90%) | 13.0 s (8.8 to 19.7) | 13.1 s (9.3 to 20.5) | 9.6 s (7.4 to 14.0) | 10.6 s (7.7 to 16.9) |
 | Over before the contracts opened | 3.9% | 0% | 19.7% | 0% |
@@ -40,8 +40,8 @@ About 1,170 rounds per column: a share near 50% is uncertain by ±3 points. The 
 
 | | Decided by a debt | Somebody at 3 or less at opening | The only borrower wins |
 |---|---|---|---|
-| 退潮港口 | 17.3% → 24.5% | 54.6% → 15.7% | 50.2% → 37.2% |
-| 打烊的夜市 | 28.1% → 47.1% | 62.4% → 18.7% | 56.6% → 28.9% |
+| 殘潮碼頭 | 17.3% → 24.5% | 54.6% → 15.7% | 50.2% → 37.2% |
+| 熄燈暗市 | 28.1% → 47.1% | 62.4% → 18.7% | 56.6% → 28.9% |
 | 雙月深林 | 41.8% → 48.9% | 38.9% → 6.2% | 38.6% → 24.9% |
 | 裂谷王座 | 44.7% → 31.1% | 21.3% → 0.3% | 30.1% → 36.0% |
 
@@ -49,7 +49,7 @@ About 1,170 rounds per column: a share near 50% is uncertain by ±3 points. The 
 
 Borrowing early is riskier, because the rival is still healthy enough to come and destroy the contract. One side was forbidden to borrow (78 matches each, normal, ±4 points):
 
-| Wins of the side that never borrows | Zero Clearing House | 打烊的夜市 |
+| Wins of the side that never borrows | Vault Zero | 熄燈暗市 |
 |---|---|---|
 | 8 seconds | 47.4% | 46.7% |
 | 5 seconds | 51.0% | 54.9% |
@@ -105,7 +105,7 @@ The hourglass altar did nothing unless somebody had borrowed. Standing on it for
 
 ## Heroes
 
-Share of rounds won, normal and hard together, Zero Clearing House, ±5 points each:
+Share of rounds won, normal and hard together, Vault Zero, ±5 points each:
 
 | | Ranger | Tow | Seer | Lawyer | Builder | Magician | Fireman | Surgeon | Accountant | Courier | Photographer | Lineman | Cook |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|

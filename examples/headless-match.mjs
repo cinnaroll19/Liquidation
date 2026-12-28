@@ -1,5 +1,5 @@
 /* Runs AI-versus-AI matches without a browser: for balance checks, or as a starting point for your own bot.
-   node examples/headless-match.mjs --games 10 --map 退潮港口 --heroes 0,3 --level 2 --seed 7 */
+   node examples/headless-match.mjs --games 10 --map 殘潮碼頭 --heroes 0,3 --level 2 --seed 7 */
 import { parseArgs } from 'node:util';
 import { loadEngine, playMatch } from '../tests/helpers/engine.mjs';
 

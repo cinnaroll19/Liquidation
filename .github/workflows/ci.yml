@@ -40,7 +40,7 @@ jobs:
       - name: Examples
         run: |
           node examples/headless-match.mjs --games 2
-          node examples/validate-map.mjs 退潮港口
+          node examples/validate-map.mjs 殘潮碼頭
 
   browser:
     name: Browser smoke test (${{ matrix.part }} of 4)

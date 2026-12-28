@@ -35,6 +35,22 @@ test('saved maps and the editor draft survive a reload', () => {
   assert.equal(b.Maps.draft().name, '我的地圖');
 });
 
+/* Edited built-in maps are recognised by name, so saves from before a map was renamed must find their way to the new name */
+test('saves with an old map name open under the new one and can still be restored', () => {
+  const OLD = { 退潮港口: '殘潮碼頭', 爛尾樓工地: '未竟高樓', 打烊的夜市: '熄燈暗市', '雙月深林・小': '弦月淺林' };
+  for (const [was, now] of Object.entries(OLD)) {
+    const { Maps } = loadEngine(), m = plain(template({ Maps }, now)), as = name => ({ ...m, name });
+    assert.equal(Maps.normalize(as(was)).name, now);
+    m.g = [...m.g]; m.g[1] = '#' + m.g[1].slice(1);                 // the player changed something
+    const storage = new Map([['cdj-draft', JSON.stringify(as(was + '（改）'))], ['cdj-maps', JSON.stringify([as(was + '（改）'), as(was + '（改） 2'), as(was + '我的版本')])]]);
+    const zh = loadEngine({ storage }).Maps, en = loadEngine({ storage, lang: 'en' }).Maps;
+    assert.equal(zh.draft().name, now + '（改）'); assert.equal(zh.base(zh.draft()).name, now);   // what "restore" goes back to
+    assert.deepEqual(plain(zh.saved().map(q => q.name)), [now + '（改）', now + '（改） 2', was + '我的版本']);   // a name the player chose stays
+    assert.match(en.title(en.saved()[0]), /^[\w -]+ \(edited\)$/);
+    zh.remove(now + '（改） 2'); assert.equal(zh.saved().length, 2); zh.save(zh.saved()[0]); assert.equal(zh.saved().length, 2);   // no duplicates
+  }
+});
+
 test('a corrupted save is skipped instead of breaking the game', () => {
   const storage = new Map([['cdj-maps', '[{"w":25},null,7]'], ['cdj-draft', '{oops']]), { Maps } = loadEngine({ storage });
   assert.deepEqual(plain(Maps.saved()), []);
@@ -49,7 +65,7 @@ test('storage keys are unchanged', () => {
 });
 
 test('a snapshot restores the same state on the other side', () => {
-  const CD = loadEngine({ seed: 5 }), m = startMatch(CD, template(CD, '退潮港口'));
+  const CD = loadEngine({ seed: 5 }), m = startMatch(CD, template(CD, '殘潮碼頭'));
   m.sim.bots = [0, 1].map(i => new CD.Bot(m.sim, i, false, 1)); m.sim.cmd(0, { a: 'b', k: 0 });
   const other = CD.newState(m.S.M);
   for (let i = 0; i < 40; i++) {

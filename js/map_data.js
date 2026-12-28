@@ -77,7 +77,7 @@
       p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
     },
     {
-      v: 2, name: '退潮港口', w: 25, h: 19, theme: 'harbor', tide: 1, // 招牌：漲退潮。兩座木橋會斷，中間踏石永遠能走
+      v: 2, name: '殘潮碼頭', w: 25, h: 19, theme: 'harbor', tide: 1, // 招牌：漲退潮。兩座木橋會斷，中間踏石永遠能走
       t: mir([
         '1111111111011',
         '1111222111011',
@@ -121,7 +121,7 @@
       p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
     },
     {
-      v: 2, name: '爛尾樓工地', w: 25, h: 19, theme: 'site', dry: 1, // 招牌：滑索。滿地的臨時牆可以拆
+      v: 2, name: '未竟高樓', w: 25, h: 19, theme: 'site', dry: 1, // 招牌：滑索。滿地的臨時牆可以拆
       t: mir([
         '1111111111111',
         '1122221111111',
@@ -165,7 +165,7 @@
       p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
     },
     {
-      v: 2, name: '打烊的夜市', w: 25, h: 19, theme: 'market', dark: 1, // 招牌：每 30 秒全場跳電 5 秒，只剩招牌燈
+      v: 2, name: '熄燈暗市', w: 25, h: 19, theme: 'market', dark: 1, // 招牌：每 30 秒全場跳電 5 秒，只剩招牌燈
       t: mir([
         '1111222111111',
         '1111222111111',
@@ -253,7 +253,7 @@
       p1: [1, 9], p2: [23, 9], gun: [12, 2], shield: [12, 16]
     },
     {
-      v: 2, name: '雙月深林・小', w: 25, h: 19, // 原版縮小，拿掉外圍的厚樹林和崖壁
+      v: 2, name: '弦月淺林', w: 25, h: 19, // 原版縮小，拿掉外圍的厚樹林和崖壁
       t: mir([
         '1111111100000',
         '1111111100000',
@@ -643,6 +643,10 @@
     return m;
   }
 
+  const COPY = /^(（改）)?( \d+)?$/; // 內建地圖的名字後面接這些，就是改過或另存的那一張
+  /* 改過名的內建地圖。存檔、匯出檔、舊版對手傳來的地圖還是舊名字，讀進來時換成新的，才認得出是哪一張、才能還原預設。玩家自己取的名字不動 */
+  const RENAMED = { 退潮港口: '殘潮碼頭', 爛尾樓工地: '未竟高樓', 打烊的夜市: '熄燈暗市', '雙月深林・小': '弦月淺林' };
+  const renew = s => { const k = Object.keys(RENAMED).find(k => s.startsWith(k) && COPY.test(s.slice(k.length))); return k ? RENAMED[k] + s.slice(k.length) : s; };
   const padOK = (m, L) => L === '1' || (L === '0' && !!m.dry); // 傳送艙放得下的地方
   function rows(src, set, w, h, label) {
     if (!Array.isArray(src) || src.length !== h) throw new Error(MX.rows(label, h));
@@ -670,7 +674,7 @@
     const w = raw.w, h = raw.h;
     if (!SIZES.some(s => s[0] === w && s[1] === h)) throw new Error(MX.size(SIZES.map(s => s.join('×')).join('、')));
     const m = {
-      v: 2, name: String(raw.name || MX.noname).replace(/[<>&"'\\]/g, '').slice(0, 20) || MX.noname, w, h,
+      v: 2, name: renew(String(raw.name || MX.noname).replace(/[<>&"'\\]/g, '').slice(0, 20)) || MX.noname, w, h,
       t: rows(raw.t, '102', w, h, MX.lh), g: rows(Array.isArray(raw.g) ? raw.g.map(r => typeof r === 'string' ? r.replace(/~/g, 'v') : r) : raw.g, OBJ, w, h, MX.lg)
     }; flags(raw, m);
     for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const c = m.g[z][x], L = m.t[z][x]; if (('s=<>^vw'.includes(c) && L !== '0') || (c === 'Z' && L !== '2') || (c === 'z' && L === '2') || ('Mm'.includes(c) && !padOK(m, L))) put(m.g, x, z, '.'); } // 河道的東西只能放在河道，滑索要從高往低，傳送艙要在乾燥平地
@@ -786,7 +790,7 @@
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), base = m => m && TEMPLATES.find(t => t.name === m.name.replace(EDIT, '')), pure = m => { const t = base(m); return !!t && same({ ...normalize(t), name: '' }, { ...normalize(m), name: '' }); };
   const label = m => { if (m && TEMPLATES.some(t => t.name === m.name) && !pure(m)) m.name += EDIT; return m; };
   /* 畫面上顯示的名字：內建地圖換成目前語言的說法，玩家自己取的名字照原樣 */
-  const title = m => { const t = TEMPLATES.filter(q => m.name.startsWith(q.name)).sort((a, b) => b.name.length - a.name.length)[0], k = t && /^(（改）)?( \d+)?$/.exec(m.name.slice(t.name.length)); return k ? (MX.names[t.name] || t.name) + (k[1] ? MX.edited : '') + (k[2] || '') : m.name; };
+  const title = m => { const t = TEMPLATES.filter(q => m.name.startsWith(q.name)).sort((a, b) => b.name.length - a.name.length)[0], k = t && COPY.exec(m.name.slice(t.name.length)); return k ? (MX.names[t.name] || t.name) + (k[1] ? MX.edited : '') + (k[2] || '') : m.name; };
   /* 另存一份，不蓋掉同名的舊存檔；存滿 30 張就不動，免得擠掉別人 */
   function keep(map) {
     const m = normalize(map), a = saved(); if (pure(m) || a.some(o => same(o, m))) return ''; if (a.length >= 30) return ''; const n = m.name.slice(0, 17); let i = 2; while (a.some(o => o.name === m.name)) m.name = n + ' ' + i++;

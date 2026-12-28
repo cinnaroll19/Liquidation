@@ -8,7 +8,7 @@ A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or 
 
 **Play it: <https://cinnaroll19.github.io/Liquidation/>** (desktop or phone, nothing to install; English and Traditional Chinese, chosen from your browser's language and switchable in the settings)
 
-![A duel in the Zero Clearing House: both players are in debt](docs/images/en/battle.webp)
+![A duel in Vault Zero: both players are in debt](docs/images/en/battle.webp)
 
 | Lobby | Phone, landscape | Map editor |
 |---|---|---|
@@ -91,7 +91,7 @@ Node 22 or later. The first group needs no `npm install`.
 
 ```bash
 npm test                         # syntax, rules, maps, save and protocol compatibility, AI matches
-npm run match -- --games 10 --map 退潮港口 --heroes 0,3 --seed 7
+npm run match -- --games 10 --map 殘潮碼頭 --heroes 0,3 --seed 7
 npm run check-map -- my-map.json # check a map exported from the editor
 
 npm ci && npx playwright install chromium
