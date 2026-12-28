@@ -106,7 +106,8 @@ test('keys: a charged shot can be held and cancelled, also on a key', T, async t
 /* The staging of a liquidation and of the end of a match. It must leave nothing behind, and must never touch the match itself. */
 const clean = p => p.evaluate(() => { const m = CD.View.im, $ = i => document.getElementById(i); return { cam: [m.z.v, m.p.v, m.g.v, m.k.v, m.ab.v, m.tr.v, m.o.v, m.l.v, m.b.v, m.wv, m.inv, CD.View.hitstop, CD.View.slow].every(v => v <= 0), canvas: $('vfx2d').hidden && !CD.Vfx.on && !CD.Vfx.web.a, sky: !CD.View.fin3.m && !CD.View.fin3.G.visible && CD.View.env.uNt.value === 0, hud: !document.body.classList.contains('cine'), look: getComputedStyle($('cv')).filter, ink: $('imp').hidden, stamp: $('liq').hidden && $('reap').hidden, wide: $('fin').hidden && !document.body.classList.contains('fin'), beat: $('edge').classList.contains('liq') }; });
 const CLEAN = { cam: true, canvas: true, sky: true, hud: true, look: 'none', ink: true, stamp: true, wide: true, beat: false };
-const alone = p => p.evaluate(() => { const s = CD.Game.sim; s.bots = [null, null]; s.warp(s.S.p[0], { x: 9, z: 9 }); s.warp(s.S.p[1], { x: 14, z: 9 }); });
+/* Switches the AI off. Its last order stays in force, so it is told to stand still as well: otherwise it could walk on and push the player */
+const alone = p => p.evaluate(() => { const s = CD.Game.sim; s.bots = [null, null]; Object.assign(s.S.p[1].in, { x: 0, z: 0 }); s.warp(s.S.p[0], { x: 9, z: 9 }); s.warp(s.S.p[1], { x: 14, z: 9 }); });
 
 test('staging: a short, the countdown and the liquidation, then a clean next round', T, async t => {
   const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
@@ -217,7 +218,9 @@ const APPLE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKi
 const card = p => p.evaluate(() => ({ open: document.getElementById('vFull').offsetParent !== null, title: document.getElementById('fT').textContent, steps: document.getElementById('fL').innerText, buttons: [...document.querySelectorAll('#vFull button')].filter(b => b.offsetParent).map(b => b.id) }));
 
 test('phone, first visit inside another app: says to use the real browser, once, and a drag never moves the page', T, async t => {
-  const v = await visitor(t, { width: 390, height: 664, touch: true, userAgent: APPLE + 'Mobile/15E148 Barcelona 360.0.0.30.109 (iPhone16,2; iOS 18_1; zh_TW)' }), p = await v.open();
+  const v = await visitor(t, { width: 390, height: 664, touch: true, userAgent: APPLE + 'Mobile/15E148 Barcelona 360.0.0.30.109 (iPhone16,2; iOS 18_1; zh_TW)' });
+  await v.ctx.addInitScript(() => { Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = undefined; });   // an iPhone has no full screen for pages
+  const p = await v.open();
   await p.waitForFunction(() => document.getElementById('vFull').offsetParent); const c = await card(p);
   assert.deepEqual(c.buttons, ['fCopy', 'fBack']); assert.match(c.title, /瀏覽器/); assert.match(c.steps, /Safari/);
   await p.evaluate(() => { CD.copied = ''; navigator.clipboard.writeText = s => { CD.copied = s; return Promise.resolve(); }; }); await p.tap('#fCopy');
