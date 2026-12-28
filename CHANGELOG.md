@@ -24,7 +24,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
-- The lobby no longer waits until all 13 hero portraits are drawn; they are filled in one by one, the chosen hero first
+- The lobby no longer waits until all 13 hero portraits are drawn; they are filled in one by one, the chosen hero first. Effects are also prepared a little at a time after the lobby is up, or all at once when a match starts earlier
 - Tablets held sideways and small windows (900 to 1100 pixels wide) use the wide lobby, so the button that starts a match is on the first screen
 - **Protocol 29.** Beaten to a contract, you get supplies: 1 arrow and 1 layer of shield land a few steps away, on your way to the other contract if it is still there. Only you can take them, once a round, without a debt. All AI levels fetch them. `?back=0` in the address switches it off
 - The teleporters of Vault Zero no longer lead from one contract to the other. The entrances moved to the corners and the exits to where the entrances were, so the winner of the first contract does not reach the second one sooner than the loser. Between AI players of the same strength, the first to use a contract wins 60% of the rounds instead of 67% (hard) and 56% instead of 63% (Awake)

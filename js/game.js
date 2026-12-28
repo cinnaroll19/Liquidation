@@ -2353,6 +2353,11 @@
       r.setRenderTarget(rt); r.setClearColor(0x1a2026, 1); r.clear(); r.render(s, c); r.readRenderTargetPixels(rt, 0, 0, Z, Z, px); s.remove(g); const v = document.createElement('canvas'); v.width = v.height = Z; const x = v.getContext('2d'), d = x.createImageData(Z, Z); for (let y = 0; y < Z; y++) d.data.set(px.subarray((Z - 1 - y) * Z * 4, (Z - y) * Z * 4), y * Z * 4); x.putImageData(d, 0, 0);
       r.setRenderTarget(was); r.setClearColor(COL.bg, al); r.shadowMap.needsUpdate = au; return v;
     },
+    /* 分次編譯著色器：每次做 n 種材質，全部做完回傳 true。compile() 只會看場景走訪到的物件，所以暫時只讓它走訪這幾個 */
+    warm(n) {
+      if (!this.wq) { const seen = new Set(); this.wq = []; this.sc.traverse(o => { const m = o.material; if (m && !seen.has(m)) { seen.add(m); this.wq.push(o); } }); }
+      const L = this.wq.splice(0, n); if (L.length) { this.sc.traverse = f => L.forEach(f); try { this.r.compile(this.sc, this.cam); } finally { delete this.sc.traverse; } } return !this.wq.length;
+    },
     /* 預熱：先把所有特效都畫一次，著色器和模型不會等到第一槍才編譯 */
     prime() {
       const hid = [], cnt = []; this.sc.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.isInstancedMesh && !o.count) { cnt.push(o); o.count = 1; } });
@@ -4182,6 +4187,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   let rl = 0;
   function loop(now) {
     requestAnimationFrame(loop); const real = Math.max(0, (now - rl) / 1000), dt = Math.min(.1, real), sd = pumped ? clamp(real - pumped, 0, dt) : dt; /* 畫面很慢時 pump() 已經推進過，不重複算 */ rl = now; pumped = 0; raf = last = performance.now();
+    if (heat >= 0) { if (mode !== 'menu' || heat > 7 && View.warm(2)) { heat = -1; View.prime(); } else heat++; } // 特效預熱：大廳出現後每格做一點；搶先開打就一次做完。同一格接著畫正常畫面，看不到預熱的樣子
     if (mode === 'edit') { CD.Editor.frame(dt); return; }
     if (sd > 0) advance(sd); netTick(raf);
     const S = G(); if (!S) return;
@@ -4329,7 +4335,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   /* 英雄卡一排放不下時左右滑；選到的那張自動捲到看得見的地方 */
   function slide(s, b) { const w = s.clientWidth; if (!w) return; const x = b.offsetLeft - s.offsetLeft, l = x - (w - b.offsetWidth) / 2; if (x < s.scrollLeft + 20 || x + b.offsetWidth > s.scrollLeft + w - 20) s.scrollLeft = l; }
   /* 頭像排隊畫，選中的那位先。每 3 幀一張，只在選單開著時畫 */
-  let faces = null, faceT = 0;
+  let faces = null, faceT = 0, heat = 0;
   function drawFace() {
     if (faces === null) faces = [Opt.hero, ...CD.HEROES.keys()].filter((v, i, a) => a.indexOf(v) === i); if (!faces.length || $('menu').hidden || ++faceT % 3) return;
     const i = faces.shift(), v = View.portrait(i); document.querySelectorAll('.seg.hc').forEach(s => s.children[i].querySelector('canvas').getContext('2d').drawImage(v, 0, 0)); if (!faces.length) View.portrait(-1);
@@ -4640,7 +4646,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     applyGfx(Maps.read('cdj-gfx', 'auto'));
     document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal(NT.noGL); Vfx.init(); Art.load();
     { let t = 0; View.onLost = on => { clearTimeout(t); $('glx').hidden = !on || mode === 'edit'; $('glxB').hidden = true; if (!on) return; $('glxP').textContent = mode === 'solo' ? NT.glxSolo : NT.glxNet; t = setTimeout(() => { $('glxP').textContent = NT.glxLong; $('glxB').hidden = false; }, 4000); }; $('glxB').addEventListener('click', () => location.reload()); }
-    bindInput(); bindNet(); bindMenu(); CD.Editor.init(); applyTouch(); View.onSize = layout; last = rl = raf = performance.now(); toMenu(); View.prime(); startPump(); requestAnimationFrame(loop);
+    bindInput(); bindNet(); bindMenu(); CD.Editor.init(); applyTouch(); View.onSize = layout; last = rl = raf = performance.now(); toMenu(); startPump(); requestAnimationFrame(loop);
     if (/^http/.test(location.protocol) && root.top === root) { // 自己架站時可以「加入主畫面」：全螢幕開啟，圖示在 icons/
       const e = document.createElement('link'); e.rel = 'manifest'; e.href = 'manifest.json'; document.head.appendChild(e);
     }
