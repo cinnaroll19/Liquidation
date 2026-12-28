@@ -31,6 +31,13 @@ test('index.html refers only to files in the repository or to HTTPS', () => {
   for (const u of refs) if (/^[a-z]+:/i.test(u)) assert.match(u, /^https:/, u); else assert.ok(existsSync(path.join(ROOT, u)), u);
 });
 
+test('files fetched again by the updater exist, and the calligraphy files have names the game looks for', () => {
+  const own = [...read('js/update.js').matchAll(/'((?:js|img)\/[\w/]+\.\w+)'/g)].map(m => m[1]), names = [...read('js/game.js').match(/MAP: (\{ win: [^}]*\})/)[1].matchAll(/: '(\w+)'/g)].map(m => m[1] + '.webp');
+  for (const f of ['img/titles/win.webp', 'img/titles/short_boom.webp']) assert.ok(own.includes(f), f);
+  for (const f of own) assert.ok(existsSync(path.join(ROOT, f)), f);
+  for (const f of readdirSync(path.join(ROOT, 'img/titles'))) assert.ok(names.includes(f), 'the game never uses img/titles/' + f);
+});
+
 test('scripts load in dependency order', () => {
   const order = [...read('index.html').matchAll(/<script src="js\/([a-z_]+)\.js"/g)].map(m => m[1]);
   const before = (a, b) => assert.ok(order.indexOf(a) >= 0 && order.indexOf(a) < order.indexOf(b), `${a} must load before ${b}`);

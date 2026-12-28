@@ -33,7 +33,20 @@ Scripts are plain `<script>` files loaded in the order given in `index.html`. Ea
 | `js/game.js` | `CD.Sim`, `CD.View`, `CD.Game` and the rule helpers | All of the above |
 | `js/update.js` | Reloads an open page when a new version is online | – |
 
-Other folders: `img/mech` holds the pictures of the map mechanics cards, `blender` the scripts that generate the showcase model, `tools` things that are not part of the page, `tests` and `examples` what their names say.
+Other folders: `img/mech` holds the pictures of the map mechanics cards, `img/titles` calligraphy for the big words of a liquidation and the end of a match, `blender` the scripts that generate the showcase model, `tools` things that are not part of the page, `tests` and `examples` what their names say.
+
+### Pictures for the big words
+
+White or coloured brush writing on pure black (`#000000`), about 1024 pixels wide, all four edges black. The page adds it to the scene with `mix-blend-mode: screen`, so black becomes see-through. Put a file with one of these names into `img/titles/` and the Chinese interface uses it instead of the typeface; no code has to change.
+
+| File | Words | Who sees it |
+|---|---|---|
+| `win.webp` | 清算成立 | The winner of the match |
+| `lose.webp` | 宣告破產 | The loser of the match |
+| `short_boom.webp` | 做空爆倉 | Whose contract was shorted |
+| `short_win.webp` | 做空得手 | Who shorted it |
+| `late_boom.webp` | 違約爆倉 | Who ran out of time |
+| `late_win.webp` | 違約清算 | The opponent |
 
 ## Finding your way in `js/game.js`
 

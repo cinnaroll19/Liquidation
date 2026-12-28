@@ -3085,6 +3085,8 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
       if (CALM || !this.cv) return false; if (this.on) return true; const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio || 1, View.P.bloom ? 2 : 1.5); if (w !== this.w || h !== this.h || k !== this.k) { this.w = w; this.h = h; this.k = k; this.cv.width = Math.round(w * k); this.cv.height = Math.round(h * k); }
       this.on = true; this.cv.hidden = false; return true;
     },
+    /* 收割方的畫面不碎：自己做空時留下的裂痕還沒淡完，也先收掉 */
+    mend() { if (this.cv) { this.web.a = 0; this.web.g.length = 0; } },
     clear() { if (!this.cv) return; this.on = this.hold = false; this.cv.hidden = true; this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.cv.width, this.cv.height); this.web.a = 0; this.web.g.length = 0; for (const s of this.sl) s.t = 9; for (const s of this.sp) s.l = 0; this.ln.t = this.pu.t = this.bu.t = 9; this.lf.on = false; this.lf.a.fill(-9); },
     C: ['212,42,32', '255,196,104', '255,246,228', '255,96,58'],
     rgba(c, a) { return 'rgba(' + this.C[c] + ',' + a.toFixed(3) + ')'; },
@@ -3294,14 +3296,21 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   const Cue = { s: new Set(), at(ms, f) { const t = setTimeout(() => { this.s.delete(t); f(); }, ms); this.s.add(t); }, clear() { for (const t of this.s) clearTimeout(t); this.s.clear(); } };
   /* 大字標：中文逐字包起來，CSS 才能讓每個字的大小、高低、角度各自不同，並沿筆勢一個接一個落下；英文整個詞當一塊。textContent 仍是原本的字串 */
   const brush = (el, s) => { const en = /^[\x20-\x7e]+$/.test(s); el.textContent = ''; (en ? [s] : [...s]).forEach((c, i) => { const o = document.createElement('span'), k = document.createElement('em'); o.className = 'ch'; o.dataset.c = c; o.style.setProperty('--i', i); k.textContent = c; o.append(k); el.append(o); }); };
+  /* 大字標的書法圖（純黑底）：檔案放進 img/titles/ 就自動改用圖，沒有的那幾個維持文字。只有中文介面用；文字節點一直都在，只是看不見。
+     先載入並解碼好，用到的那一刻才不會卡；還沒載好就先用文字 */
+  const Art = {
+    MAP: { win: 'win', lose: 'lose', short: 'short_boom', late: 'late_boom', gain: 'short_win', claim: 'late_win' }, im: {}, ask: false,
+    load() { if (this.ask || CD.lang !== 'zh-Hant') return; this.ask = true; for (const k in this.MAP) { const m = new Image(); m.alt = ''; m.decoding = 'sync'; m.src = 'img/titles/' + this.MAP[k] + '.webp'; m.decode().then(() => { this.im[k] = m; }, () => {}); } },
+    put(id, k) { const e = $(id), a = e.querySelector('.art'), m = CD.lang === 'zh-Hant' && this.im[k]; cls(e.querySelector('.mark'), 'pic', !!m); a.hidden = !m; if (!m) return; const q = a.firstElementChild; if (q.firstChild !== m) q.replaceChildren(m); a.style.setProperty('--art', `url("${m.src}")`); }
+  };
   /* 全螢幕的心電圖紅線和字標底下那條細線同一個高度：看起來是同一條線劃過去，停在字底下，不會像刪除線穿過字 */
   const ekgY = s => { const r = document.querySelector(s + ' .ekg').getBoundingClientRect(); return r.height ? r.top + r.height * .304 : innerHeight * .66; };
   /* 爆倉字標：墨韻底襯、書法字、底下一條插針的心電圖細線。0.30 秒第一個字落下（和鏡頭、聲音對齊），同一刻玻璃崩飛；一般戰鬥爆倉只有畫面邊緣一下暗紅 */
   const Liq = {
     t: 0, HIT: 300,
-    burn(kind) { this.clear(); const e = $('liq'); e.hidden = false; e.classList.remove('on', 'soft'); if (kind) { brush($('liqS').querySelector('b'), TX.ev.stamp[kind]); $('liqS').querySelector('small').textContent = TX.en.dead || ''; } void e.offsetWidth; cls(e, 'soft', !kind); e.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => this.clear(), kind ? 2100 : 900); },
+    burn(kind) { this.clear(); const e = $('liq'); e.hidden = false; e.classList.remove('on', 'soft'); if (kind) { brush($('liqS').querySelector('b'), TX.ev.stamp[kind]); $('liqS').querySelector('small').textContent = TX.en.dead || ''; Art.put('liq', kind); } void e.offsetWidth; cls(e, 'soft', !kind); e.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => this.clear(), kind ? 2100 : 900); },
     /* 收割方的字標（對手爆倉）：流金書法，和敗方的血紅字標互斥 */
-    reap(kind) { this.clear(); const e = $('reap'), T = TX.ev.reap[kind]; brush($('reapS').querySelector('b'), T[0]); $('reapS').querySelector('small').textContent = T[1]; e.hidden = false; void e.offsetWidth; e.classList.add('on'); this.t = setTimeout(() => this.clear(), 2100); },
+    reap(kind) { this.clear(); const e = $('reap'), T = TX.ev.reap[kind]; brush($('reapS').querySelector('b'), T[0]); $('reapS').querySelector('small').textContent = T[1]; Art.put('reap', kind === 'short' ? 'gain' : 'claim'); e.hidden = false; void e.offsetWidth; e.classList.add('on'); this.t = setTimeout(() => this.clear(), 2100); },
     clear() { clearTimeout(this.t); for (const i of ['liq', 'reap']) { const e = $(i); e.hidden = true; e.classList.remove('on'); } }
   };
   /* 終結鏡頭期間把操作介面淡出，畫面只留演出；時間到、換回合、回選單都會放回來 */
@@ -3310,7 +3319,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   const Fin = {
     on: false, w: 0, t0: 0, T: 1600,
     run(w) {
-      this.clear(); const S = G(), win = w === me, e = $('fin'), q = { ...S.p[win ? w : me].pos }, T = TX.fin[win ? 'win' : 'lose']; Ban.clear(); Liq.clear(); this.on = true; this.w = w; this.t0 = performance.now(); brush($('finB'), T[0]); $('finS').textContent = T[1]; e.querySelectorAll('.ln,.hz').forEach(p => p.setAttribute('stroke', win ? 'url(#ekW)' : 'url(#ekL)'));
+      this.clear(); const S = G(), win = w === me, e = $('fin'), q = { ...S.p[win ? w : me].pos }, T = TX.fin[win ? 'win' : 'lose']; Ban.clear(); Liq.clear(); this.on = true; this.w = w; this.t0 = performance.now(); brush($('finB'), T[0]); Art.put('fin', win ? 'win' : 'lose'); $('finS').textContent = T[1]; e.querySelectorAll('.ln,.hz').forEach(p => p.setAttribute('stroke', win ? 'url(#ekW)' : 'url(#ekL)'));
       e.hidden = false; e.className = win ? 'win' : 'lose'; void e.offsetWidth; e.classList.add('on'); document.body.classList.add('fin'); if (!document.hidden) { if (win) Snd.winFin(); else Snd.loseFin(); buzz(win ? [30, 60, 90] : 160); }
       if (!CALM) {
         const hot = { x: q.x, y: q.y + 1, z: q.z }, u = Math.min(1.3, innerHeight / 700), L = innerWidth; q.y = gy(q.x, q.z);
@@ -3624,7 +3633,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
           const kind = e.sh ? 'short' : 'late', hot = { x: at.x, y: at.y + 1, z: at.z }, u = Math.min(1.3, innerHeight / 700), L = innerWidth;
           const cut = () => { View.shard(at.x, at.y + .55, at.z, COL.p[e.p], 70, 7, 1.1); View.shard(at.x, at.y + .6, at.z, 0xffd98a, 46, 5, 1.3, .7); View.spark(at.x, at.y + .6, at.z, 0xffd58a, 110, 8); View.rune('scorch', at.x, at.y, at.z, 0, .7, 1.2, 3, 0, .95); View.wave(at.x, at.z, 0xa88748, 14); Liq.reap(kind); buzz([18, 26, 40]); if (!stage) { View.hitstop = .05; View.slow = .85; View.rate = .3; } };
           if (!stage) { cut(); cine(true); Cue.at(1300, () => cine(false)); break; }
-          Ban.clear(); cine(true); if (Vfx.open()) Vfx.hold = true; View.fin3.reap(at, () => { const S = G(); return S && S.p[me].pos; }); View.impact({ at, hot, pull: .74, reach: 12, zoom: 1.22, dark: .06, into: .2, keep: 1.05, out: .5 });
+          Ban.clear(); cine(true); Vfx.mend(); if (Vfx.open()) Vfx.hold = true; View.fin3.reap(at, () => { const S = G(); return S && S.p[me].pos; }); View.impact({ at, hot, pull: .74, reach: 12, zoom: 1.22, dark: .06, into: .2, keep: 1.05, out: .5 });
           Vfx.blade(at, 0, -.6 * 60 * u, -.50, L * 1.08, -104 * u, 23 * u, 1, .05, .62); Vfx.blade(at, 0, -.4 * 60 * u, .46, L * .98, 92 * u, 19 * u, 2, .17, .60);
           Cue.at(150, () => { cut(); View.fin3.hit(); View.impact({ hot, stop: .11, slow: .85, rate: .28, wave: .05, wt: .9, into: .05, keep: .1, out: .3 }); Cue.at(120, () => View.wave(at.x, at.z, 0x6a5630, 18)); });
           Cue.at(150 + Liq.HIT, () => { Vfx.hold = false; Vfx.slam($('reapS').querySelector('b'), 1); }); Cue.at(1300, () => cine(false)); break;
@@ -4483,7 +4492,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   /* 編輯器用到的入口 */
   CD.Game = {
     banner: (t, c, o) => Ban.show(t, c, o),
-    toast, test: m => solo(m, true), host, menu: toMenu, edit, layout, turn: d => { View.yawI += d; }, aimCamera, Pred, Buf, view: View, order, In, Lay, Bind, Id,
+    toast, test: m => solo(m, true), host, menu: toMenu, edit, layout, turn: d => { View.yawI += d; }, aimCamera, Pred, Buf, view: View, order, In, Lay, Bind, Art, Id,
     get mode() { return mode; }, get drill() { return drill; }, get guide() { return guide; }, train, tut: n => Tut.start(n || 0), get state() { return G(); }, get sim() { return sim; }, get me() { return me; }
   };
 
@@ -4566,7 +4575,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     Snd.mute = !!Maps.read('cdj-mute', false); for (const k of ['hero', 'lv']) { const v = Maps.read('cdj-' + k, k === 'lv' ? 1 : 0); Opt[k] = Number.isInteger(v) && v >= 0 && v < (k === 'lv' ? TX.menu.lv.length : CD.HEROES.length) ? v : k === 'lv' ? 1 : 0; } bindPicks(); Lay.load(); Bind.load(); const t = Maps.read('cdj-touch', 'auto'); Opt.touch = ['auto', 'on', 'off'].includes(t) ? t : 'auto'; Opt.ori = Maps.read('cdj-ori', 'land') === 'port' ? 'port' : 'land';
     const z = +Maps.read('cdj-zf', 1); View.zf = z >= .6 && z <= 1.7 ? z : 1;
     applyGfx(Maps.read('cdj-gfx', 'auto'));
-    document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal(NT.noGL); Vfx.init();
+    document.querySelectorAll('[data-i]').forEach(b => { b.insertAdjacentHTML('afterbegin', CD.icon(b.dataset.i)); }); if (!View.init()) return fatal(NT.noGL); Vfx.init(); Art.load();
     { let t = 0; View.onLost = on => { clearTimeout(t); $('glx').hidden = !on || mode === 'edit'; $('glxB').hidden = true; if (!on) return; $('glxP').textContent = mode === 'solo' ? NT.glxSolo : NT.glxNet; t = setTimeout(() => { $('glxP').textContent = NT.glxLong; $('glxB').hidden = false; }, 4000); }; $('glxB').addEventListener('click', () => location.reload()); }
     bindInput(); bindNet(); bindMenu(); CD.Editor.init(); applyTouch(); View.onSize = layout; last = rl = raf = performance.now(); toMenu(); View.prime(); drawHeroes(); startPump(); requestAnimationFrame(loop);
     if (/^http/.test(location.protocol) && root.top === root) { // 自己架站時可以「加入主畫面」：全螢幕開啟，圖示在 icons/
