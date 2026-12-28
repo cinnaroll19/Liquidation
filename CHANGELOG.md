@@ -22,7 +22,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
-- New app icon. Home screens that already have the game keep the old one until it is added again
+- New logo in the lobby and new app icon. Home screens that already have the game keep the old one until it is added again
 - Shorting a contract, a liquidation, the last hit of a round and the end of a match are staged: a short freeze, a push of the camera, and drained colours in which only red and gold survive. The moment of the short itself stays readable, because both players are still fighting: a dry red stroke across the screen and a few hairline cracks, no glow and no flash. Being shorted closes in on you with a heartbeat that gets faster until the 2.5 seconds are over. The match closes with 1.6 seconds of widescreen before the result; Enter, a click or a tap skips it. New synthesised sounds go with it, and everything else is quieter for 120 ms. Only the picture and the sound changed, not the rules. With reduced motion only the words fade in
 - A liquidation looks different from the two sides. Whoever is liquidated sees the light fade, a row of candles climb until one long needle comes straight down, the whole screen crack like a sheet of glass and fall away piece by piece, and a red heartbeat line run from left to right and go flat. The arena stays visible, the camera hardly shakes and the phone only ticks. The winner sees none of that: a gold and a white cut cross over the rival, a gold wave and slow gold dust spread from the spot, and threads of light come back to the winner, with a sound of its own
 - Everyday play is a step brighter, with warmer lights and inkier shadows, and the players have a thin rim of light that lifts them off the ground
@@ -46,6 +46,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 
 ### Fixed
 - In the browser inside some apps, dragging the stick could pull the whole page up and down. The page no longer hands these drags to the browser
+- On very narrow phones the English names of the AI levels ran into each other
 - Visitors from those apps were told to tap Safari's Share button, which is not there
 - The kill that won a fourth round showed its effects without the words: the score had already counted it, and it was taken for the end of the match
 - Walking out of a teleporter with a contract holds you for a quarter of a second, and a skill pressed in that moment was lost without a word. It now fires as soon as you can move, longer holds say so, and the notice mentions the pause

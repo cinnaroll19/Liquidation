@@ -112,4 +112,4 @@ Bug reports, maps and small fixes are welcome. Start with [CONTRIBUTING.md](CONT
 
 ## Licence
 
-The project's own work is under the [MIT License](LICENSE): code, maps, sounds, textures, models, text, documentation and screenshots. Three things are not covered: the hourglass logo and app icon in `icons/`, the calligraphy pictures in `img/titles/`, and other people's work listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). [docs/LICENSING.md](docs/LICENSING.md) says where every kind of file came from.
+The project's own work is under the [MIT License](LICENSE): code, maps, sounds, textures, models, text, documentation and screenshots. Three things are not covered: the logo and app icon in `icons/`, the calligraphy pictures in `img/titles/`, and other people's work listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). [docs/LICENSING.md](docs/LICENSING.md) says where every kind of file came from.
