@@ -293,6 +293,18 @@ test('messages stay long enough to be read, a cut-off explanation comes back, an
   assert.deepEqual(v.errors, []);
 });
 
+test('phone: when fire is halted a line counts down, the fire button says so, and pressing it explains why', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390, touch: true, saved: { 'cdj-yq': '1' } }), p = await v.open(); await p.evaluate(() => document.getElementById('bSolo').click()); await playing(p);
+  const r = await p.evaluate(async () => {
+    const m = CD.Game.sim, S = m.S, o = S.p[0], until = async f => { const t = performance.now(); while (!f() && performance.now() - t < 9000) await new Promise(r => setTimeout(r, 15)); }, line = document.getElementById('halt'), fire = document.getElementById('bFireT');
+    m.bots = [null, null]; S.rune.t = 99; S.time = 9; const idle = fire.textContent, before = line.hidden; for (let i = 0; i < 3; i++) m.impact(1, 900 + i, { x: o.pos.x, y: o.pos.y + .7, z: o.pos.z }, 0, true, '', 1);
+    await until(() => !line.hidden); const on = [!line.hidden, fire.textContent, document.getElementById('bT').textContent]; CD.Game.order({ a: 'fire', g: 0, p: 0 }); await until(() => document.getElementById('toast').textContent === CD.TX.no.halt); const why = document.getElementById('toast').textContent;
+    await until(() => line.hidden); return { before, idle, on, why, after: [line.hidden, fire.textContent, S.halt] };
+  });
+  assert.equal(r.before, true); assert.deepEqual(r.on, [true, '停火中', '熔斷・全場停火']); assert.equal(r.why, '熔斷停火中，暫時不能開槍'); assert.deepEqual(r.after, [true, r.idle, 0]);
+  assert.deepEqual(v.errors, []);
+});
+
 test('a computer that draws only five pictures a second: the match keeps real time and notices do not linger', T, async t => {
   const v = await visitor(t, { width: 640, height: 360, saved: { 'cdj-yq': '1' } });
   await v.ctx.addInitScript(() => { const f = requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => setTimeout(() => f(cb), 180); });

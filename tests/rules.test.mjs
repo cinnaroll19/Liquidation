@@ -306,3 +306,31 @@ test('teleporters: stopping on one takes you across within a fifth of a second, 
   for (const [dx, dz] of [[0, 0], [0, -1]]) { const { m, me, go, q } = pad(false); go(-1, 0, 5); m.events.length = 0; m.sim.warp(me, { x: 5, z: 0 }); while (me.pos.x > 1.25) go(-1, 0, DT); assert.equal(m.saw('tele'), undefined); go(dx, dz, .2);
     assert.ok(m.saw('tele'), `${dx},${dz}`); assert.deepEqual([Math.round(me.pos.x), Math.round(me.pos.z)], [q.b.x, q.b.z]); }
 });
+
+/* Circuit breaker: player 1 hits player 0 (or the other way round), `dmg` health each time. */
+const strike = (m, times, dmg = 1, to = 0) => { for (let i = 0; i < times; i++) { const o = m.p[to].pos; m.sim.impact(1 - to, 900 + i, { x: o.x, y: o.y + .7, z: o.z }, 0, true, "", dmg); } };
+
+test('circuit breaker: 3 health lost within 1.5 seconds halts all fire for 2 seconds', () => {
+  assert.deepEqual([CD.TUNE.halt, CD.HALTN, CD.HALTW], [2, 3, 1.5]);
+  const m = setup(), me = m.p[0]; strike(m, 2); m.run(.5); assert.equal(m.S.halt, 0); strike(m, 1); assert.equal(m.S.halt, 2);
+  m.run(.05); assert.deepEqual(plain(m.saw('halt')), { e: 'halt', p: 0, t: 2 }); assert.equal(me.hp, CD.MAXHP - 3);
+  strike(m, 3, 2); strike(m, 3, 2, 1); assert.equal(m.sim.gash(me), 0); assert.deepEqual([me.hp, m.p[1].hp], [CD.MAXHP - 3, CD.MAXHP], 'neither shots nor skills hurt anybody');
+  m.sim.cmd(0, { a: 'fire', g: 0, p: 0 }); m.run(.2); assert.ok(!m.saw('shot'), 'and nobody can shoot'); assert.ok(m.saw('toast'));
+  m.run(1.9); assert.equal(m.S.halt, 0); assert.ok(m.saw('resume')); strike(m, 1); assert.equal(me.hp, CD.MAXHP - 4);
+});
+
+test('circuit breaker: contracts go on while fire is halted', () => {
+  const m = setup(), me = m.p[0]; m.sim.cmd(0, { a: 'b', k: 0 }); strike(m, 3); const t = me.debts[0].t; m.run(.5); assert.ok(Math.abs(t - .5 - me.debts[0].t) < .05, 'the debt keeps running');
+  beside(m, 0, m.S.items.gun); m.sim.cmd(0, { a: 'use' }); m.run(.3); assert.ok(m.saw('settle')); assert.ok(m.S.halt > 0);
+  const n = setup(); n.sim.cmd(0, { a: 'b', k: 0 }); strike(n, 3); beside(n, 1, n.S.items.gun); n.sim.cmd(1, { a: 'use' }); n.run(.3); assert.ok(n.saw('short'), 'and can be destroyed');
+});
+
+test('circuit breaker: not for slow losses, blocked hits, a default or a death; once per player and round; can be switched off', () => {
+  const a = setup(); strike(a, 2); a.run(1.6); strike(a, 1); assert.equal(a.S.halt, 0);
+  const b = setup(); b.p[0].sh = 2; strike(b, 4); assert.equal(b.S.halt, 0); strike(b, 1); assert.equal(b.S.halt, 2);
+  const c = setup(); c.sim.cmd(0, { a: 'b', k: 0 }); c.run(CD.RULE.gun + .1); assert.ok(c.saw('lapse')); assert.equal(c.S.halt, 0);
+  const d = setup(); d.p[0].hp = 3; strike(d, 3); d.run(.1); assert.equal(d.p[0].alive, false); assert.equal(d.S.halt, 0);
+  const e = setup(); strike(e, 3); e.run(2.1); strike(e, 3); assert.deepEqual([e.S.halt, e.p[0].hp], [0, 1]); strike(e, 3, 1, 1); assert.equal(e.S.halt, 2, 'the other player has one too');
+  e.sim.startRound(); assert.deepEqual([e.S.halt, e.p[0].hd, e.p[0].hl.length], [0, 0, 0]);
+  CD.TUNE.halt = 0; try { const f = setup(); strike(f, 3); assert.equal(f.S.halt, 0); assert.ok(!f.saw('halt')); } finally { CD.TUNE.halt = 2; }
+});

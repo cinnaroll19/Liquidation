@@ -73,6 +73,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 #mm { position: absolute; right: calc(14px + var(--sr)); top: calc(104px + var(--st)); background: rgba(11, 14, 17, .9); border: 1px solid rgba(234, 227, 210, .24); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 
 #banner { position: absolute; left: 0; right: 0; top: calc(62px + var(--st)); text-align: center; opacity: 0; transform: translateY(-8px); transition: opacity .18s, transform .18s, visibility .18s; }
+#halt { position: absolute; left: 50%; top: calc(59px + var(--st)); width: min(46vw, 480px); margin-left: calc(min(46vw, 480px) / -2); height: 2px; background: linear-gradient(90deg, transparent, #c8a86b 14%, #f0d79a 50%, #c8a86b 86%, transparent); will-change: transform; } #halt[hidden] { display: none; }
 #banner.on { opacity: 1; transform: none; }
 #banner > div { display: inline-block; max-width: min(92vw, 760px); padding: 5px 40px 6px; background: linear-gradient(90deg, transparent, rgba(13, 16, 19, .92) 16%, rgba(13, 16, 19, .92) 84%, transparent); border: solid transparent; border-width: 1px 0; border-image: linear-gradient(90deg, transparent, var(--edge) 25%, var(--edge) 75%, transparent) 1; }
 #bT { font: 700 clamp(18px, 2.3vw, 28px)/1.2 var(--serif); color: var(--bc, #fff); text-shadow: 0 2px 5px #000; text-wrap: balance; }
@@ -226,14 +227,14 @@ body:not(.laying) #pad :is(#bUse:not(.on):not(.glow):not(.alarm), #bGrab:not(.gl
   .touch #books { position: absolute; left: calc(8px + var(--sl)); top: calc(52px + var(--st)); width: calc(100% - 100px - var(--mw, 85px)); }
   .touch .panel { position: static; width: min(148px, 100%); } .touch .panel.me:not(.none) + .panel { margin-top: 4px; }
   .touch #toast, .touch #prompt { bottom: calc(286px + var(--sb)); } .touch:has(#buff.on) #toast { bottom: calc(304px + var(--sb)); }
-  .touch #banner { top: calc(186px + var(--st)); } .touch #hide { top: auto; bottom: calc(242px + var(--sb)); } .touch #buff { top: auto; bottom: calc(272px + var(--sb)); }
+  .touch #banner { top: calc(186px + var(--st)); } .touch #halt { top: calc(183px + var(--st)); } .touch #hide { top: auto; bottom: calc(242px + var(--sb)); } .touch #buff { top: auto; bottom: calc(272px + var(--sb)); }
 }
 @media (orientation: landscape) {
   .touch #top { padding-left: calc(12px + var(--sl)); padding-right: calc(218px + var(--sr)); padding-bottom: 4px; }
   .touch #sys { top: calc(6px + var(--st)); right: calc(8px + var(--sr)); }
   .touch #mm { top: calc(47px + var(--st)); right: calc(8px + var(--sr)); }
   .touch .panel { top: calc(52px + var(--st)); width: 132px; } .train.touch .panel { width: 172px; } .touch #ledger { left: calc(10px + var(--sl)); } .touch #expose { right: calc(18px + var(--mw, 122px) + var(--sr)); top: calc(48px + var(--st)); }
-  .touch #banner { top: calc(48px + var(--st)); left: 20vw; right: 20vw; } .touch #hide { top: auto; bottom: calc(10px + var(--sb)); } .touch #buff { top: auto; bottom: calc(40px + var(--sb)); }
+  .touch #banner { top: calc(48px + var(--st)); left: 20vw; right: 20vw; } .touch #halt { top: calc(45px + var(--st)); } .touch #hide { top: auto; bottom: calc(10px + var(--sb)); } .touch #buff { top: auto; bottom: calc(40px + var(--sb)); }
   .touch #toast, .touch #prompt { bottom: calc(40px + var(--sb)); } .touch:has(#buff.on) #toast { bottom: calc(72px + var(--sb)); }
   .touch #banner > div { max-width: 60vw; }
 }

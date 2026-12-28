@@ -82,7 +82,7 @@
     ],
 
     no: {
-      wait: 'The round has not started', done: 'This round is already over', stun: 'Stunned: you cannot borrow', owe: d => d + ' is still open', mute: s => 'Silenced for ' + s + ' s', full: 'You already have 2 debts, the limit',
+      halt: 'Fire is halted, you cannot shoot', wait: 'The round has not started', done: 'This round is already over', stun: 'Stunned: you cannot borrow', owe: d => d + ' is still open', mute: s => 'Silenced for ' + s + ' s', full: 'You already have 2 debts, the limit',
 
       early: (g, s) => g + ' opens in ' + s + ' s', reforge: (g, s) => g + ' reforges in ' + s + ' s',
       iced: s => 'Contract frozen for ' + s + ' s', muteShort: 'Silenced: you cannot short', myIce: 'You froze this contract. Wait for it to thaw',
@@ -106,7 +106,7 @@
       gun: { stun: s => 'Stunned ' + s, carry: o => 'Carrying the ' + low(o), loan: n => 'Loan ×' + n, bow: n => 'Bow ×' + n, frag: (n, m) => 'Shard ' + n + '/' + m, bolt: 'Arcane bolt' },
       use: { settle: 'Settle', short: 'Short', climb: 'Climb', gun: 'Equip', shield: 'Equip', none: 'Drop it', cold: 'Dormant', zip: 'Slide', cut: 'Cut', gate: 'Gate', pawn: 'Pawn 1', idle: 'Use' },
       grab: { idle: 'Carry', hide: 'Hide', veil: 'Hide', drop: 'Drop', lift: 'Carry', push: 'Push' }, chop: 'Chop',
-      fire: { carry: 'Carrying', release: 'Let go', heavy: 'Heavy', charge: 'Charging', cancel: 'Cancel', bow: n => 'Bow ×' + n, drag: 'Drag to aim', idle: 'Shoot' },
+      fire: { halt: 'Halted', carry: 'Carrying', release: 'Let go', heavy: 'Heavy', charge: 'Charging', cancel: 'Cancel', bow: n => 'Bow ×' + n, drag: 'Drag to aim', idle: 'Shoot' },
       bor: ['Bow', 'Shield'], borT: { gun: s => 'Bow ' + s, shield: s => 'Shield ' + s }, borTip: d => 'Borrow: ' + d,
       tip: {
         settle: o => '{use}: touch the ' + low(o) + ' and settle', short: o => '{use}: destroy the ' + low(o) + ' and short your rival',
@@ -167,6 +167,7 @@
       fuse: 'Fuse box: no skills within 3 tiles. 1 shot breaks it', fuseMe: 'Your fuse box was destroyed', fuseOp: 'Fuse box destroyed', parryMe: ['Sent back', 'The bolt is on its way home'], parry: ['Your bolt came back', 'Hold your fire while the pan is up'], oil: 'Grease on the floor. Go around',
       rune: r => r + ' appeared', runeD: ['Faster for 6 s', 'All your countdowns +5 s', 'Hidden for 6 s, even from radar. Shooting reveals you', 'See through the fog for 6 s'], runeExt: 'Your next debt +5 s',
       got: r => 'You took the ' + r, gotOp: (w, r) => w + ' took the ' + r, gotOpD: ['They are faster. Don’t chase in a straight line', 'Their debts +5 s', 'They are hidden. Seen only up close', 'They can see you for 6 s'], gotOpExt: 'Their next debt +5 s',
+      halted: 'Fire is halted, no damage', halt: s => ['Circuit breaker: hold fire', 'Nobody can hurt anybody for ' + s + ' s: settle, grab, take cover'], resume: 'Trading resumes: you can shoot',
       aid: 'Supplies for you: 1 arrow and 1 shield layer', aidMe: ['Supplies taken', '+1 arrow · +1 shield layer'], aidOp: w => w + ' took supplies: 1 arrow and 1 shield layer',
       frag: { gun: 'Shards traded for 1 arrow', shield: 'Shards traded for 1 shield' }, fragDue: n => 'Debts +' + n + ' s as well', fragFree: 'Free of debt', frag1: (n, s) => 'Shard 1/' + n + (s ? ' · debts +' + s + ' s' : '') + ' · 1 more to trade', fragOp: { gun: w => w + ' traded shards for 1 arrow', shield: w => w + ' traded shards for 1 shield' }
     },
@@ -201,7 +202,7 @@
     rc: {
       tab: n => 'Round ' + n, kind: { fight: 'Combat', late: 'Default', short: 'Short', draw: 'Draw' }, mark: { fight: 'C', late: 'D', short: 'S', draw: '–' }, win: 'Won', lose: 'Lost', sec: t => t + ' s',
       hits: (a, x, b, y) => 'You hit ' + x2(a) + ' for ' + x + ', your rival ' + x2(b) + ' for ' + y, none: 'Nobody touched a contract this round',
-      log: { aidGet: w => w + ' picked up supplies', borrow: (w, g) => w + ' borrowed the ' + g, free: (w, g) => w + ' borrowed the ' + g + ' (nothing owed)', settle: (w, g) => w + ' settled the ' + g, take: (w, g) => w + ' equipped the real ' + g, short: (w, g) => w + ' destroyed the ' + g + ' contract', lapse: (w, g, n) => w + ' defaulted on the ' + g + ', −' + n },
+      log: { aidGet: w => w + ' picked up supplies', halt: w => w + ' lost 3 health at once: circuit breaker', borrow: (w, g) => w + ' borrowed the ' + g, free: (w, g) => w + ' borrowed the ' + g + ' (nothing owed)', settle: (w, g) => w + ' settled the ' + g, take: (w, g) => w + ' equipped the real ' + g, short: (w, g) => w + ' destroyed the ' + g + ' contract', lapse: (w, g, n) => w + ' defaulted on the ' + g + ', −' + n },
       key: {
         short: (w, f, g, a, b) => w + ' borrowed the ' + g + ' at ' + a + ' s. At ' + b + ' s ' + mid(f) + ' destroyed the contract', race: (w, f, g, a, b) => 'Both owed the ' + g + '. ' + f + ' settled first at ' + b + ' s, which shorted ' + mid(w),
         late: (w, f, g, a, b) => w + ' borrowed the ' + g + ' at ' + a + ' s and had not settled by ' + b + ' s', due: (w, f, g, a) => w + ' had already lost health by defaulting on the ' + g + ' at ' + a + ' s',
@@ -293,6 +294,7 @@
       ['Quick and heavy shots', 'A tap is a quick shot: 1 damage, locks on within 7 tiles, unlikely to hit farther out. Hold for half a second, flick towards your rival and let go for a heavy shot (on a computer, hold {fire} and let go on the target): 2 damage, half again as fast. The yellow frame is the predicted point. Letting go without a flick aims at where they are now, which mostly misses someone who moves. Charging slows you, your glowing hand can be seen, and a hit resets the charge. Drag back to the centre to cancel.'],
       ['Carry and hide', 'Take a contract with you and hide it in the trees before you borrow, or carry it off and let your rival chase you. Carrying pays a storage fee: heal 1 every 2 s, or gain 1 shield at full health, up to 3 times a round. While a contract is away from its shrine and someone is in debt, an echo shows roughly where it is every 3 s.'],
       ['Opening and reforging', 'The first 5 s of each round are a plain fight: no contracts, no borrowing. Beams mark the shrines for the last 3 s, then both open at once. A used contract is reforged on its shrine after 20 s, with a beam for the last 4 s.'],
+      ['Circuit breaker', 'Lose 3 health within 1.5 seconds and survive, and all fire halts for 2 seconds: neither shots nor skills hurt anybody. You can still move, pick things up, settle, grab and destroy contracts, and debts keep running. Once per player and round at most.'],
       ['Beaten to a contract', 'If your rival uses a contract first and you have used none this round, supplies land nearby: walk over them for 1 arrow and 1 layer of shield. Only you can take them, once a round, without a debt. If the other contract is still there, they land on your way to it.'],
       ['Trees', 'You are hidden inside. A rival sees you only up close, from above, or within 3 tiles in the same trees. Shooting reveals you. Walls block sight and bolts, trees do not. They look different on each map: in Vault Zero they are curtains of light, with the same rules.'],
       ['High ground', 'Three levels: river, ground and high. From above you see far and into the trees. From below you cannot see who is above unless they shoot or are in debt. Go up by ramp or ladder. You will not slip off an edge, only push over it.'],
