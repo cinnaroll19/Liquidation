@@ -44,6 +44,9 @@ test('desktop: the lobby opens and an AI match can be played with the keyboard',
   await p.click('#bSolo'); await playing(p);
   assert.equal(await p.isVisible('#hud'), true);
   assert.equal(await p.evaluate(() => localStorage.getItem('cdj-gfx') === '"lo"' && 'lo' in CD.TX.menu.gfxs), true, 'the cheap graphics setting must exist');
+  // the script draws a few textures into CSS variables; one of them once took the name of the main text colour and turned the score black
+  assert.deepEqual(await p.evaluate(() => { const root = [...document.styleSheets].flatMap(q => { try { return [...q.cssRules]; } catch (e) { return []; } }).filter(q => q.selectorText === ':root').flatMap(q => [...q.style]); return [...document.documentElement.style].filter(k => root.includes(k)); }), [], 'scripts must not overwrite the colours of the style sheet');
+  for (const id of ['rndN', 'rndS']) assert.ok(await p.evaluate(id => getComputedStyle(document.getElementById(id)).color.match(/\d+/g).slice(0, 3).reduce((q, c) => q + +c, 0) > 330, id), 'the score must be light on the dark arena');
   const at = () => p.evaluate(() => ({ ...CD.Game.state.p[0].pos })), a = await at();
   await p.keyboard.down('d'); await p.waitForTimeout(900); await p.keyboard.up('d');
   const b = await at();
