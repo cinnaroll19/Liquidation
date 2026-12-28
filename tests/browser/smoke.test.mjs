@@ -281,6 +281,18 @@ test('messages that have faded out cannot be read as if they were current; losin
   assert.deepEqual(v.errors, []);
 });
 
+test('messages stay long enough to be read, a cut-off explanation comes back, and alarms do not wait', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390, saved: { 'cdj-yq': '1' } }), p = await v.open(); await p.evaluate(() => document.getElementById('bSolo').click()); await playing(p);
+  await p.evaluate(() => { const m = CD.Game.sim; m.bots = [null, null]; m.S.rune.t = 99; m.S.time = 9; }); await p.waitForFunction(() => !document.getElementById('banner').classList.contains('on'), null, { timeout: 15000 });
+  const r = await p.evaluate(async () => {
+    const say = CD.Game.banner, now = () => document.getElementById('bT').textContent, till = async w => { const t = performance.now(); while (now() !== w && performance.now() - t < 6000) await new Promise(r => setTimeout(r, 10)); return performance.now() - t; };
+    say(['one', 'what it means'], '#fff', { key: 'one' }); say(['two', ''], '#fff', {}); const first = now(), read = await till('two');
+    await new Promise(r => setTimeout(r, 1200)); say(['three', 'what it means'], '#fff', { key: 'three' }); say(['four', ''], '#fff', { pri: 3 }); return { first, read, alarm: now(), seen: JSON.parse(localStorage.getItem('cdj-ban')) };
+  });
+  assert.equal(r.first, 'one'); assert.ok(r.read > 1100 && r.read < 3000, 'the explanation stayed for ' + r.read + ' ms'); assert.equal(r.alarm, 'four'); assert.equal(r.seen.one, 1); assert.ok(!r.seen.three, 'nobody could read that one');
+  assert.deepEqual(v.errors, []);
+});
+
 test('a computer that draws only five pictures a second: the match keeps real time and notices do not linger', T, async t => {
   const v = await visitor(t, { width: 640, height: 360, saved: { 'cdj-yq': '1' } });
   await v.ctx.addInitScript(() => { const f = requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => setTimeout(() => f(cb), 180); });

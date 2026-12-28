@@ -3317,13 +3317,21 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   function put(id, v, prop = 'textContent') { const k = id + prop; if (memo.get(k) !== v) { memo.set(k, v); $(id)[prop] = v; } }
   function cls(el, c, on) { if (el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); }
 
-  /* 戰報橫幅：重要的先播，被插隊的排隊 */
+  /* 戰報橫幅：重要的先播，其他的排隊。每一句至少露出看得完的時間（need）才換下一句；做空、勝負和危險警告不等 */
   const Ban = {
-    cur: null, q: [], t: 0, seen: null,
-    /* 同一種戰報：這台裝置第一次看到給完整說明，之後只報標題、1.1 秒就收。開局、爆倉、引導與訓練場不縮 */
-    known(k) { const s = this.seen = this.seen || Maps.read('cdj-ban', null) || {}; if (s[k]) return true; s[k] = 1; Maps.write('cdj-ban', s); return false; },
-    /* t = [標題, 副標]；en 英文小字、lore 氛圍短句（同一行，不多佔高度） */
-    show(t, c, o = {}) { const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, tag: o.tag || '', d: o.d || 2, en: o.en || '', lore: o.lore || '', brush: !!o.brush }; if (o.key && !drill && !b.alarm && b.pri < 4 && this.known(o.key)) Object.assign(b, { S: '', en: '', lore: '', d: Math.min(b.d, 1.1), brief: true }); if (b.tag) this.q = this.q.filter(x => x.tag !== b.tag); /* 「即將解封」還在排隊就已經解封：舊的不播 */ if (b.pri >= 4) this.q = []; /* 勝負已定，前面排隊的戰況都過期了 */ if (this.cur && this.cur.pri > b.pri && this.t < 1.4) { this.q = this.q.slice(-1); this.q.push(b); return; } this.play(b); },
+    cur: null, q: [], t: 0, now: 0, seen: null,
+    /* 同一種戰報：這台裝置看完過一次完整說明之後，只報標題、1.1 秒就收。說明還沒看完就被打斷的，下次再給一次。開局、爆倉、引導與訓練場不縮 */
+    known(k, set) { const s = this.seen = this.seen || Maps.read('cdj-ban', null) || {}; if (set && !s[k]) { s[k] = 1; Maps.write('cdj-ban', s); } return !!s[k]; },
+    need: b => b.brief ? .7 : b.S ? 1.4 : .9,
+    /* t = [標題, 副標]；en 英文小字、lore 氛圍短句（同一行，不多佔高度）；now 是危險警告，馬上顯示 */
+    show(t, c, o = {}) {
+      const b = { T: t[0], S: t[1], c, pri: o.pri || 0, alarm: !!o.alarm, tag: o.tag || '', d: o.d || 2, en: o.en || '', lore: o.lore || '', brush: !!o.brush, key: '', at: this.now }, C = this.cur;
+      if (o.key && !drill && !b.alarm && b.pri < 4) { if (this.known(o.key)) Object.assign(b, { S: '', en: '', lore: '', d: Math.min(b.d, 1.1), brief: true }); else b.key = o.key; }
+      if (b.tag) this.q = this.q.filter(x => x.tag !== b.tag); // 「即將解封」還在排隊就已經解封：舊的不播
+      if (b.pri >= 4) this.q = []; // 勝負已定，前面排隊的戰況都過期了
+      if (C && (C.pri > b.pri ? this.t < 1.4 : b.pri < 3 && !b.alarm && !o.now && c !== TN.warn && !drill && this.t < this.need(C))) { this.q.push(b); if (this.q.length > 2) this.q.splice(this.q[0].pri > this.q[1].pri ? 1 : 0, 1); return; } // 最多排兩句，擠掉較舊、較不重要的
+      this.play(b);
+    },
     play(b) { this.cur = b; this.t = 0; const e = $('banner'); e.classList.remove('on', 'alarm'); void e.offsetWidth; $('bT').textContent = b.T; cls($('bT'), 'brush', !!b.brush); $('bS').textContent = b.S || ''; $('bE').textContent = b.en; $('bL').textContent = b.lore; $('bX').hidden = !b.en && !b.lore; e.style.setProperty('--bc', b.c); if (b.alarm) e.classList.add('alarm'); cls(e, 'brief', !!b.brief); e.style.marginTop = ''; e.classList.add('on'); this.f = true; },
     /* 手機：橫幅不蓋住負債卡、引導卡。直向往下挪到卡片下方，橫向空間不夠就讓被蓋到的那邊先淡出 */
     fit(e) {
@@ -3332,8 +3340,10 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
       let low = 0; const hit = [L, X, D].filter(q => { const z = q.getBoundingClientRect(), y = z.height > 4 && a.l < z.right && z.left < a.r && a.t < z.bottom && z.top < a.b; if (z.height > 4 && a.l < z.right && z.left < a.r) low = Math.max(low, z.bottom); return y; });
       if (!hit.length) return; if (innerHeight > innerWidth && low < innerHeight * (guide ? .6 : .4)) e.style.marginTop = low - a.t + 6 + 'px'; else hit.forEach(q => { if (q !== D) q.classList.add('dim'); });
     },
-    tick(dt) { if (!this.cur) return; if (this.f) { this.f = false; this.fit($('banner')); } this.t += dt; // 同一刻才出現的負債卡已經畫好，這時量位置才準
-      if (this.t > this.cur.d || (this.q.length && this.t > 1.4)) { const n = this.q.shift(); if (n) this.play(n); else this.clear(); } },
+    tick(dt) { this.now += dt; if (!this.cur) return; if (this.f) { this.f = false; this.fit($('banner')); } this.t += dt; // 同一刻才出現的負債卡已經畫好，這時量位置才準
+      const C = this.cur; if (C.key && this.t > this.need(C)) { this.known(C.key, true); C.key = ''; }
+      while (this.q.length && this.now - this.q[0].at > (this.q[0].pri ? 3 : 2)) this.q.shift(); // 等太久，已經不是現在的事
+      if (this.t > C.d || (this.q.length && this.t > (C.pri > this.q[0].pri ? 1.4 : this.need(C)))) { const n = this.q.shift(); if (n) this.play(n); else this.clear(); } },
     clear() { this.cur = null; this.q = []; $('banner').classList.remove('on'); $('ledger').classList.remove('dim'); $('expose').classList.remove('dim'); }
   };
   /* 演出用的計時器：換回合、回選單時一次清掉，遲到的特效不會跑進下一回合 */
@@ -3382,8 +3392,17 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   };
   /* 把所有演出收乾淨：鏡頭、脫色、慢動作、疊層、寬銀幕、心跳、排好的計時器 */
   function calmDown() { Cue.clear(); Fin.clear(); Liq.clear(); Vfx.clear(); cine(false); View.still(); Snd.heartOff(); In.hb = 0; In.lq = false; cls($('edge'), 'liq', false); }
-  let toastT = 0;
-  function toast(m, s = 1.8) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), s * 1000); }
+  /* 小字提示。toast 馬上顯示（自己按出來的回應、危險警告）；note 是戰況，讓前一句至少露出 0.9 秒，最多留一句等著 */
+  let toastT = 0, toastAt = 0, toastN = null;
+  function toast(m, s = 1.8) {
+    const e = $('toast'), n = toastN; e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastAt = performance.now();
+    toastT = n ? setTimeout(() => { toastN = null; toast(...n); }, 900) : setTimeout(() => e.classList.remove('on'), s * 1000);
+  }
+  function note(m, s) {
+    const left = 900 - (performance.now() - toastAt), e = $('toast'); if (drill || left <= 0 || !e.classList.contains('on') || e.textContent === m) return toast(m, s);
+    toastN = [m, s]; clearTimeout(toastT); toastT = setTimeout(() => { toastN = null; toast(m, s); }, left);
+  }
+  const flashTip = toast, HURRY = new Set(['toast', 'msg', 'hook', 'bull', 'lens', 'parry', 'numb', 'parcel', 'fuse', 'suture']); // 要馬上看到的提示：自己的操作、對手的起手動作
   function pop(x, y, z, s, c, big) {
     const e = document.createElement('div'), p = View.proj(x, y, z); e.className = 'pop' + (big ? ' big' : ''); e.textContent = s; e.style.color = c; $('tags').appendChild(e);
     const T = k => `translate(${p.x}px,${p.y - k}px) translate(-50%,-50%)`;
@@ -3604,6 +3623,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   function onEvent(e) {
     const S = G(); if (!S) return;
     const quiet = mode === 'menu', fx = !document.hidden, X = quiet ? MUTE : Snd, B = (t, c, o) => { if (!quiet) Ban.show(t, c, Object.assign({ key: /^(go|omen|open|round)$/.test(e.e) ? '' : e.e + (e.k === undefined ? '' : e.k) + (e.p === me ? '+' : '') }, o)); };
+    const toast = HURRY.has(e.e) ? flashTip : note; // 這個函式裡的 toast 預設會排隊
     const mine = e.p === me, P = e.p !== undefined && S.p[e.p] ? S.p[e.p].pos : null, seen = quiet || mine || (P && (seesFoe(S, me) || !S.p[me].alive)), c = e.c;
     const A = TN.good, R = TN.bad, Y = TN.info, Q = TN.jam, E = TX.en, RU = (k, q, c, r0, r1, L, sp, op) => View.rune(k, q.x, gy(q.x, q.z), q.z, c, r0, r1, L, sp, op);
     if (drill) guide ? Tut.on(e) : Coach.on(e); else if (!quiet) Review.log.feed(e, S);
@@ -3611,7 +3631,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
       case 'round':
         In.cut = null; In.ping = null; In.echo = {}; In.rear = null; View.cut = true; View.bu.forEach(o => { o.g.visible = false; }); View.pl.forEach(o => { o.imp = false; o.jp = null; });
         if (mode === 'client') for (const k of GOODS2) S.know[me][k] = { st: 'gone' };
-        if (!quiet) { Ban.clear(); calmDown(); } break;
+        if (!quiet) { Ban.clear(); toastN = null; calmDown(); } break;
       case 'go': if (e.o) CD.TUNE.open = e.o; if ($('toast').textContent === TX.no.wait) $('toast').classList.remove('on'); // 倒數時按出來的「回合尚未開始」不留到開打後
         X.go(); B([ET.go[0], drill ? '' : (S.M.alts ? ET.goMap : ET.goAt)(CD.TUNE.open)], Y, { d: S.M.alts ? 2 : 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
       case 'shot': {
@@ -4360,7 +4380,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     document.querySelectorAll('[data-opt=mute]').forEach(b => { row(b, NT.mute(Snd.mute ? NT.off : NT.on)); }); document.querySelectorAll('[data-opt=lang]').forEach(b => { row(b, NT.lang(CD.LANGS[CD.lang])); b.hidden = mode !== 'menu'; }); $('sM').innerHTML = CD.icon(Snd.mute ? 'soff' : 'sound'); $('sM').setAttribute('aria-label', Snd.mute ? NT.sndOn : NT.sndOff);
   }
   function reset() {
-    memo.clear(); Ban.clear(); for (const k in K) K[k] = false; Object.assign(In, { x: 0, z: 0, f: false, sel: false, arc: null, aim: null, path: null, cut: null, lock: false, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, adv: false, due: 0, dash: null, chg: 0, hold: false, lead: null, far: 0, skd: null, skA: null, hist: [], ht: 0, back: null, look: { x: 0, z: 0 } }); $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';
+    memo.clear(); Ban.clear(); toastN = null; for (const k in K) K[k] = false; Object.assign(In, { x: 0, z: 0, f: false, sel: false, arc: null, aim: null, path: null, cut: null, lock: false, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, adv: false, due: 0, dash: null, chg: 0, hold: false, lead: null, far: 0, skd: null, skA: null, hist: [], ht: 0, back: null, look: { x: 0, z: 0 } }); $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';
     $('stick').classList.remove('on'); $('stickB').style.cssText = $('stickK').style.cssText = ''; again = [false, false]; $('toast').classList.remove('on'); $('edge').style.opacity = 0; calmDown(); Snd.cut();
     View.zoom = 1; View.panX = View.panY = 0; View.orbit = View.follow = false; View.cut = true; View.turned = false; last = performance.now(); Buf.clear(); Pred.clear(); MM.k = '';
   }
