@@ -34,7 +34,7 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 
 **GitHub Pages**
 
-1. 把 `index.html`、`style.css`、`manifest.json`、`icons/`、`js/` 放到 repo 根目錄並推上 GitHub。
+1. 把 `index.html`、`style.css`、`manifest.json`、`icons/`、`img/`、`js/` 放到 repo 根目錄並推上 GitHub。
 2. repo 的 Settings → Pages → Source 選 `Deploy from a branch`，分支 `main`、資料夾 `/ (root)`。
 3. 約一分鐘後，手機開 `https://<帳號>.github.io/<repo>/`。
 
@@ -340,7 +340,7 @@ npm run test:browser             # 用真的瀏覽器跑一遍大廳、對戰、
 
 自製內容採用 [MIT License](LICENSE)：程式、地圖、音效、貼圖、模型、文案、文件和截圖，都可以自由使用、修改、商用，保留授權聲明即可。
 
-有兩樣不包含在內：`icons/` 裡的沙漏 Logo 與 App 圖示，以及 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 列出的第三方元件。各類檔案的來源見 [docs/LICENSING.md](docs/LICENSING.md)。
+有三樣不包含在內：`icons/` 裡的沙漏 Logo 與 App 圖示、`img/titles/` 裡的書法字圖，以及 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 列出的第三方元件。各類檔案的來源見 [docs/LICENSING.md](docs/LICENSING.md)。
 
 ## 檔案
 
@@ -349,6 +349,7 @@ npm run test:browser             # 用真的瀏覽器跑一遍大廳、對戰、
 | `index.html`、`style.css` | 頁面結構與全站樣式。大廳、對戰、訓練場、編輯器共用 `style.css` 最上面的同一組顏色變數 |
 | `manifest.json` | 加入主畫面時的名稱、圖示與全螢幕設定 |
 | `icons/` | 主畫面與分頁圖示（沙漏）、大廳標題用的 `logo.jpg` |
+| `img/` | `mech/` 是地圖機制圖卡，`titles/` 是爆倉、擊殺與終局的書法字圖（中文介面用，沒有圖的會改用字型） |
 | `js/text.js` | 所有玩家看得到的中文與文字顏色，集中在這裡；第一次開啟時選語言的規則也在這裡 |
 | `js/text_en.js` | 英文文字，鍵和 `text.js` 一樣；改了一邊要記得改另一邊，測試會比對 |
 | `js/map_data.js` | 三層地圖格式、內建地圖、舊版轉換、存檔、匯入匯出 |
