@@ -5,6 +5,8 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ## Unreleased
 
 ### Added
+- The game opens without a network once it has been visited online: AI matches, training and the map editor work, online play does not. Online, every file is still asked from the server first, so nobody is kept on an old version. `sw.js` does this
+- A start-up screen that is there before the scripts have loaded, with a reload button if loading takes longer than 20 seconds
 - A phone that opens the game for the first time is told how to put it on the home screen, and how to switch off portrait lock. On Android there is an install button when the browser offers one. Inside Threads, Instagram, LINE and other apps, which have no full screen, the card first leads to the real browser, with a button that copies the link
 - Key bindings: every action can move to another key or mouse button, in the settings. A key that is already in use is swapped, the hints and labels follow, and the defaults can be restored
 - A fourth AI level, Awake (覺悟). It strafes, steps out of the way of bullets, borrows the bow when two arrows finish the round, keeps away from an opponent who holds arrows, and remembers within a match whether you like to borrow. It sees no more than you do, and has no extra health or damage. The other three levels play exactly as before
@@ -22,6 +24,8 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- The lobby no longer waits until all 13 hero portraits are drawn; they are filled in one by one, the chosen hero first
+- Tablets held sideways and small windows (900 to 1100 pixels wide) use the wide lobby, so the button that starts a match is on the first screen
 - **Protocol 29.** Beaten to a contract, you get supplies: 1 arrow and 1 layer of shield land a few steps away, on your way to the other contract if it is still there. Only you can take them, once a round, without a debt. All AI levels fetch them. `?back=0` in the address switches it off
 - The teleporters of Vault Zero no longer lead from one contract to the other. The entrances moved to the corners and the exits to where the entrances were, so the winner of the first contract does not reach the second one sooner than the loser. Between AI players of the same strength, the first to use a contract wins 60% of the rounds instead of 67% (hard) and 56% instead of 63% (Awake)
 - New map names: 退潮港口 is now 殘潮碼頭 (Ebb Pier), 爛尾樓工地 is 未竟高樓 (Half-Built), 打烊的夜市 is 熄燈暗市 (Blackout Market), 雙月深林・小 is 弦月淺林 (Crescent Woods), and 零號清算所 is called Vault Zero in English. Layouts and rules are the same. Saved, exported and received maps with an old name get the new one when they are opened
@@ -48,6 +52,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
 
 ### Fixed
+- Every change to a map with another theme left a few 3D shapes behind in graphics memory
 - A skill pressed during a short pause was lost when the picture froze for longer than the pause, as it can on a slow phone. It now waits in game time
 - In the lobby of a phone held sideways, the name plate of the hero showed only “N.”
 - In the browser inside some apps, dragging the stick could pull the whole page up and down. The page no longer hands these drags to the browser

@@ -38,6 +38,8 @@
   const go = () => { if (next && idle()) reload(next); };
   const b = $('bVer'); if (b && !mine) { b.textContent = UX.check; b.hidden = false; b.addEventListener('click', () => check(true)); } else if (b) { const d = new Date(mine), p = n => String(n).padStart(2, '0'); b.textContent = UX.ver((d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())); b.hidden = false; b.addEventListener('click', () => check(true)); }
   const old = get(KEY); if (!real) { /* 等 check() 記下伺服器時間 */ } else if (old === 0) set(KEY, mine); else if (old > 0 && mine > old + 1500) { next = mine; } // 網頁是新的、其他檔案可能還是快取的舊檔：整組重抓一次
+  /* 離線：開好之後才裝 sw.js，並把這頁用到的檔案清單交給它補存 */
+  if ('serviceWorker' in navigator) setTimeout(() => { navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { r.active.postMessage({ files: [...new Set([...files(), ...[...document.scripts].map(s => s.src).filter(Boolean), ...['manifest.json', 'icons/logo.webp', 'icons/icon-64.png'].map(f => new URL(f, page).href)])] }); }).catch(() => { /* 無痕模式或舊瀏覽器：照常連線玩 */ }); }, 5000);
   setTimeout(() => { go(); check(); }, 1200); setInterval(() => { go(); }, 2000); setInterval(() => check(), 300000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); addEventListener('pageshow', e => { if (e.persisted) check(); });
 })();

@@ -365,6 +365,7 @@ npm run test:browser             # 用真的瀏覽器跑一遍大廳、對戰、
 | `js/stage.js` | 選角與勝負畫面的 3D 展示台；開打時整個釋放，載不到模型就改用對戰中的模型 |
 | `js/models/` | Blender 製作的展示模型（glTF 包成 .js，用到才下載；雙擊開啟也能用）。目前有：魔術師 |
 | `blender/` | 展示模型的產生程式：`base_rig.py`（共用素體與骨架）、`magician.py`、`shrink_glb.py`。需要 Python 3.11 與 `bpy` 4.5 |
+| `sw.js` | 沒有網路也能開：有網路時照樣先問伺服器，連不上才用上次存的檔案 |
 | `js/update.js` | 自動更新：開啟、切回來和每 5 分鐘檢查一次，有新版就在主選單重新載入 |
 | `js/game.js` | 規則模擬、迷霧、`findPath3D`、3D 場景、輸入、主循環 |
 

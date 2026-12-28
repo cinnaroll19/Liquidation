@@ -14,9 +14,15 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="清算">
 <link rel="stylesheet" href="style.css">
-<style>:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }</style>
+<style>:root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+/* 開機畫面：程式還沒載完就看得到。載入線只動 transform，主程式忙的時候也不會停 */
+#boot { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; justify-items: center; gap: 20px; background: #0E1115; transition: opacity .25s; } #boot.off { opacity: 0; pointer-events: none; }
+#boot img { width: min(44vw, 230px); height: auto; } #boot i { width: 128px; height: 2px; overflow: hidden; background: rgba(234, 227, 210, .14); } #boot i::after { content: ""; display: block; width: 40%; height: 100%; background: #C8A86B; animation: boot 1.1s ease-in-out infinite alternate; }
+#boot button { display: none; width: 48px; height: 48px; border: 1px solid #C8A86B; border-radius: 50%; background: none; color: #EAE3D2; font-size: 24px; } #boot.slow button { display: block; } @keyframes boot { to { transform: translateX(150%); } }</style>
 </head>
 <body>
+<div id="boot"><img src="icons/logo.webp" width="248" height="170" alt="LIQUIDATION"><i></i><button type="button" onclick="location.reload()" aria-label="Reload">↻</button></div>
+<script>setTimeout(function () { var e = document.getElementById('boot'); if (e) e.className = 'slow'; }, 20000);</script>
 <canvas id="cv"></canvas>
 <div id="tags" aria-hidden="true"></div>
 

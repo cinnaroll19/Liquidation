@@ -23,7 +23,7 @@ Everything on this page is under the [MIT License](../LICENSE): keep the copyrig
 ## Worth reading rather than copying
 
 - `js/textures.js`: tileable textures painted on a canvas with a fixed seed. Its `Brush` class draws across the edges so that the result repeats without seams.
-- `js/update.js`: how a static page added to the home screen notices a new version without a service worker. It knows this game's element IDs.
+- `js/update.js`: how a static page added to the home screen notices a new version. `sw.js`: opening without a network, without getting stuck on an old version. It knows this game's element IDs.
 - `drive`, `flood3D` and `raycast` in `js/game.js`: movement on ramps and ladders, path finding across heights, shots over cover. They depend on the compiled map.
 
 If you use one of these and an interface gets in your way, open an issue. Separating a module further is only worth it if somebody needs it.

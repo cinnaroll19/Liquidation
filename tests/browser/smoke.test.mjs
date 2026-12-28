@@ -2,6 +2,7 @@
    Set CHROMIUM to use a browser that is already installed. */
 import nodeTest, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -22,8 +23,9 @@ before(async () => {
 after(async () => { await browser?.close(); server?.close(); });
 
 /** A new visitor. `saved` is what an earlier visit left in localStorage. */
-async function visitor(t, { width = 960, height = 540, touch = false, saved = {}, peer = true, locale = 'zh-TW', fresh = false, userAgent } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale, userAgent });
+async function visitor(t, { width = 960, height = 540, touch = false, saved = {}, peer = true, locale = 'zh-TW', fresh = false, userAgent, offline = false } = {}) {
+  // sw.js answers requests before ctx.route sees them, so only the offline test lets it run
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, locale, userAgent, serviceWorkers: offline ? 'allow' : 'block' });
   await ctx.route(u => u.hostname !== '127.0.0.1', r => r.abort());
   await ctx.route(/three(@[\d.]+\/build\/|\.js\/r128\/)three\.min\.js/, r => r.fulfill({ path: lib('three/build/three.min.js') }));
   await ctx.route(/GLTFLoader\.js/, r => r.fulfill({ path: lib('three/examples/js/loaders/GLTFLoader.js') }));
@@ -469,5 +471,36 @@ test('examples/sound-board.html: every sound plays without the game', T, async t
   assert.ok(n > 40);
   for (let i = 0; i < n; i++) await list.nth(i).click();
   assert.equal(await p.evaluate(() => CD.Audio.ctx.state), 'running');
+  assert.deepEqual(v.errors, []);
+});
+
+test('after one visit the game opens and an AI match starts with no network, and online the newest files always win', T, async t => {
+  // its own server: this test switches it off, and changes a file between two visits
+  let version = 1, down = false; const hits = [], files = await serve(), from = `http://127.0.0.1:${files.address().port}`;
+  const front = http.createServer(async (q, r) => {
+    if (down) return q.socket.destroy(); hits.push(q.method + ' ' + q.url);
+    const a = await fetch(from + q.url, { method: q.method }), body = Buffer.from(await a.arrayBuffer()), h = { 'content-type': a.headers.get('content-type') || 'text/plain', 'cache-control': 'no-cache' }; if (a.headers.get('last-modified')) h['last-modified'] = a.headers.get('last-modified');
+    r.writeHead(a.status, h); r.end(q.url.startsWith('/js/text.js') ? body + `\nwindow.TEST_VERSION = ${version};` : body);
+  });
+  await new Promise(ok => front.listen(0, '127.0.0.1', ok)); t.after(() => { front.close(); front.closeAllConnections(); files.close(); });
+  const url = `http://127.0.0.1:${front.address().port}/`, v = await visitor(t, { width: 640, height: 360, offline: true });
+  const visit = async () => { const p = await v.ctx.newPage(); p.on('pageerror', e => v.errors.push(e.message)); await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }); await p.waitForSelector('#bSolo'); return p; };
+  const saved = p => p.evaluate(async () => (await (await caches.open('cdj-files-1')).keys()).map(r => r.url)), until = async (p, ok) => { let a = []; for (let i = 0; i < 60; i++) { a = await saved(p); if (ok(a)) return a; await p.waitForTimeout(500); } assert.fail('never saved: ' + a.join(' ')); };
+  let p = await visit(); const need = await p.evaluate(() => [location.href, ...[...document.querySelectorAll('script[src^="js/"], link[rel=stylesheet]')].map(e => e.src || e.href)]);
+  await until(p, a => need.every(u => a.includes(u))); assert.ok(hits.includes('GET /sw.js'));
+  // Three.js comes from another site. Requests made inside sw.js cannot be replaced here, so put the library where sw.js would have put it
+  await p.evaluate(async text => { const u = document.querySelector('script[src*="three"]').src; await (await caches.open('cdj-files-1')).put(u, new Response(text, { headers: { 'content-type': 'text/javascript' } })); }, readFileSync(lib('three/build/three.min.js'), 'utf8')); await p.close();
+  version = 2; p = await visit(); assert.equal(await p.evaluate(() => window.TEST_VERSION), 2, 'a saved file must not hide a newer one'); await p.waitForTimeout(500); await p.close();
+  down = true; front.closeAllConnections(); p = await visit(); assert.equal(await p.evaluate(() => window.TEST_VERSION), 2);
+  await p.click('#bSolo'); await playing(p); assert.deepEqual(v.errors, []);
+});
+
+test('the start-up screen is there before the scripts and leaves with the first picture; every hero card gets its portrait', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390, touch: true }); let go; const hold = new Promise(ok => { go = ok; });
+  await v.ctx.route(/\/js\/game\.js/, async r => { await hold; await r.continue(); });
+  const p = await v.ctx.newPage(); p.on('pageerror', e => v.errors.push(e.message)); await p.goto(base, { waitUntil: 'commit' });
+  await p.waitForSelector('#boot img'); assert.equal(await p.isVisible('#vMain'), false); go();
+  await p.waitForSelector('#boot', { state: 'detached' }); assert.equal(await p.isVisible('#bSolo'), true);
+  await p.waitForFunction(() => [...document.querySelectorAll('.seg.hc')].every(s => [...s.querySelectorAll('canvas')].every(c => c.getContext('2d').getImageData(80, 80, 1, 1).data[3] === 255)), null, { timeout: 30000, polling: 300 });
   assert.deepEqual(v.errors, []);
 });

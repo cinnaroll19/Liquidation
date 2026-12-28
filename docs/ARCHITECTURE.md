@@ -31,7 +31,8 @@ Scripts are plain `<script>` files loaded in the order given in `index.html`. Ea
 | `js/editor.js` | `CD.Editor` | `Maps`, `View`, `Game` |
 | `js/stage.js` | `CD.Stage`: hero showcase in the lobby and on the result screen | Three.js, GLTFLoader |
 | `js/game.js` | `CD.Sim`, `CD.View`, `CD.Game` and the rule helpers | All of the above |
-| `js/update.js` | Reloads an open page when a new version is online | – |
+| `js/update.js` | Reloads an open page when a new version is online, and installs `sw.js` | – |
+| `sw.js` | Service worker. Asks the server first and uses the saved copy only when it cannot be reached. Three.js and PeerJS have the version in their address, so a saved copy is used right away | – |
 
 Other folders: `img/mech` holds the pictures of the map mechanics cards, `img/titles` calligraphy for the big words of a liquidation and the end of a match, `blender` the scripts that generate the showcase model, `tools` things that are not part of the page, `tests` and `examples` what their names say.
 

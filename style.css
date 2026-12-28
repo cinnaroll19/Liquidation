@@ -298,7 +298,7 @@ body:not(.laying) #pad :is(#bUse:not(.on):not(.glow):not(.alarm), #bGrab:not(.gl
 input.code::placeholder { color: #333A43; }
 .fin { font: 700 54px/1.1 var(--sans); margin: 8px 0; font-variant-numeric: tabular-nums; color: var(--ink); }
 #fatalP { margin-top: 10px; }
-@media (min-width: 1101px) { #menu { justify-items: start; padding-left: max(4vw, 20px); background: linear-gradient(90deg, rgba(9, 11, 14, .86) 34%, rgba(9, 11, 14, .1) 74%); } #menu > .card { width: min(540px, 42vw); } }
+@media (min-width: 1101px), (min-width: 900px) and (min-height: 501px) and (orientation: landscape) { #menu { justify-items: start; padding-left: max(4vw, 20px); background: linear-gradient(90deg, rgba(9, 11, 14, .86) 34%, rgba(9, 11, 14, .1) 74%); } #menu > .card { width: min(540px, max(42vw, 470px)); } }
 @media (max-width: 480px) { .card { padding: 20px 16px 16px; } .btn { font-size: 16px; padding: 8px 6px; } .duo .btn { font-size: 15px; white-space: nowrap; } #mapPick { grid-template-columns: 44px 80px 1fr 44px; gap: 8px; } #mapPick canvas { width: 80px; height: 59px; } }
 @media (max-width: 350px) { .pk:has(> .hc) { grid-template-columns: 1fr; } .pk:has(> .hc) > span { display: none; } .sks b { font-size: 12px; } .sks span { padding: 5px 6px; } .ghost button { font-size: 12.5px; } .duo .btn { font-size: 13px; padding: 8px 2px; } #mapPick { grid-template-columns: 40px 60px 1fr 40px; gap: 7px; padding: 6px; } #mapPick .tb { min-width: 40px; } #mapPick canvas { width: 60px; height: 44px; } #mapPick b { font-size: 15px; } .touch .pp i { width: 10px; } .touch #score { gap: 5px; } }
 /* 橫屏手機：選單改兩欄，不必捲動就看得到所有按鈕 */
@@ -307,6 +307,8 @@ input.code::placeholder { color: #333A43; }
   #vMain:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 20px; align-items: start; } #vMain #netNote { grid-column: 1 / -1; grid-row: 1; margin: 0 0 8px; } #vMain .ttl { grid-row: 2; } #vMain #mapPick { grid-row: 3; } #vMain #picks { display: contents; } #vMain #stMain { grid-column: 1; grid-row: 4 / span 2; width: 116px; height: 126px; margin: 10px 0 0; } #vMain .hc { grid-column: 1; grid-row: 4 / span 2; margin: 10px -6px 0 118px; } #vMain .pd { grid-column: 2; grid-row: 5; margin: 8px 0 0; } #vMain .btns { grid-column: 2; grid-row: 2 / span 2; margin-top: 0; } #vMain #lvRow { grid-column: 2; grid-row: 4; margin-top: 8px; } #vMain #lvRow .tb { height: 36px; } #vMain .ghost button { height: 36px; } #menu .ov .card { padding-top: 12px; } .opts { grid-template-columns: 1fr 1fr; column-gap: 24px; margin-top: 8px; } .opts button { min-height: 44px; font-size: 14px; } #vPause .btns { grid-template-columns: 1fr 1fr; } #vMain .duo .btn { font-size: 14.5px; padding: 8px 4px; white-space: nowrap; } #mapPick { grid-template-columns: 40px 76px 1fr 40px; gap: 8px; margin-top: 8px; } #mapPick .tb { min-width: 40px; } #mapPick canvas { width: 76px; height: 56px; }
   .code { height: 54px; line-height: 52px; font-size: 36px; margin: 8px 0; } .btns { gap: 7px; margin-top: 10px; } .btn { min-height: 44px; }
 }
+
+@media (orientation: landscape) and (max-width: 600px) { #mapPick { grid-template-columns: 40px 62px 1fr 40px; gap: 7px; } #mapPick canvas { width: 62px; height: 46px; } #mapPick b { font-size: 15px; } #idTag { display: none; } }
 
 /* ════════ 地圖編輯器 ════════ */
 #ed { position: fixed; inset: 0; height: 100dvh; pointer-events: none; }
@@ -397,7 +399,7 @@ input.code::placeholder { color: #333A43; }
 .plate, .spin { position: absolute; bottom: 7px; z-index: 1; pointer-events: none; font: 500 11px/1.3 var(--sans); color: var(--ink); white-space: nowrap; transition: opacity .16s; } .plate i { font-style: normal; } .plate { left: 10px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; letter-spacing: .08em; opacity: .62; text-shadow: 0 1px 3px #000; } .plate:has(+ .spin) { max-width: calc(100% - 104px); } .plate.sw { opacity: 0; } .spin { right: 10px; opacity: .48; transition-duration: .6s; } .spin.off { opacity: 0; }
 @media (orientation: landscape) and (max-height: 500px) { .plate, .plate:has(+ .spin) { left: 6px; bottom: 4px; max-width: calc(100% - 10px); font-size: 9.5px; letter-spacing: 0; } .spin { right: 6px; bottom: auto; top: 5px; font-size: 10px; } }
 @media (orientation: landscape) and (max-height: 500px) { #vEnd #stWin { position: absolute; top: 14px; left: calc(18px + (100% - 58px) / 2.25 - 128px); width: 128px; height: 104px; margin: 0; } #vEnd #endT { width: calc(100% - 138px); font-size: 20px; } #vEnd #endS { margin-bottom: 12px; } }
-@media (min-width: 1101px) { #menu .card .stg { position: fixed; right: 0; bottom: 0; left: auto; top: 0; width: 34vw; height: auto; margin: 0; border: 0; background: linear-gradient(90deg, rgba(9, 11, 14, 0), rgba(9, 11, 14, .82) 34%, rgba(9, 11, 14, .92)); } .stg .plate { left: 24%; bottom: 30px; font-size: 13px; } .stg .spin { right: 28px; bottom: 30px; } }
+@media (min-width: 1101px), (min-width: 900px) and (min-height: 501px) and (orientation: landscape) { #menu .card .stg { position: fixed; right: 0; bottom: 0; left: auto; top: 0; width: 34vw; height: auto; margin: 0; border: 0; background: linear-gradient(90deg, rgba(9, 11, 14, 0), rgba(9, 11, 14, .82) 34%, rgba(9, 11, 14, .92)); } .stg .plate { left: 24%; bottom: 30px; font-size: 13px; } .stg .spin { right: 28px; bottom: 30px; } }
 @media (prefers-reduced-motion: reduce) { .stg canvas { transition: none; } }
 #stWin + h2 { margin-top: 10px; }
 @media (orientation: portrait) and (max-height: 640px) { #stMain { height: 110px; } #stWin { height: 150px; } }
@@ -513,7 +515,7 @@ input.code::placeholder { color: #333A43; }
 .mg { display: grid; gap: 10px 20px; margin-top: 10px; } .mg img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 4px; border: 1px solid rgba(234, 227, 210, .16); background: #0b0e12; }
 .mg p { font-size: 15px; line-height: 1.5; } #menu .card .mg h3 { margin: 8px 0 1px; font-size: 13px; color: var(--dim); } .mg .mw { display: inline-block; font-size: 12.5px; line-height: 1.4; padding: 2px 8px; border-radius: 3px; background: rgba(234, 227, 210, .12); color: var(--ink); }
 #mcX { display: block; margin: 4px auto -10px; } #mcP:disabled { opacity: .35; } #mapPick .lk { padding: 5px 12px 5px 0; }
-@media (min-width: 1101px) { #menu #vMech { width: min(620px, 48vw); } }
+@media (min-width: 1101px), (min-width: 900px) and (min-height: 501px) and (orientation: landscape) { #menu #vMech { width: min(620px, 48vw); } }
 @media (orientation: landscape) and (max-height: 500px) { #menu #vMech { width: min(800px, 100%); padding: 12px 18px 12px; } #vMech h2 { font-size: 19px; } .mg { grid-template-columns: 1.08fr 1fr; margin-top: 6px; } .mg p { font-size: 14px; line-height: 1.45; } #menu .card .mg h3 { margin: 5px 0 0; } #vMech .btns { margin-top: 8px; } #mcX { margin-bottom: -6px; padding: 6px 0; } }
 @media (max-width: 480px) { .mg p { font-size: 14px; } }
 @media (max-width: 350px) { .guide .gh { gap: 4px; } .guide .gh button { padding: 0 6px; min-width: 0; } .guide #gdN { font-size: 13px; } }
@@ -537,7 +539,7 @@ input.code::placeholder { color: #333A43; }
 /* 英文稱號長：旋轉提示移到右上角，銘牌獨佔底下一整行，兩個不會碰到 */
 :lang(en) .plate { letter-spacing: .02em; } :lang(en) .plate:has(+ .spin) { max-width: calc(100% - 20px); } :lang(en) .stg .spin { bottom: auto; top: 7px; }
 @media (orientation: landscape) and (max-height: 500px) { :lang(en) .plate, :lang(en) .plate:has(+ .spin) { max-width: calc(100% - 10px); font-size: 9px; letter-spacing: -.01em; } :lang(en) .plate i { display: none; } :lang(en) .stg .spin { top: 5px; } }
-@media (min-width: 1101px) { #menu .card .stg .plate, #menu .card .stg .plate:has(+ .spin) { max-width: calc(76% - 28px); } :lang(en) #menu .card .stg .spin { top: auto; bottom: 54px; } }
+@media (min-width: 1101px), (min-width: 900px) and (min-height: 501px) and (orientation: landscape) { #menu .card .stg .plate, #menu .card .stg .plate:has(+ .spin) { max-width: calc(76% - 28px); } :lang(en) #menu .card .stg .spin { top: auto; bottom: 54px; } }
 :lang(en) #trP { width: 372px; } :lang(en) #trP .trb .tb { font-size: 13px; padding: 0 6px; } :lang(en) #trP .seg.hl, :lang(en) .train.touch #trP .seg.hl { grid-template-columns: repeat(auto-fill, minmax(55px, 1fr)); } :lang(en) #trP .seg.hl .tb { padding-left: 0; padding-right: 0; font-size: 11px; font-weight: 700; letter-spacing: -.035em; }
 @media (max-width: 480px), (max-width: 740px) and (max-height: 500px) {
   :lang(en) .sks span { padding: 5px 7px 6px; column-gap: 4px; } :lang(en) .sks b { font-size: 11.5px; line-height: 1.55; letter-spacing: -.02em; } :lang(en) .sks .ic { margin-right: 3px; } :lang(en) .sks small { font-size: 11px; }

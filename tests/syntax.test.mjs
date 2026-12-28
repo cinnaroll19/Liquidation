@@ -7,7 +7,7 @@ import path from 'node:path';
 import { ROOT, read } from './helpers/engine.mjs';
 
 const walk = d => readdirSync(path.join(ROOT, d)).flatMap(n => { const f = path.posix.join(d, n); return statSync(path.join(ROOT, f)).isDirectory() ? walk(f) : [f]; });
-const scripts = ['js', 'tools', 'examples', 'tests'].flatMap(walk).filter(f => /\.m?js$/.test(f));
+const scripts = ['sw.js', ...['js', 'tools', 'examples', 'tests'].flatMap(walk).filter(f => /\.m?js$/.test(f))];
 
 test('every script parses', () => {
   assert.ok(scripts.includes('js/game.js') && scripts.includes('js/ai.js'));
