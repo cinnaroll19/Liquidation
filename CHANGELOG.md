@@ -33,6 +33,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ### Fixed
 - Phone layout: in a browser that paints transparent gradients black, a black ellipse covered the arena and the round buttons lost their icons. The vignette, the warning arc and the button rings no longer use such gradients; they look the same as before
 - Messages that have faded out are now hidden, so screen readers and tools that read the page do not take "the round has not started" or "contracts open" for the current state. The first one also disappears when the round starts, and an outdated notice no longer waits in the queue
+- On devices that draw fewer than about six pictures a second, matches ran up to 1.5 times too fast, and notices such as "contracts open" stayed on the screen long after the fact. Both now keep real time
 - When the browser takes the 3D view away, the game says so and pauses matches against the AI. It used to go on with nothing to see
 - Phone: short messages no longer cover the active effect label
 - The light around a player who settled a debt covered them for about a second

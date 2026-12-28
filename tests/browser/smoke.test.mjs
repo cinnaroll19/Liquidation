@@ -82,14 +82,30 @@ test('phone, portrait: the arena stays visible in a browser that paints transpar
 
 test('messages that have faded out cannot be read as if they were current; losing the 3D view pauses the match', T, async t => {
   const v = await visitor(t, { width: 400, height: 820, touch: true, saved: { 'cdj-ori': '"port"', 'cdj-yq': '1' } }), p = await v.open(); await p.tap('#bSolo');
-  await p.waitForFunction(() => CD.Game.state?.phase === 'ready'); await p.evaluate(() => { CD.Game.sim.emit('toast', { p: 0, m: CD.TX.no.wait }); });
-  const read = id => p.evaluate(id => document.getElementById(id).innerText.trim(), id);
-  await p.waitForFunction(() => document.getElementById('toast').innerText === CD.TX.no.wait); await playing(p); await p.evaluate(() => { CD.Game.sim.bots = [null, null]; }); await p.waitForTimeout(400);
-  assert.equal(await read('toast'), '', '"the round has not started" is still there after the start');
-  await p.waitForFunction(() => /^原契解封/.test(document.getElementById('banner').innerText)); await p.waitForFunction(() => CD.Game.state.time > 7.6); assert.ok(!/解封/.test(await read('banner')), await read('banner'));
+  // No fixed waits: a build server can be slow. The countdown is held until the message is on the screen, then let go
+  await p.waitForFunction(() => CD.Game.state?.phase === 'ready' && (CD.Game.sim.S.pt = 1e3)); await p.evaluate(() => { CD.Game.sim.emit('toast', { p: 0, m: CD.TX.no.wait }); });
+  await p.waitForFunction(() => document.getElementById('toast').innerText === CD.TX.no.wait && (CD.Game.sim.S.pt = .2));
+  const early = await p.waitForFunction(() => CD.Game.state.phase === 'play' && [document.getElementById('toast').classList.contains('on')]); await p.evaluate(() => { CD.Game.sim.bots = [null, null]; });
+  assert.deepEqual(await early.jsonValue(), [false], '"the round has not started" is still shown after the start'); await p.waitForFunction(() => { const e = document.getElementById('toast'); return !e.classList.contains('on') && e.innerText === ''; });
+  await p.waitForFunction(() => /^原契解封/.test(document.getElementById('banner').innerText));
+  const gone = await p.waitForFunction(() => { const s = document.getElementById('banner').innerText, t = CD.Game.state.time; return (!/解封/.test(s) || t > 8.7) && [s.trim(), t]; });   // the next notice comes at 9 s
+  assert.ok(!/解封/.test((await gone.jsonValue())[0]), 'the notice about the contracts can still be read: ' + await gone.jsonValue());
   await p.evaluate(() => { window.gl = CD.View.r.getContext().getExtension('WEBGL_lose_context'); gl.loseContext(); }); await p.waitForSelector('#glx:not([hidden])');
   const t0 = await p.evaluate(() => CD.Game.state.time); await p.waitForTimeout(700); assert.equal(await p.evaluate(() => CD.Game.state.time), t0, 'the match goes on although nothing can be seen');
   await p.evaluate(() => gl.restoreContext()); await p.waitForSelector('#glx', { state: 'hidden' }); await p.waitForFunction(t => CD.Game.state.time > t, t0);
+  assert.deepEqual(v.errors, []);
+});
+
+test('a computer that draws only five pictures a second: the match keeps real time and notices do not linger', T, async t => {
+  const v = await visitor(t, { width: 640, height: 360, saved: { 'cdj-yq': '1' } });
+  await v.ctx.addInitScript(() => { const f = requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => setTimeout(() => f(cb), 180); });
+  const p = await v.open(); await p.evaluate(() => document.getElementById('bSolo').click()); await playing(p);
+  const r = await p.evaluate(async () => {
+    CD.Game.sim.bots = [null, null]; const t0 = performance.now(), s0 = CD.Game.state.time, on = () => document.getElementById('banner').classList.contains('on') && document.getElementById('bT').textContent.startsWith(CD.TX.ev.open[0]);
+    const till = async ok => { while (!ok()) await new Promise(r => setTimeout(r, 20)); return CD.Game.state.time; }, a = await till(on), z = await till(() => !on());
+    return { speed: (z - s0) / ((performance.now() - t0) / 1000), shown: z - a };
+  });
+  assert.ok(r.speed > .8 && r.speed < 1.15, 'the match runs at ' + r.speed + ' times real time'); assert.ok(r.shown < 2.4, 'the notice stayed for ' + r.shown + ' s of the match');
   assert.deepEqual(v.errors, []);
 });
 

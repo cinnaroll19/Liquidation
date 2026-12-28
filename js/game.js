@@ -3528,7 +3528,7 @@
 
   /* ════════ 10. 主循環 ════════
      模擬節拍用 Worker 計時：分頁在背景時 Host 仍不中斷 */
-  let last = 0, raf = 0, snapT = 0, inT = 0;
+  let last = 0, raf = 0, snapT = 0, inT = 0, pumped = 0; // pumped：上一格畫面之後，pump() 已經推進了幾秒
   const shown = id => !$(id).hidden;
   function startMsg() { return { t: 'start', v: Net.PROTO, map, n: Net.quick ? '' : Id.me }; } // 陌生人之間不送名字
   /* 模擬直接跟著螢幕更新率走（60／90／120Hz 都一樣順），一幀過長時切成小步保持準確 */
@@ -3549,7 +3549,7 @@
   }
   /* 分頁在背景時畫面不更新，改由 Worker 計時推進，Host 才不會中斷 */
   function pump() {
-    const now = performance.now(); if (document.hidden || now - raf > 160) { const dt = Math.min(.5, (now - last) / 1000); last = now; if (dt > 0 && mode !== 'edit') advance(dt); }
+    const now = performance.now(); if (document.hidden || now - raf > 160) { const dt = Math.min(.5, (now - last) / 1000); last = now; if (dt > 0 && mode !== 'edit') { pumped += dt; advance(dt); } }
     netTick(now);
   }
   function startPump() {
@@ -3636,13 +3636,13 @@
   }
   let rl = 0;
   function loop(now) {
-    requestAnimationFrame(loop); const dt = Math.min(.1, Math.max(0, (now - rl) / 1000)); rl = now; raf = last = performance.now();
+    requestAnimationFrame(loop); const real = Math.max(0, (now - rl) / 1000), dt = Math.min(.1, real), sd = pumped ? clamp(real - pumped, 0, dt) : dt; /* 畫面很慢時 pump() 已經推進過，不重複算 */ rl = now; pumped = 0; raf = last = performance.now();
     if (mode === 'edit') { CD.Editor.frame(dt); return; }
-    if (dt > 0) advance(dt); netTick(raf);
+    if (sd > 0) advance(sd); netTick(raf);
     const S = G(); if (!S) return;
     if (mode === 'menu') { View.frame(S, 0, dt, null, true); return; }
     updAim(dt); trackBack(S, dt); rearArc(S, dt); if (In.skA) In.skA = In.skd ? skillAt() : null; In.pt -= dt; if (In.pt <= 0) { In.pt = .12; hintPath(S); }
-    View.frame(S, me, dt, In); hud(S, dt); MM.draw(S, dt); worldTags(S, dt); if (guide && sim) Tut.pulse(dt); Ban.tick(dt);
+    View.frame(S, me, dt, In); hud(S, dt); MM.draw(S, dt); worldTags(S, dt); if (guide && sim) Tut.pulse(dt); Ban.tick(Math.min(.5, real)); // 橫幅照實際時間收，畫面再慢也不會賴著不走
   }
 
   /* 自訂按鍵（手機）：每顆鍵存成「中心在安全範圍裡的比例＋倍率」，直向、橫向各一套；沒改過就用預設排法。
