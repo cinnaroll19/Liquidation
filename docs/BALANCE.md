@@ -9,7 +9,7 @@ node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1         
 node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1 --set open=8 --set cap=0  # the rules before
 ```
 
-To play the old rules, add `?open=8&cap=0` to the address. In an online match the host's values count.
+To play the old rules, add `?open=8&cap=0&back=0` to the address. In an online match the host's values count.
 
 ## Contracts open after 5 seconds instead of 8
 
@@ -70,6 +70,25 @@ About 760 to 813 rounds per column, the same AI on both sides:
 | Teleports per round | 0.51 | 0.16 | 0.58 | 0.15 |
 
 A share near 60% is uncertain by ±3.5 points. The length of a round did not change. `tests/maps.test.mjs` keeps every built-in map from getting such a short cut again.
+
+## Supplies for the player who was beaten to a contract
+
+Whoever is beaten to a contract, and has used none this round, finds 1 arrow and 1 layer of shield a few steps away. `--set back=0` measures the game without it. Vault Zero, about 770 rounds per column on normal and 1,170 on hard and Awake:
+
+| | Normal, without | Normal, with | Hard, without | Hard, with | Awake, without | Awake, with |
+|---|---|---|---|---|---|---|
+| The first to use a contract wins | 66.1% | 53.6% | 61.2% | 56.9% | 57.6% | 58.1% |
+| Both contracts used by one player | 14.0% | 19.5% | 8.1% | 9.3% | 4.3% | 8.0% |
+| Supplies picked up per round | 0 | 0.64 | 0 | 0.49 | 0 | 0.61 |
+| Round length, median | 12.2 s | 12.7 s | 10.4 s | 10.2 s | 11.0 s | 11.2 s |
+
+Shares near 60% are uncertain by ±3.5 points on normal and ±3 on hard and Awake. So the supplies help on normal, a little on hard, and make no difference on Awake. Fetching them costs about a second, and the winner of the first contract takes the second one slightly more often.
+
+What did not work:
+
+- **Trading a skill** for one arrow or one layer: 61.2% → 61.9% on hard, 57.6% → 59.5% on Awake. It also takes something from the player who is behind.
+- **Supplies as far from the rival as possible**: they lured the player away, and one player got both contracts in about 19% of the rounds on hard instead of 8%. They now land on the way to the other contract.
+- **Two arrows instead of one**: 55.3% and 55.7%, not measurably better than one.
 
 ## The storage fee is paid three times a round at most
 

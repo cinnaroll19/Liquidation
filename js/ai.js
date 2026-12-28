@@ -195,6 +195,9 @@
         if (me.ammo ? me.carry === 'gun' : me.sh > 1 && me.carry === 'shield') this.act('grab'); else this.act('use'); return; // 扛在背上也能直接裝備
       }
 
+      // 搶輸了：身後有補給就去撿，路上照樣射擊
+      { const q = S.sup[this.i]; if (q) this.aidR = S.round; if (q && !me.carry && !me.climb) { const n = this.cost(S, me, q); if (n < 4) { this.mode = 'frag'; this.goal = { x: q.x, y: q.y, z: q.z }; return; } } }
+
       // ④ 主動預支施壓（刻意留出被玩家反做空的空檔）
       if (this.lv.pro) this.lend(S, me, op, know);
       if (this.lv.pro && me.debts.length) { this.mode = 'fight'; return this.fight(S, me, op); }
@@ -230,13 +233,13 @@
       }
 
       // ⑤ 搶真貨：裝備，或先扛去樹林藏好
-      const want = this.plan === 'shield' ? ['shield', 'gun'] : ['gun', 'shield'];
+      const want = this.plan === 'shield' ? ['shield', 'gun'] : ['gun', 'shield'], lite = this.aidR === S.round ? 1 : 0; // lite：補給只有 1 發 1 層，真的那件還是要去搶
       if (!((this.plan === 'loan' && S.time < CD.TUNE.open + 2.5) || (this.perch > S.time && this.plan !== 'stash'))) for (const k of want) {
         const m = know[k], q = S.items[k], home = CD.homeOf(S, k);
         if (!q.on && home && q.re > 0 && q.re < 5 && !(k === 'gun' ? me.ammo : me.sh)) { // 快重鑄好了：先到神壇旁邊卡位
           const n = this.cost(S, me, home); if (n < q.re + 1.5 && n > q.re - 1.2 && !this.vis) { this.mode = 'grab'; this.goal = home; return; }
         }
-        if (!m || m.st !== 'at' || !S.items[k].on || (k === 'gun' && (me.ammo || this.stashed)) || (k === 'shield' && me.sh)) continue;
+        if (!m || m.st !== 'at' || !S.items[k].on || (k === 'gun' && (me.ammo > lite || this.stashed)) || (k === 'shield' && me.sh > lite)) continue;
         const n = this.cost(S, me, m), on = this.last ? CD.pathCost(S, this.last, m, { chop: 6 }) * CD.STEP : 9;
         if (n > 50 || n > on + .4) continue;
         const stash = !this.vis && (k === 'gun' && this.plan === 'stash' || me.hp <= CD.MAXHP - 3 && S.time < 35);

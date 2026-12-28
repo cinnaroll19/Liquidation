@@ -181,6 +181,41 @@ test('bulldoze: the builder pushes from either side, and high ground stops the w
   assert.deepEqual(wallAt(n), ['11,10', '11,8', '11,9']);
 });
 
+/* Beaten to a contract: the rival (1) uses one first, then supplies land near me (0). */
+const beaten = (k = 'gun', opt) => { const m = setup(opt); beside(m, 1, m.S.items[k]); m.sim.cmd(1, { a: 'use' }); m.run(.3); return m; };
+const fetch = m => { const q = m.S.sup[0]; m.run(CD.SUPT); m.sim.warp(m.p[0], { x: q.x, z: q.z }); m.run(.1); };
+
+test('supplies: whoever is beaten to a contract gets one arrow and one layer of shield, once a round and without a debt', () => {
+  for (const k of ['gun', 'shield']) {
+    const m = beaten(k), me = m.p[0], q = m.S.sup[0]; assert.ok(q && m.saw('aid')); assert.equal(m.S.sup[1], null);
+    fetch(m); assert.ok(m.saw('aidGet')); assert.deepEqual([me.ammo, me.sh, me.debts.length, m.S.sup[0]], [1, 1, 0, null]);
+    m.S.items[k].on = true; beside(m, 1, m.S.items[k]); m.sim.cmd(1, { a: 'use' }); m.run(.3); assert.equal(m.S.sup[0], null);
+  }
+});
+
+test('supplies: only the player who was beaten can take them, and they have to land first', () => {
+  const m = beaten(), q = m.S.sup[0], [me, op] = m.p; m.sim.warp(op, { x: q.x, z: q.z }); m.run(1.2); assert.deepEqual([op.ammo, op.sh, !!m.S.sup[0]], [3, 0, true]);
+  const n = beaten(), r = n.S.sup[0]; r.t = CD.SUPT; n.sim.warp(n.p[0], { x: r.x, z: r.z }); n.run(CD.SUPT / 2); assert.equal(n.p[0].ammo, 0); n.run(CD.SUPT); assert.equal(n.p[0].ammo, 1);
+});
+
+test('supplies: none for a contract that was only carried or destroyed, for whoever used one already, or after the switch is off', () => {
+  const a = setup(); a.sim.warp(a.p[1], { x: a.S.items.gun.x - 1, z: a.S.items.gun.z }); a.sim.cmd(1, { a: 'grab' }); a.run(.5); assert.deepEqual(plain(a.S.sup), [null, null]);
+  const b = setup(); b.sim.cmd(0, { a: 'b', k: 0 }); beside(b, 1, b.S.items.gun); b.sim.cmd(1, { a: 'use' }); b.run(.3); assert.ok(b.saw('short')); assert.deepEqual(plain(b.S.sup), [null, null]);
+  const c = beaten(); beside(c, 0, c.S.items.shield); c.sim.cmd(0, { a: 'use' }); c.run(.3); assert.ok(c.p[0].sh > 0); assert.equal(c.S.sup[1], null);
+  c.sim.startRound(); assert.deepEqual(plain(c.S.sup), [null, null]);
+  CD.TUNE.back = 0; try { assert.equal(beaten().S.sup[0], null); } finally { CD.TUNE.back = 1; }
+});
+
+/* Landing out of the way would lure the player off and hand the second contract to the winner of the first. */
+for (const t of CD.Maps.TEMPLATES) test(`supplies on ${t.name}: they land close by, on dry open ground, and no real detour from the other contract`, () => {
+  const m = startMatch(CD, t), { S, sim } = m, M = S.M, cost = (a, b) => CD.pathCost(S, a, b, { nt: 1 });
+  for (const k of ['gun', 'shield']) for (const from of [M.spawn[0], M.items[k], { x: M.W >> 1, z: M.D >> 1 }]) {
+    if (!CD.walkable(S, from.x, from.z)) continue; const o = S.items[k === 'gun' ? 'shield' : 'gun']; sim.warp(m.p[0], from); sim.warp(m.p[1], M.items[k]);
+    const at = { ...m.p[0].cell }, q = CD.dropSpot(S, 0, k), i = q.z * M.W + q.x; if (q.x === at.x && q.z === at.z) continue;
+    assert.ok(CD.walkable(S, q.x, q.z) && !M.wet[i] && M.tpAt[i] < 0, `${k} ${q.x},${q.z}`); assert.ok(cost(at, q) <= 5.01); assert.ok(cost(at, q) + cost(q, o) <= cost(at, o) + 5, `${k}: ${cost(at, q)} + ${cost(q, o)} vs ${cost(at, o)}`);
+  }
+});
+
 test('storage fee: a carried contract heals 1 every 2 s, then gives one shield, and stops when put down', () => {
   const m = setup(), p = m.p[0], gun = m.S.items.gun; p.hp = CD.MAXHP - 2; m.run(8.2); beside(m, 0, gun);
   m.sim.cmd(0, { a: 'grab' }); m.run(.1); assert.equal(p.carry, 'gun');
