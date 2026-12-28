@@ -143,6 +143,7 @@
       },
       stamp: { short: 'SHORTED', late: 'DEFAULTED' },
       reap: { short: ['SHORT EXECUTED', 'Position collected'], late: ['DEFAULT CLAIMED', 'Debt collected'] },
+      clear: ['WRITTEN OFF', 'WIPED OUT'],
       warn: { steal: (w, o) => [w + ' is taking the ' + low(o), 'Touch it first, or settle up close'], short: (w, g, o) => [w + ' is about to short your ' + g, 'Touch the ' + low(o) + ' first, or stop them'] },
       snareMe: ['Clamp shut', 'Your rival is slowed, held and revealed'], snare: ['You stepped on a clamp', 'No leaping for 1.2 s, half speed'], tgt: d => 'Hit at ' + d + ' tiles', run: n => n + ' in a row',
       hook: 'Tow hook! Step aside', bullW: 'Moving wall! Step aside', lens: 'Flash coming! Turn away', parryW: 'The pan is up. Hold your fire', numbW: 'Their next shot is dosed', mend: 'The mist heals 1', keep: 'Storage fee: healed 1', keepSh: 'Storage fee: 1 shield', keepEnd: '. That was the last one this round', hookMe: ['Towed', 'Deals 1. Your rival is right in front of you'], hookMeG: ['Towed', 'The shield took the damage. Your rival is right in front of you'], hooked: ['You were towed', 'Shoot back or get away'],

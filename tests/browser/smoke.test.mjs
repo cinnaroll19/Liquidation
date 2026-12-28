@@ -140,24 +140,39 @@ test('staging: when the opponent is liquidated the winner sees the harvest, not 
 test('staging: every character of the big words is in the embedded brush font', T, async t => {
   const v = await visitor(t, { width: 640, height: 360 }), p = await v.open();
   const r = await p.evaluate(async () => {
-    const TX = CD.TX, words = [...Object.values(TX.ev.stamp), ...Object.values(TX.ev.reap).map(q => q[0]), TX.fin.win[0], TX.fin.lose[0]], all = [...new Set(words.join(''))]; await document.fonts.load('48px "QS Brush"', all.join(''));
+    const TX = CD.TX, words = [...Object.values(TX.ev.stamp), ...Object.values(TX.ev.reap).map(q => q[0]), ...TX.ev.clear, TX.fin.win[0], TX.fin.lose[0]], all = [...new Set(words.join(''))]; await document.fonts.load('48px "QS Brush"', all.join(''));
     const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d', { willReadFrequently: true }), ink = (f, ch) => { x.clearRect(0, 0, 64, 64); x.font = '48px ' + f; x.fillText(ch, 6, 50); return x.getImageData(0, 0, 64, 64).data.join(); };
     return { words, missing: all.filter(ch => ink('"QS Brush", serif', ch) === ink('serif', ch)), family: getComputedStyle(document.querySelector('#finB')).fontFamily };
   });
-  assert.deepEqual(r.words, ['做空爆倉', '違約爆倉', '做空得手', '違約清算', '清算成立', '宣告破產']); assert.deepEqual(r.missing, []); assert.match(r.family, /^"QS Brush"/); assert.deepEqual(v.errors, []);
+  assert.deepEqual(r.words, ['做空爆倉', '違約爆倉', '做空得手', '違約清算', '一筆勾銷', '血本無歸', '清算成立', '宣告破產']); assert.deepEqual(r.missing, []); assert.match(r.family, /^"QS Brush"/); assert.deepEqual(v.errors, []);
 });
 
 /* Pictures of the big words: used as soon as the file is there, Chinese only. The words themselves stay in the page. */
 test('staging: calligraphy pictures replace the words they exist for, in Chinese only', T, async t => {
   const titles = path.join(ROOT, 'img/titles'), look = (p, id) => p.evaluate(id => { const e = document.getElementById(id), a = e.querySelector('.art'), m = a.querySelector('img'), b = e.querySelector('.mark b'); return { words: b.textContent, seen: getComputedStyle(b).visibility === 'visible', art: a.hidden ? '' : m.currentSrc.split('/').pop(), blend: a.hidden ? '' : getComputedStyle(a).mixBlendMode, wide: a.hidden ? 0 : m.naturalWidth }; }, id);
-  const start = async (url, add) => { const v = await visitor(t, { width: 640, height: 360 }), asked = []; v.ctx.on('request', r => { if (r.url().includes('/img/titles/')) asked.push(r.url().split('/').pop()); }); if (add) await v.ctx.route(/img\/titles\/short_win\.webp/, r => r.fulfill({ path: path.join(titles, 'win.webp') })); const p = await v.open(url); await p.click('#bSolo'); await playing(p); await alone(p); return { v, p, asked }; };
-  const out = async (p, i, sh, id) => { await p.evaluate(([i, sh]) => { const s = CD.Game.sim; s.kill(s.S.p[i], 'gun', sh); }, [i, sh]); await p.waitForFunction(id => !document.getElementById(id).hidden, id); const r = await look(p, id); await p.evaluate(() => { CD.Game.sim.S.pt = .05; window.was = CD.Game.state.round; }); await p.waitForFunction(() => CD.Game.state.round > was); await playing(p); await alone(p); return r; };
-  const { v, p } = await start('', true); await p.waitForFunction(() => ['win', 'short', 'gain'].every(k => CD.Game.Art.im[k]));
+  const start = async (url, add) => { const v = await visitor(t, { width: 640, height: 360 }), asked = []; v.ctx.on('request', r => { if (r.url().includes('/img/titles/')) asked.push(r.url().split('/').pop()); }); if (add) await v.ctx.route(/img\/titles\/clear_lose\.webp/, r => r.fulfill({ path: path.join(titles, 'win.webp') })); const p = await v.open(url); await p.click('#bSolo'); await playing(p); await alone(p); return { v, p, asked }; };
+  const out = async (p, i, sh, id, c = 'gun') => { await p.evaluate(([i, sh, c]) => { const s = CD.Game.sim; s.kill(s.S.p[i], c, sh); }, [i, sh, c]); await p.waitForFunction(id => !document.getElementById(id).hidden, id); const r = await look(p, id); await p.evaluate(() => { CD.Game.sim.S.pt = .05; window.was = CD.Game.state.round; }); await p.waitForFunction(() => CD.Game.state.round > was); await playing(p); await alone(p); return r; };
+  const { v, p } = await start('', true); await p.waitForFunction(() => ['win', 'short', 'gain', 'late', 'clear', 'wiped'].every(k => CD.Game.Art.im[k]));
   assert.deepEqual(await out(p, 0, true, 'liq'), { words: '做空爆倉', seen: false, art: 'short_boom.webp', blend: 'screen', wide: 1024 });
-  assert.deepEqual(await out(p, 0, false, 'liq'), { words: '違約爆倉', seen: true, art: '', blend: '', wide: 0 }, 'no picture yet: the words are set in the typeface');
-  assert.deepEqual(await out(p, 1, true, 'reap'), { words: '做空得手', seen: false, art: 'short_win.webp', blend: 'screen', wide: 1024 }, 'a new file is used without changing the code');
+  assert.deepEqual(await out(p, 0, false, 'liq'), { words: '違約爆倉', seen: false, art: 'late_boom.webp', blend: 'screen', wide: 1024 });
+  assert.deepEqual(await out(p, 1, true, 'reap'), { words: '做空得手', seen: false, art: 'short_win.webp', blend: 'screen', wide: 1024 });
+  assert.deepEqual(await out(p, 0, false, 'liq', 'pistol'), { words: '血本無歸', seen: false, art: 'clear_lose.webp', blend: 'screen', wide: 1024 }, 'a new file is used without changing the code');
+  await p.evaluate(() => { CD.Game.sim.S.score = [0, 0]; }); assert.deepEqual(await out(p, 1, false, 'reap'), { words: '違約清算', seen: true, art: '', blend: '', wide: 0 }, 'no picture yet: the words are set in the typeface');
   await p.evaluate(() => { const s = CD.Game.sim; s.S.score = [4, 0]; s.kill(s.S.p[1], 'pistol', false); s.S.pt = .05; }); await p.waitForFunction(() => !document.getElementById('fin').hidden); assert.deepEqual(await look(p, 'fin'), { words: '清算成立', seen: false, art: 'win.webp', blend: 'screen', wide: 1024 });
   const en = await start('?lang=en'); assert.deepEqual(await out(en.p, 0, true, 'liq'), { words: 'SHORTED', seen: true, art: '', blend: '', wide: 0 }); assert.deepEqual(en.asked, []); assert.deepEqual([...v.errors, ...en.v.errors], []);
+});
+
+/* An ordinary kill is what happens most: half the size, gone within a second, the controls stay, nothing breaks. The shot that wins the match leaves the screen to the closing words. */
+test('staging: an ordinary kill gets small words for a moment, except the one that ends the match', T, async t => {
+  const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
+  const next = async () => { await p.evaluate(() => { CD.Game.sim.S.pt = .05; window.was = CD.Game.state.round; }); await p.waitForFunction(() => CD.Game.state.round > was); assert.deepEqual(await clean(p), CLEAN); await playing(p); await alone(p); };
+  for (const [i, id, words] of [[1, 'reap', '一筆勾銷'], [0, 'liq', '血本無歸']]) {
+    await p.evaluate(i => { const s = CD.Game.sim; s.kill(s.S.p[i], 'pistol', false); }, i); await p.waitForFunction(id => !document.getElementById(id).hidden, id);
+    const r = await p.evaluate(id => { const e = document.getElementById(id), b = e.querySelector('.mark b'), full = parseFloat(getComputedStyle(e.querySelector('.mark')).getPropertyValue('--k')); return { words: b.textContent, small: e.classList.contains('small') && full < .6, other: document.getElementById(id === 'liq' ? 'reap' : 'liq').hidden, glass: CD.Vfx.web.a > 0, sky: CD.View.fin3.m, cine: document.body.classList.contains('cine') }; }, id);
+    assert.deepEqual(r, { words, small: true, other: true, glass: false, sky: '', cine: false }); const at = await p.evaluate(() => { CD.Game.sim.S.pt = 30; return performance.now(); }); await p.waitForFunction(id => document.getElementById(id).hidden, id); assert.deepEqual(await p.evaluate(at => [CD.Game.state.phase, performance.now() - at < 3000], at), ['over', true], 'the words leave by themselves, long before the round does'); await next();
+  }
+  await p.evaluate(() => { window.note = 0; new MutationObserver(() => { if (!document.getElementById('reap').hidden) window.note++; }).observe(document.getElementById('reap'), { attributes: true }); const s = CD.Game.sim; s.S.score = [4, 0]; s.kill(s.S.p[1], 'pistol', false); s.S.pt = .3; }); await p.waitForFunction(() => !document.getElementById('fin').hidden);
+  assert.equal(await p.evaluate(() => window.note), 0); assert.deepEqual(v.errors, []);
 });
 
 test('staging: the closing shot leads to the result, can be skipped, and skipping never presses a button', T, async t => {

@@ -24,7 +24,7 @@ The project's own work is under the [MIT License](../LICENSE), copyright 2026 ci
 | What | Files | Terms |
 |---|---|---|
 | Hourglass logo and app icon | `icons/*` | An AI-generated picture supplied by the maintainer. No licence is granted for it. Please use your own icon and logo in a version you publish |
-| Calligraphy pictures 清算成立, 做空爆倉 | `img/titles/*.webp` | Supplied by the maintainer on 28 December 2026. How they were made is not recorded yet, so no licence is granted for them for now |
+| Calligraphy pictures of the big words | `img/titles/*.webp` | Supplied by the maintainer on 28 December 2026. How they were made is not recorded yet, so no licence is granted for them for now |
 | Title lettering 清算 | Font embedded in `style.css` | Noto Serif TC, reduced to two characters: SIL Open Font License 1.1 |
 | three.js, GLTFLoader, PeerJS | Loaded from CDNs, not in the repository | MIT, by their own authors |
 

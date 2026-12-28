@@ -3299,7 +3299,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   /* 大字標的書法圖（純黑底）：檔案放進 img/titles/ 就自動改用圖，沒有的那幾個維持文字。只有中文介面用；文字節點一直都在，只是看不見。
      先載入並解碼好，用到的那一刻才不會卡；還沒載好就先用文字 */
   const Art = {
-    MAP: { win: 'win', lose: 'lose', short: 'short_boom', late: 'late_boom', gain: 'short_win', claim: 'late_win' }, im: {}, ask: false,
+    MAP: { win: 'win', lose: 'lose', short: 'short_boom', late: 'late_boom', gain: 'short_win', claim: 'late_win', clear: 'clear_win', wiped: 'clear_lose' }, im: {}, ask: false,
     load() { if (this.ask || CD.lang !== 'zh-Hant') return; this.ask = true; for (const k in this.MAP) { const m = new Image(); m.alt = ''; m.decoding = 'sync'; m.src = 'img/titles/' + this.MAP[k] + '.webp'; m.decode().then(() => { this.im[k] = m; }, () => {}); } },
     put(id, k) { const e = $(id), a = e.querySelector('.art'), m = CD.lang === 'zh-Hant' && this.im[k]; cls(e.querySelector('.mark'), 'pic', !!m); a.hidden = !m; if (!m) return; const q = a.firstElementChild; if (q.firstChild !== m) q.replaceChildren(m); a.style.setProperty('--art', `url("${m.src}")`); }
   };
@@ -3311,7 +3311,9 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     burn(kind) { this.clear(); const e = $('liq'); e.hidden = false; e.classList.remove('on', 'soft'); if (kind) { brush($('liqS').querySelector('b'), TX.ev.stamp[kind]); $('liqS').querySelector('small').textContent = TX.en.dead || ''; Art.put('liq', kind); } void e.offsetWidth; cls(e, 'soft', !kind); e.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => this.clear(), kind ? 2100 : 900); },
     /* 收割方的字標（對手爆倉）：流金書法，和敗方的血紅字標互斥 */
     reap(kind) { this.clear(); const e = $('reap'), T = TX.ev.reap[kind]; brush($('reapS').querySelector('b'), T[0]); $('reapS').querySelector('small').textContent = T[1]; Art.put('reap', kind === 'short' ? 'gain' : 'claim'); e.hidden = false; void e.offsetWidth; e.classList.add('on'); this.t = setTimeout(() => this.clear(), 2100); },
-    clear() { clearTimeout(this.t); for (const i of ['liq', 'reap']) { const e = $(i); e.hidden = true; e.classList.remove('on'); } }
+    /* 一般擊殺：半大的字，不到一秒，不碎屏、不清操作介面，不搶爆倉的戲。它最常發生，所以要輕 */
+    note(win) { this.clear(); const id = win ? 'reap' : 'liq', e = $(id), m = $(id + 'S'); brush(m.querySelector('b'), TX.ev.clear[win ? 0 : 1]); m.querySelector('small').textContent = ''; Art.put(id, win ? 'clear' : 'wiped'); e.hidden = false; e.classList.add('small'); void e.offsetWidth; e.classList.add('on'); this.t = setTimeout(() => this.clear(), 1000); },
+    clear() { clearTimeout(this.t); for (const i of ['liq', 'reap']) { const e = $(i); e.hidden = true; e.classList.remove('on', 'soft', 'small'); } }
   };
   /* 終結鏡頭期間把操作介面淡出，畫面只留演出；時間到、換回合、回選單都會放回來 */
   const cine = on => cls(document.body, 'cine', on);
@@ -3627,7 +3629,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
           if (boom) { // 三拍：① 吸附（天黑、法陣、K 線、拉絲） ② 爆發（閃切、插針、心電圖紅線、折射、碎屏） ③ 字標砸下，玻璃崩飛
             Liq.burn(e.sh ? 'short' : 'late'); if (stage) { View.fx(.07); /* 碎片先飛出來一點再定格 */ View.fin3.hit(); View.impact({ at, hot, pull: 1, reach: 12, lift: -.19, fit: 10.4, low: .36, tilt: L * .075, stop: .13, slow: 1.15, rate: .22, flash: .066, ink: [.93, .06, .045], blur: 0, wave: .085, wt: .95, into: .06, keep: 1.05, out: .6 }); View.impact({ orbit: View.swing(at, .36, L * .55), into: 1.3, keep: .1, out: .5 }); View.wave(at.x, at.z, 0xb02414, 24); { const p = View.proj(hot.x, hot.y, hot.z); Vfx.crack(p.x, p.y); } Cue.at(45, () => { const p = View.proj(at.x, at.y, at.z); const y = ekgY('#liqS'); Vfx.pulse(p.x, y, innerHeight * .44, Math.min(innerHeight * .34, innerHeight - y), 1.35, 0, 'spike'); }); /* 針插到底，紅線從左劃到右 */ Cue.at(110, () => { View.impact({ drop: 22 }); View.bump(.8); }); Cue.at(1370, () => cine(false)); }
             if (!stage) { cine(true); Cue.at(1300, () => cine(false)); } Cue.at(Liq.HIT, () => { if (stage) { Vfx.shatter(); Vfx.hold = false; Vfx.slam($('liqS').querySelector('b'), 0); View.impact({ drop: 13, ab: .004, wave: .03, wt: .5, into: .02, keep: .02, out: .2 }); View.bump(.55); } buzz([50, 30, 30]); });
-          } else { if (mine) Liq.burn(); if (show) { View.impact({ at, pull: .55, reach: 5, zoom: 1.16, stop: .1, slow: .75, rate: .3, gray: mine ? .8 : .25, dark: mine ? .25 : .08, keep: .4, out: .45 }); if (!mine && !CALM) slash(at); } } };
+          } else { if (show && S.score[1 - e.p] + 1 < CD.WIN) Liq.note(!mine); /* 這一槍直接結束整場就不寫，讓「清算成立」獨占畫面 */ else if (mine) Liq.burn(); if (show) { View.impact({ at, pull: .55, reach: 5, zoom: 1.16, stop: .1, slow: .75, rate: .3, gray: mine ? .8 : .25, dark: mine ? .25 : .08, keep: .4, out: .45 }); if (!mine && !CALM) slash(at); } } };
         /* 對手爆倉、我是收割方：不碎屏、不歪鏡頭、沒有血紅暗角。0.15 秒第一刀出手 → 對手被紅柱劈中，金色衝擊波炸開、頓幀轉慢動作 → 0.45 秒字標落下，金絲回到自己身上 */
         if (boom && !mine && show) {
           const kind = e.sh ? 'short' : 'late', hot = { x: at.x, y: at.y + 1, z: at.z }, u = Math.min(1.3, innerHeight / 700), L = innerWidth;

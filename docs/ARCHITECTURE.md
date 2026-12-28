@@ -47,6 +47,8 @@ White or coloured brush writing on pure black (`#000000`), about 1024 pixels wid
 | `short_win.webp` | 做空得手 | Who shorted it |
 | `late_boom.webp` | 違約爆倉 | Who ran out of time |
 | `late_win.webp` | 違約清算 | The opponent |
+| `clear_win.webp` | 一筆勾銷 | Whoever wins a round by an ordinary hit; half the size, under a second |
+| `clear_lose.webp` | 血本無歸 | Whoever loses it |
 
 ## Finding your way in `js/game.js`
 
