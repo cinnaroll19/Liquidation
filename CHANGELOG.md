@@ -19,6 +19,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- The Hard AI plays much better: it strafes instead of standing still, steps out of the way of bullets, borrows the bow when two arrows finish the round, keeps away from an opponent who holds arrows, and remembers within a match whether you like to borrow. It sees no more than you do. Easy and Normal are exactly as before
 - **Protocol 25.** Both contracts open after 5 seconds instead of 8. Before, somebody was already down to 3 health in every second round when borrowing became possible, and on hard one round in five was over
 - The storage fee is paid at most three times a round. Hiding with a contract did not win more rounds, but one in five of them took longer than 40 seconds
 - The camera flash charges for 0.35 s first. Turning away was always meant to be the counter, but nobody could do it in time
