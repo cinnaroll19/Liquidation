@@ -175,6 +175,7 @@ test('input: a skill pressed during a short pause fires when the pause ends', T,
   const v = await visitor(t, { width: 844, height: 390 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
   const press = (hold, s = 1) => p.evaluate(([hold, s]) => { const m = CD.Game.sim, S = m.S, q = S.p[0]; q.hero = 0; q.cds = [0, 0]; S.smokes[0] = null; window.cast = 0; if (!m.spied) { m.spied = true; const f = m.emit; m.emit = function (e, x) { if (e === 'smoke') cast++; return f.call(this, e, x); }; } q.stun = hold; document.getElementById('bSk' + s).click(); return [cast, q.stun > 0]; }, [hold, s]);
   assert.deepEqual(await press(.25), [0, true], 'not during the pause'); await p.waitForFunction(() => cast > 0); assert.deepEqual(await p.evaluate(() => [cast, CD.Game.sim.S.p[0].stun, CD.Game.sim.S.p[0].cds[1] > 0]), [1, 0, true]);
+  await press(.25); await p.evaluate(() => { const end = performance.now() + 900; while (performance.now() < end); }); await p.waitForFunction(() => cast > 0, null, { timeout: 8000 });   // a slow phone: the picture stops for longer than the pause lasts
   assert.deepEqual(await press(1.2), [0, true]); assert.equal(await p.textContent('#toast'), '無法行動中，技能未施放', 'a long one says so'); await p.waitForFunction(() => !(CD.Game.sim.S.p[0].stun > 0)); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => cast), 0); assert.deepEqual(v.errors, []);
 });
 

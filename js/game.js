@@ -3841,7 +3841,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
   /* 技能鍵（s = 第幾個）：越嶺往移動方向，沒在走就往面向；要瞄準的技能，電腦打游標處，手機可拖曳、輕點則朝目前面向 */
   function useSkill(s, t) {
     const S = G(); if (!playing() || S.phase !== 'play') return; const p = S.p[me], id = CD.HEROES[p.hero].k[s], K = CD.SK[id]; if (p.cds[s] > 0) return toast(TX.no.skill(K.n, Math.ceil(p.cds[s])));
-    { const w = Math.max(p.stun || 0, p.cast || 0); if (w > 0) { if (w <= .5) In.skq = { s, t, end: performance.now() + w * 1000 + 250 }; else toast(TX.no.held); return; } } // 短暫停頓中（例如扛著原契走出傳送艙）按的技能先記著，一能動就放；以前是默默吃掉
+    { const w = Math.max(p.stun || 0, p.cast || 0); if (w > 0) { if (w <= .5) In.skq = { s, t, end: S.time + w + .25 }; else toast(TX.no.held); return; } } // 短暫停頓中（例如扛著原契走出傳送艙）按的技能先記著，一能動就放；以前是默默吃掉
     if (p.root > 0 && (id === 'dash' || id === 'rewind' || id === 'swap')) return toast(TX.no.rootMove);
     if (id === 'dash') { const m = Math.hypot(In.x, In.z) > .1, d = m ? { x: In.x, z: In.z } : { x: Math.cos(p.face), z: Math.sin(p.face) }; if (p.carry) return toast(TX.no.carry.dash); if (mode === 'client') In.dash = d; else order({ a: 'skill', s, x: d.x, z: d.z }); return; }
     if (id === 'smoke' && !t && !In.mouse && p.hp < CD.MAXHP) t = { x: p.pos.x + p.vx * .4, z: p.pos.z + p.vz * .4 }; // 手機受傷時輕點：直接丟在腳下補血
@@ -4150,7 +4150,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     if (sd > 0) advance(sd); netTick(raf);
     const S = G(); if (!S) return;
     if (mode === 'menu') { View.frame(S, 0, dt, null, true); return; }
-    updAim(dt); trackBack(S, dt); rearArc(S, dt); if (In.skq) { const q = In.skq, p = S.p[me]; if (S.phase !== 'play' || !p.alive || performance.now() > q.end) In.skq = null; else if (!(p.stun > 0) && !(p.cast > 0)) { In.skq = null; useSkill(q.s, q.t); } } if (In.skA) In.skA = In.skd ? skillAt() : null; In.pt -= dt; if (In.pt <= 0) { In.pt = .12; hintPath(S); }
+    updAim(dt); trackBack(S, dt); rearArc(S, dt); if (In.skq) { const q = In.skq, p = S.p[me]; if (S.phase !== 'play' || !p.alive) In.skq = null; else if (!(p.stun > 0) && !(p.cast > 0)) { In.skq = null; useSkill(q.s, q.t); } else if (S.time > q.end) In.skq = null; /* 照遊戲時間算：畫面卡住時不會把它丟掉 */ } if (In.skA) In.skA = In.skd ? skillAt() : null; In.pt -= dt; if (In.pt <= 0) { In.pt = .12; hintPath(S); }
     View.frame(S, me, dt, In); Vfx.tick(dt); hud(S, dt); MM.draw(S, dt); worldTags(S, dt); if (guide && sim) Tut.pulse(dt); Ban.tick(Math.min(.5, real)); // 橫幅照實際時間收，畫面再慢也不會賴著不走
   }
 
