@@ -57,6 +57,20 @@ Borrowing early is riskier, because the rival is still healthy enough to come an
 
 So a careless loan is now a mistake, and a loan next to the contract still pays, if only just: these last two are within the margin of error. We prefer that to 8 seconds, where the decision often came too late to matter. The normal AI still borrows carelessly on purpose, to give the player something to punish.
 
+## The teleporters of Vault Zero
+
+The entrances used to stand 5.8 tiles from the contracts and the exits 2.8 tiles from the other one. Whoever won the first contract reached the second in 1.45 s, while walking takes 2.10 s, so one fight often decided both. The entrances now stand in the corners on the players' own side and the exits where the entrances were: 2.80 s from one contract to the other. From the spawn, a teleporter is still as fast as walking (2.17 s).
+
+About 760 to 813 rounds per column, the same AI on both sides:
+
+| | Hard, before | Hard, after | Awake, before | Awake, after |
+|---|---|---|---|---|
+| Both contracts used by one player | 11.5% | 8.3% | 6.8% | 3.8% |
+| The first to use a contract wins | 67.4% | 60.5% | 63.0% | 56.5% |
+| Teleports per round | 0.51 | 0.16 | 0.58 | 0.15 |
+
+A share near 60% is uncertain by ±3.5 points. The length of a round did not change. `tests/maps.test.mjs` keeps every built-in map from getting such a short cut again.
+
 ## The storage fee is paid three times a round at most
 
 Carrying a contract heals 1 every 2 seconds. A special AI picked one up whenever it could, ran, and healed to full before it fought. It met the ordinary AI of the same difficulty, every hero pair from both sides (78 to 156 matches each).

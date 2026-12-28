@@ -16,6 +16,12 @@ for (const t of Maps.TEMPLATES) test(`${t.name}: valid, reachable and fair`, () 
   for (const k of ['gun', 'shield']) assert.ok(Math.abs(cost(0, k) - cost(1, k)) < .51, `${k}: ${cost(0, k)} vs ${cost(1, k)}`);
 });
 
+/* Whoever wins the first contract must not get a head start on the second one */
+for (const t of Maps.TEMPLATES.filter(t => t.g.some(r => r.includes('M')))) test(`${t.name}: a teleporter is no short cut between the contracts`, () => {
+  const M = Maps.compile(Maps.normalize(t)), S = CD.newState(M), walk = (a, b) => CD.pathCost(S, a, b, { nt: 1 }), { gun, shield } = M.items; CD.setTerrain(S, [], M.crates);
+  for (const [a, b] of [[gun, shield], [shield, gun]]) for (const q of M.tps) assert.ok(walk(a, q.a) + walk(q.b, b) > walk(a, b) + 3, `${walk(a, q.a) + walk(q.b, b)} vs ${walk(a, b)}`);
+});
+
 /* [minimum obstacles %, maximum %, open rows, mid-range %, 5×5 areas], from README「地圖規格」 */
 const LIMIT = { '零號清算所': [3.8, 5.5, 7, 48, 12], '殘潮碼頭': [3.8, 6, 6, 45, 8], '未竟高樓': [3.8, 6, 6, 45, 8], '熄燈暗市': [3.8, 6, 6, 45, 8], '末班地鐵站': [3.8, 6, 6, 45, 8] };
 for (const [name, [lo, hi, rows, mid, flat]] of Object.entries(LIMIT)) test(`${name}: open enough to fight in`, () => {
