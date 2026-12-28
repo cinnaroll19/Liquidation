@@ -20,6 +20,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- Shorting a contract, a liquidation, the last hit of a round and the end of a match are staged: a short freeze, a push of the camera, one inverted frame of black, ivory and red, and drained colours in which only red and gold survive. Being shorted closes in on you with a heartbeat that gets faster until the 2.5 seconds are over. A liquidation splits the screen along a falling price line and stamps it. The match closes with 1.25 seconds of widescreen before the result; Enter, a click or a tap skips it. New synthesised sounds go with it, and everything else is quieter for 120 ms. Only the picture and the sound changed, not the rules. With reduced motion only the stamp and the words fade in
 - **Protocol 28.** A teleporter takes you when you stop on it, not when you run across. The entrances of the Zero Clearing House stand in passages one tile wide, so whoever ran along the edge of the map was sent away without wanting to. Stopping for 0.08 s is enough, pushing against the wall counts, and the label says so
 - **Protocol 27.** Runes appear after 6 seconds instead of 9, and 5 seconds after the last one was taken instead of 14. A player who is 2 health behind sees the next one early, with its place and kind; the leader sees it only once it is there. Before, more than half of the time after the first 9 seconds passed with nothing on the map to go for
 - **Protocol 26.** The hourglass altar works in every round: stand on it for 2 seconds instead of 3 and both your skills are ready at once. Open debts still move by 3 seconds. Before, it did nothing unless somebody had borrowed, yet the game said that debts had changed. A label now says what it does, and the message only names what happened
@@ -35,6 +36,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - Three weaker heroes got stronger, nobody got weaker. Tow man: both cooldowns 9 → 7.5 s, and a towed rival is slowed for 1.2 s. Firefighter: cooldowns 8 → 6.5 s and 10 → 8 s, and a rival hit by the hose cannot shoot for 0.8 s. Courier: cooldowns 12 → 10 s and 5.5 → 4.8 s
 
 ### Fixed
+- While you were being liquidated, the seconds stuck out of the debt card on phones and in English
 - Labels in the arena keep clear of the health bars, the buttons, the minimap and the cards. They move the shortest way out, and where that is too far an arrow at the edge shows the direction instead
 - While you carry a contract, the hint at the bottom says what the keys do now (equip, put down, hide) instead of offering to carry it
 - English: the buttons of the training panel are no longer cut off, and the name of the hero on the stand stays on one line and away from "Drag to turn"

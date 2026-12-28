@@ -23,11 +23,13 @@
 <!-- ════════ 對戰 HUD ════════ -->
 <div id="post" aria-hidden="true"></div>
 <div id="pfl" aria-hidden="true"></div>
+<div id="imp" hidden aria-hidden="true"></div>
 <div id="glx" role="alert" hidden><b data-t="glx"></b><span id="glxP"></span><button id="glxB" class="btn" data-t="glxB" hidden></button></div>
 <pre id="dbg" hidden></pre>
 <div id="hud" hidden>
   <div id="edge"></div>
-  <div id="liq" hidden aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="1" d="M-2 22L10 18L17 26L25 20L33 33L40 28L47 44L53 40L60 63L66 58L74 84L80 80L90 104"/><path pathLength="1" d="M-2 22L10 18L17 26L25 20L33 33L40 28L47 44L53 40L60 63L66 58L74 84L80 80L90 104"/></svg><div id="liqS"></div></div>
+  <div id="liq" hidden aria-hidden="true"><svg id="liqV" preserveAspectRatio="none"></svg><div id="liqS"></div><div id="liqD"></div></div>
+  <div id="cut" aria-hidden="true"></div>
   <div id="arc" aria-hidden="true"></div>
   <div id="stick" aria-hidden="true"><div id="stickB"><i id="stickK"></i></div></div>
 
@@ -155,6 +157,7 @@
 <div id="qf" hidden role="status"></div>
 
 <!-- ════════ 選單 ════════ -->
+<div id="fin" hidden aria-hidden="true"><i class="fv"></i><i class="lb"></i><i class="lb lo"></i><i class="bl"></i><div id="finT"><b id="finB"></b><u></u><small id="finS"></small></div></div>
 <div id="menu" class="scr">
   <div class="card" id="vMain" hidden>
     <div class="ttl"><div class="lock"><img src="icons/logo.jpg" width="224" height="224" alt=""><i></i><div><h1 data-t="title"></h1><p class="sub" data-t="sub"></p></div></div><button id="bOpts" data-i="gear" data-tl="opts"><span id="idTag"></span></button></div>

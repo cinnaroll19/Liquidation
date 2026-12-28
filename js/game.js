@@ -1491,15 +1491,26 @@
     }`;
   const BLUR_FS = 'uniform sampler2D tA;uniform vec2 uD;varying vec2 vU;void main(){vec4 c=texture2D(tA,vU)*.227;c+=(texture2D(tA,vU+uD*1.385)+texture2D(tA,vU-uD*1.385))*.316;c+=(texture2D(tA,vU+uD*3.231)+texture2D(tA,vU-uD*3.231))*.0703;gl_FragColor=c;}';
   const BRIGHT_FS = 'uniform sampler2D tA;varying vec2 vU;void main(){vec3 c=texture2D(tA,vU).rgb;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.72,1.05,m),1.);}';
-  /* 合成：柔光、暗部偏冷亮部偏暖、暮色暗角 */
-  const COMP_FS = `uniform sampler2D tA,tB,tC,tD;uniform float uS,uT;uniform vec3 uF;varying vec2 vU;
+  /* 合成：柔光、暗部偏冷亮部偏暖、暮色暗角。衝擊鏡頭另外加：uX 橫向撕裂、uG 脫色（紅與金留著）、uK 壓暗、uI 閃幀（只剩黑、亮部色 uJ、紅） */
+  const COMP_FS = `uniform sampler2D tA,tB,tC,tD;uniform float uS,uT,uX,uN,uG,uK,uI;uniform vec3 uF,uJ;varying vec2 vU;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){
-      vec2 k=(vU-.5)*uS;vec3 c=texture2D(tA,vU).rgb;if(uS>.0004)c=vec3(texture2D(tA,vU+k).r,c.g,texture2D(tA,vU-k).b);
+      vec2 p=vU;
+      #ifdef FX
+      if(uX>.0005){float b=floor(vU.y*38.);p.x+=(h(vec2(b,uN))-.5)*uX*step(.5,h(vec2(uN,b*1.7)));}
+      #endif
+      vec2 k=(vU-.5)*uS;vec3 c=texture2D(tA,p).rgb;if(uS>.0004)c=vec3(texture2D(tA,p+k).r,c.g,texture2D(tA,p-k).b);
       c+=texture2D(tB,vU).rgb*.26+texture2D(tC,vU).rgb*.32+texture2D(tD,vU).rgb*.36;
       c=min(c,vec3(1.));float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.05);c*=mix(vec3(.92,.98,1.10),vec3(1.06,1.01,.93),smoothstep(.08,.55,l));c=mix(c,c*c*(3.-2.*c),.28);
       float v=length((vU-.5)*vec2(1.1,1.));c=mix(c,c*vec3(.34,.42,.52),smoothstep(.46,.98,v)*.8);
-      c+=uF;c+=(h(vU+fract(uT))-.5)*.014;gl_FragColor=vec4(c,1.);
+      c+=uF;
+      #ifdef FX
+      if(uG>.004){float y=dot(c,vec3(.3,.59,.11)),q=max(smoothstep(.2,.42,c.r-max(c.g,c.b)),smoothstep(.28,.5,min(c.r,c.g)-c.b)*step(.6,c.r));vec3 m=(mix(vec3(y),c,.15)-.42)*1.14+.42;c=mix(c,mix(m,c,q),uG);}
+      c*=1.-uK*(.55+.45*smoothstep(.15,.8,v));
+      if(uI>.5){float a=0.;for(int i=0;i<9;i++){vec3 s=texture2D(tA,vec2(.2+.3*float(i-(i/3)*3),.2+.3*float(i/3))).rgb;a+=dot(s,vec3(.3,.59,.11));}
+        float y=dot(c,vec3(.3,.59,.11)),t=clamp(a/9.*1.25,.10,.5);c=mix(mix(vec3(.03,.02,.022),uJ,smoothstep(t,t*1.5,y)),vec3(.83,.165,.125),smoothstep(.18,.36,c.r-max(c.g,c.b)));}
+      #endif
+      c+=(h(vU+fract(uT))-.5)*.014;gl_FragColor=vec4(c,1.);
     }`;
 
   /* ── 建模器：把很多小零件合併成一個幾何體，整張地圖只要幾次 draw call ──
@@ -1555,7 +1566,7 @@
   const DUE_N = 96; CD.DUE_HOT = 3.5; // 倒數環切成幾段；剩幾秒開始轉紅（負債卡用同一個數字）
   const View = CD.View = {
     ok: false, w: 1, h: 1, yaw: 0, yawI: 0, yaw0: .36, q: 0, t: 0, shake: 0, hitstop: 0, slow: 0, flash: 0, fc3: [0, 0, 0],
-    orbit: false, follow: false, zf: 1, span: [15.8, 12.8], cut: true, C: null, box: [0, 0, 0, 0], zoom: 1, panX: 0, panY: 0, touch: false, spin: 0,
+    rate: .3, orbit: false, follow: false, zf: 1, span: [15.8, 12.8], cut: true, C: null, box: [0, 0, 0, 0], zoom: 1, panX: 0, panY: 0, touch: false, spin: 0,
 
     init() {
       this.cv = $('cv');
@@ -2260,14 +2271,15 @@
       this.bl = [0, 1, 2].map(() => [mk(), mk()]);
       const sm = (fs, u) => new THREE.ShaderMaterial({ vertexShader: FULL_VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false }), T = () => ({ value: null });
       this.mBr = sm(BRIGHT_FS, { tA: T() }); this.mBl = sm(BLUR_FS, { tA: T(), uD: { value: new THREE.Vector2() } });
-      this.mCo = sm(COMP_FS, { tA: T(), tB: T(), tC: T(), tD: T(), uS: { value: 0 }, uT: { value: 0 }, uF: { value: new THREE.Vector3() } });
+      this.mCo = sm(COMP_FS, { tA: T(), tB: T(), tC: T(), tD: T(), uS: { value: 0 }, uT: { value: 0 }, uF: { value: new THREE.Vector3() }, uX: { value: 0 }, uN: { value: 0 }, uG: { value: 0 }, uK: { value: 0 }, uI: { value: 0 }, uJ: { value: new THREE.Vector3() } });
+      this.mCx = this.mCo.clone(); this.mCx.uniforms = this.mCo.uniforms; this.mCx.defines = { FX: 1 };   // 演出專用的版本：平常的畫面不必付這些計算
       this.fs = new THREE.Scene(); this.fcam = new THREE.Camera(); this.fq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mBr); this.fq.frustumCulled = false; this.fs.add(this.fq);
     },
     pass(m, t) { this.fq.material = m; this.r.setRenderTarget(t); this.r.render(this.fs, this.fcam); },
     draw() {
       const r = this.r;
       const post = this.P.bloom, F = CALM || post ? 0 : Math.min(.6, this.flash); if (F !== this.fk0) { this.fk0 = F; const e = $('pfl'); e.style.opacity = F.toFixed(2); if (F) e.style.background = 'rgb(' + this.fc3.map(v => v * 255 | 0) + ')'; }
-      if (!post) { r.setRenderTarget(null); r.render(this.sc, this.cam); this.dc = r.info.render.calls; this.tc = r.info.render.triangles; return; }
+      this.skin(post); if (!post) { r.setRenderTarget(null); r.render(this.sc, this.cam); this.dc = r.info.render.calls; this.tc = r.info.render.triangles; return; }
       r.setRenderTarget(this.rt); r.render(this.sc, this.cam); this.dc = r.info.render.calls; this.tc = r.info.render.triangles;
       this.mBr.uniforms.tA.value = this.rt.texture; this.pass(this.mBr, this.bl[0][0]);
       this.bl.forEach(([a, b], i) => {
@@ -2276,8 +2288,9 @@
         u.tA.value = b.texture; u.uD.value.set(0, 1 / b.height); this.pass(this.mBl, a);
       });
       const u = this.mCo.uniforms; u.tA.value = this.rt.texture; u.tB.value = this.bl[0][0].texture; u.tC.value = this.bl[1][0].texture; u.tD.value = this.bl[2][0].texture;
-      u.uS.value = this.shake * .007; u.uT.value = this.t % 10; u.uF.value.fromArray(this.fc3).multiplyScalar(this.flash);
-      this.pass(this.mCo, null);
+      const m = this.im; u.uS.value = this.shake * .007 + m.ab.v; u.uX.value = m.tr.v; u.uN.value = Math.floor(performance.now() / 34) % 89; u.uG.value = m.g.v; u.uK.value = m.k.v; u.uI.value = m.inv > 0 ? 1 : 0; u.uJ.value.fromArray(m.ink);
+      u.uT.value = this.t % 10; u.uF.value.fromArray(this.fc3).multiplyScalar(this.flash);
+      this.pass(m.inv > 0 || m.g.v > .004 || m.k.v > .001 || m.tr.v > .0005 ? this.mCx : this.mCo, null);
     },
     resize() {
       const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight, P = this.P, pr = Math.min(devicePixelRatio || 1, this.set.pr), on = P.bloom, k = 1;
@@ -2300,7 +2313,7 @@
     /* 預熱：先把所有特效都畫一次，著色器和模型不會等到第一槍才編譯 */
     prime() {
       const hid = [], cnt = []; this.sc.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.isInstancedMesh && !o.count) { cnt.push(o); o.count = 1; } });
-      this.camera(0); this.r.shadowMap.needsUpdate = true; this.r.compile(this.sc, this.cam); this.draw(); hid.forEach(o => { o.visible = false; }); cnt.forEach(o => { o.count = 0; });
+      this.camera(0); this.r.shadowMap.needsUpdate = true; this.r.compile(this.sc, this.cam); this.im.k.v = .01; this.draw(); this.im.k.v = 0; this.draw(); hid.forEach(o => { o.visible = false; }); cnt.forEach(o => { o.count = 0; });
     },
 
     /* —— 鏡頭 —— box = 畫面四邊要讓給介面的像素 [左, 右, 上, 下] */
@@ -2331,10 +2344,12 @@
       let C = this.C; if (!C || this.cut || !this.follow) C = this.C = t;
       else { const k = 1 - Math.exp(-dt * 9), q = 1 - Math.exp(-dt * 6); C.x += (t.x - C.x) * k; C.z += (t.z - C.z) * k; C.y += (t.y - C.y) * q; for (const n of ['d', 'sx', 'sy']) C[n] += (t[n] - C[n]) * q; }
       this.cut = false;
-      const d = C.d, Z = this.zoom, s = CALM ? 0 : this.shake * this.shake; this.jt = (this.jt || 0) + dt * 60; const j = k => Math.sin(this.jt * k) * s;
-      this.cam.position.set(C.x - f[0] * d + j(1.13) * .42, C.y - f[1] * d + j(1.71) * .34, C.z - f[2] * d + j(1.37) * .42);
-      this.cam.lookAt(C.x + j(.93) * .16, C.y + j(1.53) * .16, C.z); this.cam.rotateZ(j(1.91) * .02);
-      this.cam.setViewOffset(this.w * Z, this.h * Z, (this.w * Z - this.w) / 2 + C.sx * Z + this.panX, (this.h * Z - this.h) / 2 + C.sy * Z + this.panY, this.w, this.h);
+      const m = this.im, d = C.d, Z = this.zoom * (1 + m.z.v), pl = m.p.v, s = CALM ? 0 : this.shake * this.shake; this.jt = (this.jt || 0) + dt * 60; const j = k => Math.sin(this.jt * k) * s;
+      let ox = 0, oz = 0; if (pl > .001 && m.at) { ox = (m.at.x - C.x) * pl; oz = (m.at.z - C.z) * pl; const n = Math.hypot(ox, oz); if (n > m.reach) { ox *= m.reach / n; oz *= m.reach / n; } } // 衝擊鏡頭：往目標拉過去
+      const X = C.x + ox, Q = C.z + oz, sk = this.zoom * (1 - pl), drop = m.d * Math.exp(-13 * m.dt) * Math.cos(38 * m.dt), tilt = m.r * Math.min(1, m.rt * 22) * Math.exp(-4.2 * m.rt) * Math.cos(6.5 * m.rt);
+      this.cam.position.set(X - f[0] * d + j(1.13) * .42, C.y - f[1] * d + j(1.71) * .34, Q - f[2] * d + j(1.37) * .42);
+      this.cam.lookAt(X + j(.93) * .16, C.y + j(1.53) * .16, Q); this.cam.rotateZ(j(1.91) * .02 + tilt);
+      this.cam.setViewOffset(this.w * Z, this.h * Z, (this.w * Z - this.w) / 2 + C.sx * sk + this.panX, (this.h * Z - this.h) / 2 + C.sy * sk + this.panY + m.lift * this.h * pl - drop, this.w, this.h);
       this.cam.updateMatrixWorld(); this.sc.fog.density = .30 / (d + 6);
       // 太陽跟著鏡頭走，但位置對齊陰影貼圖的像素，影子邊緣才不會閃爍
       const sz = go ? 16 : Math.max(16, Math.ceil(W * .7)), sc = this.sun.shadow.camera; if (sc.right !== sz) { sc.left = -sz; sc.right = sz; sc.top = sz * .9; sc.bottom = -sz * .9; sc.updateProjectionMatrix(); } // 看全圖時陰影範圍跟著放大
@@ -2360,6 +2375,30 @@
     leap(i, a, b) { this.pl[i].jp = { a: { x: a[0], y: a[1], z: a[2] }, b: { x: b[0], y: b[1], z: b[2] }, t: 0, T: .75 }; }, // 重排命盤的殘影
     wave(x, z, c, sp = 8) { const i = this.wv = (this.wv + 1) % 6; this.fu.uW.value[i].set(x, z, this.t, sp); this.cl.set(c); this.fu.uC.value[i].set(this.cl.r, this.cl.g, this.cl.b); },
     bump(k) { this.shake = Math.min(1, Math.max(this.shake, k)); },
+    /* —— 衝擊鏡頭 —— 推近、傾斜、頓幀、慢動作、閃幀、脫色都走這裡。只動畫面，不碰模擬；「減少動態效果」時整個不做。
+       at 目標　zoom 推近幾倍　pull 往目標拉多少（0～1）、reach 最多幾格、lift 目標停在畫面中心上方多少（佔高度）　tilt 傾斜弧度，像彈簧一樣回正　drop 整個畫面往下砸幾像素
+       stop 頓幀秒數　slow 慢動作秒數、rate 慢到幾倍　flash 閃幀秒數、ink 閃幀亮部的顏色　gray 脫色、dark 壓暗（0～1）　ab 色散、tear 橫向撕裂　shake 震動
+       into 幾秒到頂、keep 停幾秒、out 幾秒退回；hold 停在頂點，等 release() */
+    im: Object.assign({ at: null, reach: 0, lift: 0, r: 0, rt: 9, d: 0, dt: 9, inv: 0, last: -1e9, ink: [.86, .83, .77], fresh: false }, ...['z', 'p', 'g', 'k', 'ab', 'tr'].map(k => ({ [k]: { v: 0, a: 0, b: 0, t: 0, i: 0, k: 0, o: 0, on: false } }))),
+    impact(o) {
+      if (CALM) return; const m = this.im, now = performance.now(), q = (n, v) => { if (v === undefined) return; const c = m[n]; Object.assign(c, { a: c.v, b: v, t: 0, i: o.into || .07, k: o.hold ? 1e9 : o.keep === undefined ? .12 : o.keep, o: o.out || .45, on: true }); };
+      if (o.at) { m.at = { x: o.at.x, z: o.at.z }; m.reach = o.reach || 9; m.lift = o.lift || 0; q('p', o.pull === undefined ? .6 : o.pull); } if (o.zoom) q('z', o.zoom - 1); q('g', o.gray); q('k', o.dark); q('ab', o.ab); q('tr', o.tear);
+      if (o.tilt) { m.r = o.tilt; m.rt = 0; } if (o.drop) { m.d = o.drop * Math.min(1, this.h / 700); m.dt = 0; }
+      if (o.flash && now - m.last > 700) { m.inv = o.flash; m.last = now; if (o.ink) m.ink = o.ink; } // 一秒內最多閃一次：連續閃光對光敏感的人有危險
+      if (o.stop) this.hitstop = o.stop; if (o.slow) { this.slow = o.slow; this.rate = o.rate || .3; } if (o.shake) this.bump(o.shake); m.fresh = true;
+    },
+    tickImpact(dt) {
+      const m = this.im; if (m.fresh) { m.fresh = false; dt = 0; } else if (m.inv > 0) m.inv -= dt; m.rt += dt; m.dt += dt; // 設定的那一幀先畫出來才開始計時：畫面慢的裝置也看得到閃幀
+      for (const n of ['z', 'p', 'g', 'k', 'ab', 'tr']) { const c = m[n]; if (!c.on) continue; c.t += dt; const e = c.t - c.i - c.k, s = e / c.o; if (c.t < c.i) { const u = 1 - c.t / c.i; c.v = c.b + (c.a - c.b) * u * u * u; } else if (e <= 0) c.v = c.b; else if (s < 1) c.v = c.b * (1 - s * s * (3 - 2 * s)); else { c.v = 0; c.on = false; } }
+    },
+    release(out = .5) { for (const n of ['z', 'p', 'g', 'k', 'ab', 'tr']) { const c = this.im[n]; if (c.on) Object.assign(c, { a: c.v, b: c.v, t: 0, i: 0, k: 0, o: out }); } },
+    still() { const m = this.im; for (const n of ['z', 'p', 'g', 'k', 'ab', 'tr']) { m[n].on = false; m[n].v = 0; } m.r = m.d = m.inv = 0; m.fresh = false; this.hitstop = this.slow = this.shake = this.flash = 0; },
+    /* 沒有後製的裝置（手機）：脫色、壓暗、閃幀改用 CSS 濾鏡。數值取整，變了才寫 */
+    skin(post) {
+      const m = this.im, inv = !post && m.inv > 0, g = post ? 0 : Math.round(m.g.v * 16) / 16, k = post ? 0 : Math.round(m.k.v * 16) / 16;
+      const f = inv ? 'grayscale(1) brightness(' + (GM && !GM.theme ? 1.25 : 2.3) + ') contrast(4.5)' : g || k ? `saturate(${(1 - .85 * g).toFixed(2)}) contrast(${(1 + .12 * g).toFixed(2)}) brightness(${(1 - .62 * k).toFixed(2)})` : '';
+      if (f !== this.fk1) { this.fk1 = f; this.cv.style.filter = f; const e = $('imp'); if (e.hidden === inv) { e.hidden = !inv; if (inv) e.style.background = 'rgb(' + m.ink.map(v => v * 255 | 0) + ')'; } }
+    },
     tint(c, k) { this.cl.set(c).toArray(this.fc3); this.flash = CALM ? k * .4 : k; },
     shard(x, y, z, c, n, sp, sz = 1, imp) {
       if (this.noP) return; n = Math.min(n, this.sh.cap >> 1);
@@ -2418,8 +2457,8 @@
 
     /* —— 每幀更新 —— all = 不套迷霧（選單展示、回合結束） */
     frame(S, me, rdt, ui, all) {
-      this.perf(rdt);
-      let dt = rdt; if (this.hitstop > 0) { this.hitstop -= rdt; dt = 0; } else if (this.slow > 0) { this.slow -= rdt; dt *= .3; }
+      this.perf(rdt); this.tickImpact(rdt);
+      let dt = rdt; if (this.hitstop > 0) { this.hitstop -= rdt; dt = 0; } else if (this.slow > 0) { dt *= 1 - (1 - this.rate) * Math.min(1, this.slow / .15); this.slow -= rdt; } // 慢動作最後 0.15 秒平順回到原速
       this.t += dt; this.uT.value = this.t; const wt = Tex('water'); wt.offset.set(this.t * .016 % 1, this.t * .035 % 1); // 河水緩慢流動
       this.shake = Math.max(0, this.shake - rdt * 1.7); this.flash = Math.max(0, this.flash - rdt * 2.6); this.fl.intensity = Math.max(0, this.fl.intensity - rdt * 26);
       all = all || S.phase === 'over' || S.phase === 'match';
@@ -2459,7 +2498,7 @@
       if (o.air && !p.air && show0(o)) { o.land = 1; this.spark(p.pos.x, p.pos.y + .06, p.pos.z, 0xb8a88a, 12, 2.4, 5, .4); if (i === me && ui && !fp) { Snd.step(); this.bump(.16); } } o.air = !!p.air; o.land = Math.max(0, o.land - dt * 6);
       const aim = p.ang;
       let da = (-aim - o.ang) % (Math.PI * 2); if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2; o.ang += da * (1 - Math.exp(-dt * 20));
-      if (p.alive) { o.dead = 0; o.vis = true; } else { o.dead += dt; if (o.dead > (o.imp ? .42 : .02)) o.vis = false; }
+      if (p.alive) { o.dead = 0; o.vis = true; } else { o.dead += dt; if (o.dead > (o.imp ? .38 : .02)) o.vis = false; }
       o.fade += ((seen ? 1 : 0) - o.fade) * (1 - Math.exp(-dt * (seen ? 18 : 9)));
       const show = o.vis && o.fade > .04, veil = p.bk === 'veil' || p.hide > 0, op = o.fade * (fp && i === me && !all ? .5 : veil ? .38 : hid && i === me ? .82 : 1);
       if (!fp) this.uCut.value[i].set(o.pos.x, o.pos.y + .62, o.pos.z, show && p.alive && seen ? o.fade : 0);
@@ -2469,7 +2508,7 @@
       o.base.visible = show; if (show) { this.lie(o.base, o.pos.x, o.pos.z, o.pos.y, t * .25, .045); o.base.material.opacity = op * (p.alive ? .95 : .3); }
       if (o.op !== op) { o.op = op; for (const m of A.mats) { m.opacity = op; m.transparent = op < .99; } }
       const xr = o.fade > .8; if (o.xr !== xr) { o.xr = xr; A.xs.forEach(s => s.visible = xr); }
-      const sq = !p.alive && o.imp ? Math.max(.05, 1 - o.dead * 2.2) : 1, K = 1.22;
+      const sq = !p.alive && o.imp ? Math.max(.05, 1 - o.dead * 2.45) : 1, K = 1.22;
       A.g.position.set(o.pos.x + (o.imp && !p.alive ? Math.sin(t * 90) * .04 : 0), o.pos.y + (.5 - .5 * Math.cos(o.ph)) * .085 * o.hop, o.pos.z);
       const ld = o.land * .16; A.g.scale.set((sq + ld) * K, (1 + (1 - sq) * .8 - ld) * K, (sq + ld) * K); A.g.rotation.y = o.ang + (p.stun > 0 ? Math.sin(t * 9) * .5 : 0); const ca = Math.cos(o.ang), sa = Math.sin(o.ang), fw = lx * ca - lz * sa, sd = lx * sa + lz * ca; A.b.rotation.x = sd;
       A.b.rotation.z = -fw - (p.carry ? .16 : 0) + (p.air ? .14 : 0) + (p.stun > 0 ? Math.sin(t * 7) * .14 : 0); A.cape.rotation.z = -(.05 + .5 * o.hop + (p.air ? .5 : 0) + Math.sin(t * 2.1 + i) * .04 + Math.sin(o.ph) * .07 * o.hop); A.cape.rotation.x = Math.sin(t * 1.7 + i) * .04 - sd * .8; A.L.rotation.z = Math.sin(o.ph) * .85 * o.hop; A.R.rotation.z = -Math.sin(o.ph) * .85 * o.hop;
@@ -2664,7 +2703,7 @@
       document.documentElement.style.setProperty(name, 'url(' + cv2(w, h, x => { const I = x.createImageData(w, h); for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) { const t = Math.hypot(((k + .5) / w - cx) / rx, ((j + .5) / h - cy) / ry); let n = 0; while (n < st.length && st[n][0] < t) n++; const a = st[Math.max(0, n - 1)], b = st[Math.min(n, st.length - 1)], u = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; for (let c = 1; c < 5; c++) I.data[i + c - 1] = (a[c] + (b[c] - a[c]) * u) * (c > 3 ? 255 : 1); } x.putImageData(I, 0, 0); }).toDataURL() + ')');
     },
     initGlow() {
-      this.ell('--vig', 128, 128, .5, .5, .74, .78, [[.58, 5, 11, 18, 0], [.84, 5, 11, 18, .3], [1, 4, 9, 15, .58]]); this.ell('--vigR', 96, 96, .5, .46, .7071, .7637, [[.34, 60, 4, 6, 0], [1, 110, 8, 10, .62]]);
+      this.ell('--vig', 128, 128, .5, .5, .74, .78, [[.58, 5, 11, 18, 0], [.84, 5, 11, 18, .3], [1, 4, 9, 15, .58]]); this.ell('--vigR', 96, 96, .5, .46, .7071, .7637, [[.34, 60, 4, 6, 0], [1, 110, 8, 10, .62]]); this.ell('--vigK', 96, 96, .5, .48, .7071, .7071, [[.26, 5, 2, 3, 0], [.66, 5, 2, 3, .78], [1, 3, 1, 2, .97]]); this.ell('--vigH', 96, 96, .5, .48, .7071, .7071, [[.3, 170, 16, 14, 0], [.58, 196, 24, 18, .46], [.8, 170, 16, 14, .86], [1, 120, 8, 10, .96]]);
       for (const [n, r, g, b] of [['--arcA', 255, 176, 64], ['--arcB', 255, 74, 44]]) this.ell(n, 240, 60, .5, 1, .5, 1, [[.77, r, g, b, 0], [.835, r, g, b, 1], [.91, r, g, b, .45], [1, r, g, b, 0]]);
       const n = 72, g = new THREE.BufferGeometry(); for (const [k, m] of [['position', 3], ['color', 3], ['s', 1]]) { const a = new THREE.BufferAttribute(new Float32Array(n * m), m); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
       const m = new THREE.ShaderMaterial({ uniforms: { tA: { value: Tex('glow') }, uH: this.uH = { value: 600 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec3 color;attribute float s;uniform float uH;varying vec3 c;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);p.z+=.6;gl_Position=projectionMatrix*p;gl_PointSize=s*uH/-p.z;}', fragmentShader: 'uniform sampler2D tA;varying vec3 c;void main(){float a=texture2D(tA,gl_PointCoord).a;gl_FragColor=vec4(c*a,1.);}' });
@@ -2931,12 +2970,40 @@
       if (this.t > this.cur.d || (this.q.length && this.t > 1.4)) { const n = this.q.shift(); if (n) this.play(n); else this.clear(); } },
     clear() { this.cur = null; this.q = []; $('banner').classList.remove('on'); $('ledger').classList.remove('dim'); $('expose').classList.remove('dim'); }
   };
-  /* 爆倉特效：違約、做空＝紅線崩落＋戳記；一般戰鬥爆倉只有畫面邊緣一下暗紅 */
+  /* 演出用的計時器：換回合、回選單時一次清掉，遲到的特效不會跑進下一回合 */
+  const Cue = { s: new Set(), at(ms, f) { const t = setTimeout(() => { this.s.delete(t); f(); }, ms); this.s.add(t); }, clear() { for (const t of this.s) clearTimeout(t); this.s.clear(); } };
+  /* 爆倉特效：違約、做空＝崩盤紅線劈過畫面、裂紋炸開、印章砸下（0.30 秒砸中，和鏡頭、聲音對齊）；一般戰鬥爆倉只有畫面邊緣一下暗紅 */
   const Liq = {
-    t: 0,
-    burn(kind) { const e = $('liq'); e.hidden = false; e.classList.remove('on', 'soft'); if (kind) $('liqS').innerHTML = TX.ev.stamp[kind] + '<small>' + TX.en.dead + '</small>'; void e.offsetWidth; cls(e, 'soft', !kind); e.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => this.clear(), kind ? 1600 : 900); },
+    t: 0, HIT: 300,
+    /* 紅線和裂紋照實際像素畫，直式、橫式都不會被拉變形。裂紋是一頭粗一頭尖的細長碎片，每次形狀不同 */
+    draw() {
+      const w = innerWidth, h = innerHeight, cx = w * .52, cy = h * .42, u = Math.min(w, h), n = v => v.toFixed(1), R = Math.random, L = [[-2, 20], [9, 16], [16, 25], [24, 18], [32, 33], [39, 27], [46, 43], [52, 42], [59, 62], [66, 56], [74, 82], [80, 77], [90, 104]].map(([x, y]) => n(x * w / 100) + ' ' + n(y * h / 100)).join('L');
+      const shard = (x, y, a, len, wd, deep) => {
+        const P = [], Q = [], S = 6; let s = ''; for (let i = 0; i <= S; i++) { const t = i / S, j = i && i < S ? (R() - .5) * len * .07 : 0, r = wd * Math.pow(1 - t, .8) + .25, X = x + Math.cos(a) * len * t - Math.sin(a) * j, Y = y + Math.sin(a) * len * t + Math.cos(a) * j; P.push(n(X - Math.sin(a) * r) + ' ' + n(Y + Math.cos(a) * r)); Q.unshift(n(X + Math.sin(a) * r) + ' ' + n(Y - Math.cos(a) * r)); if (deep && i === 2 + (R() * 2 | 0)) s += shard(X, Y, a + (R() < .5 ? -1 : 1) * (.5 + R() * .35), len * .3, wd * .5, false); }
+        return s + '<path d="M' + P.concat(Q).join('L') + 'Z"/>';
+      };
+      let k = ''; for (const a of [-78, -28, 96, 148, 232]) k += shard(cx, cy, (a + (R() - .5) * 22) * Math.PI / 180, Math.hypot(w, h) * (.4 + R() * .26), u * .0052, true);
+      const v = $('liqV'); v.setAttribute('viewBox', '0 0 ' + w + ' ' + h); v.innerHTML = '<g style="transform-origin:' + n(cx) + 'px ' + n(cy) + 'px">' + k + '</g><path class="ln bk" pathLength="1" d="M' + L + '"/><path class="ln" pathLength="1" d="M' + L + '"/>';
+      let c = ''; for (let i = 0; i < 18; i++) { const a = R() * 6.283, d = u * (.16 + R() * .3); c += `<i style="--x:${n(Math.cos(a) * d * 1.5)}px;--y:${n(Math.sin(a) * d)}px;--r:${(R() * 720 - 360) | 0}deg;left:${n(50 + Math.cos(a) * 14)}%;top:${n(Math.sin(a) * 5)}%;width:${n(3 + R() * 8)}px;height:${n(1 + R() * 2)}px"></i>`; } $('liqD').innerHTML = c; // 極細的紅黑碎屑
+    },
+    burn(kind) { const e = $('liq'); e.hidden = false; e.classList.remove('on', 'soft'); if (kind) { this.draw(); $('liqS').innerHTML = '<b>' + TX.ev.stamp[kind] + '</b>' + (TX.en.dead ? '<small>' + TX.en.dead + '</small>' : ''); } void e.offsetWidth; cls(e, 'soft', !kind); e.classList.add('on'); clearTimeout(this.t); this.t = setTimeout(() => this.clear(), kind ? 2050 : 900); },
     clear() { clearTimeout(this.t); const e = $('liq'); e.hidden = true; e.classList.remove('on'); }
   };
+  /* 整場分出勝負：1.25 秒的收帳鏡頭，再進結算。點一下或按 Enter 可以跳過 */
+  const Fin = {
+    on: false, w: 0, t0: 0,
+    run(w) {
+      this.clear(); const S = G(), win = w === me, e = $('fin'), q = S.p[w].pos, T = TX.fin[win ? 'win' : 'lose']; Ban.clear(); Liq.clear(); this.on = true; this.w = w; this.t0 = performance.now(); $('finB').textContent = T[0]; $('finS').textContent = T[1];
+      e.hidden = false; e.className = win ? 'win' : 'lose'; void e.offsetWidth; e.classList.add('on'); document.body.classList.add('fin'); View.impact({ at: q, pull: 1, reach: 30, lift: .13, zoom: 1.22, gray: win ? .55 : .8, dark: win ? .42 : .55, into: .5, hold: true }); if (!document.hidden) { if (win) Snd.winFin(); else Snd.loseFin(); buzz(win ? [30, 60, 90] : 160); }
+      if (!win) Cue.at(340, () => View.impact({ drop: 9 })); Cue.at(CALM ? 900 : 1250, () => this.end());
+    },
+    /* 隔一下才換頁：手指放開的那一下不會順便按到結算頁的按鈕 */
+    skip() { if (!this.on || this.skp || performance.now() - this.t0 < 250) return; this.skp = true; Cue.at(90, () => this.end()); },
+    end() { if (!this.on) return; const w = this.w; this.clear(); View.release(.6); if (mode !== 'menu' && mode !== 'edit' && G() && G().phase === 'match') showEnd(w); },
+    clear() { this.skp = false; if (!this.on) return; this.on = false; $('fin').hidden = true; $('fin').className = ''; document.body.classList.remove('fin'); }
+  };
+  /* 把所有演出收乾淨：鏡頭、脫色、慢動作、疊層、寬銀幕、心跳、排好的計時器 */
+  function calmDown() { Cue.clear(); Fin.clear(); Liq.clear(); View.still(); Snd.heartOff(); In.hb = 0; In.lq = false; In.cutAt = null; $('cut').className = ''; cls($('edge'), 'liq', false); }
   let toastT = 0;
   function toast(m, s = 1.8) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), s * 1000); }
   function pop(x, y, z, s, c, big) {
@@ -2968,7 +3035,7 @@
       for (const d of p.debts) {
         const e = document.createElement('div'), w = owed(S, d, mine), n = SHORT[d.k]; e.className = 'debt ' + d.k;
         e.innerHTML = '<div class="r"><b></b><span class="t"></span></div><div class="bar"><i></i></div><p class="do"></p>';
-        e.querySelector('b').textContent = NAME[d.k] + (d.st === 'liq' ? HT.liqTag : '');
+        { const b = e.querySelector('b'), q = d.st === 'liq' && HT.liqTag.match(/^([\s・·]*)(.*)$/); if (q) b.innerHTML = '<span>' + NAME[d.k] + q[1] + '</span>' + q[2]; else b.textContent = NAME[d.k]; }
         const a = e.querySelector('.do'); a.textContent = drill ? HT[mine ? 'my' : 'his'][w](n) : HT[mine ? 'myS' : 'hisS'][w]; if (mine ? w === 'liq' : w === 'at' || w === 'foe' || w === 'me') a.classList.add('hot'); el.appendChild(e);
       }
     }
@@ -3024,6 +3091,11 @@
       const c = (cd / CD.SK[k].cd * 100).toFixed(0) + '%'; if (memo.get(id + 'k') !== c) { memo.set(id + 'k', c); setCd(id, c); }
     });
   }
+  /* 被做空：黑色從四邊往中央壓，紅色跟著心跳。剩越少壓得越裡面、跳得越快；每秒最多 2.5 下，不會變成閃爍 */
+  function choke(dt, k) {
+    In.hb = (In.hb || 0) + dt / (.86 - .46 * k); if (In.hb >= 1) { In.hb %= 1; Snd.heart(k); if (k > .5) buzz(14); }
+    const f = In.hb, u = CALM ? .4 : Math.exp(-f * 7) + (f > .3 ? .22 * Math.exp(-(f - .3) * 9) : 0), s = $('edge').style; s.setProperty('--a', (.6 + .32 * k).toFixed(2)); s.setProperty('--b', (.26 + .2 * k + .54 * u).toFixed(2)); s.setProperty('--z', (CALM ? .7 : .82 - .25 * k - .06 * u).toFixed(3));
+  }
   function hud(S, dt) {
     const p = S.p[me], o = S.p[1 - me];
     { const k = CD.HEROES[p.hero].k, on = S.phase === 'play' && p.alive && p.cds[1] <= 0; In.swp = on && k[1] === 'swap' && !p.carry ? CD.swapTarget(S, me, In.skA && In.skA.k === 'swap' ? In.skA : In.mouse && In.aim ? In.aim : null) : null; const b = on && k[1] === 'bull' ? CD.bullPath(S, me) : null; In.bp = b && Math.max(...b.n) ? b : null; In.bl = In.bp && b.big ? b.c.map((c, j) => ({ x: c % S.M.W + b.d[0] * b.n[j], z: ((c / S.M.W) | 0) + b.d[1] * b.n[j] })) : null; } // 換牌會換到誰、牆會推到哪
@@ -3040,10 +3112,11 @@
     const XT = HT.bad, BT = HT.buff, sl = p.alive && p.slow > 0, mu = p.alive && p.mute > 0; const ot = !p.alive ? '' : p.stun > 0 && S.phase === 'play' ? XT.stun(p.stun.toFixed(1)) : p.blur > 0 ? XT.blur(p.blur.toFixed(1)) : p.drow > 0 ? XT.drow(p.drow.toFixed(1)) : p.jam ? XT.jam : CD.oiled(S, p) && !(p.sure > 0) ? XT.oil : ''; cls($('snare'), 'on', sl || mu || !!ot); if (ot) put('snare', ot); else if (mu) put('snare', XT.mute(p.mute.toFixed(1))); else if (sl) put('snare', p.root > 0 ? XT.root(p.root.toFixed(1)) : XT.slow);
     const bk = p.alive && p.bk ? CD.RUNES.indexOf(p.bk) : -1; const OB = [['cast', 'suture', BT.cast, '#7affc0'], ['par', 'parry', BT.par, '#ffb060'], ['sure', 'ontime', BT.sure, '#ffc040'], ['audit', 'audit', BT.audit, '#ffe27a'], ['zoom', 'zoom', BT.zoom, '#c0a8ff'], ['dose', 'numb', BT.dose, '#74f0b0']].find(q => bk < 0 && p.alive && p[q[0]] > 0); if (OB) { cls($('buff'), 'on', true); put('buff', CD.icon(OB[1]) + OB[2] + ' ' + p[OB[0]].toFixed(1), 'innerHTML'); if (memo.get('bkc') !== OB[1]) { memo.set('bkc', OB[1]); $('buff').style.setProperty('--c', OB[3]); } } const bo = !OB && bk < 0 && p.alive && (p.boost > 0 || p.surge > 0), sg = p.surge > p.boost; cls($('buff'), 'on', bk >= 0 || bo || !!OB); if (bo) { put('buff', sg ? CD.icon('surge') + BT.surge + ' ' + p.surge.toFixed(1) : CD.icon('haste') + BT.boost + ' ' + p.boost.toFixed(1), 'innerHTML'); if (memo.get('bkc') !== (sg ? 8 : 9)) { memo.set('bkc', sg ? 8 : 9); $('buff').style.setProperty('--c', sg ? '#9ad8ff' : TINT.shield); } } if (bk >= 0) { put('buff', CD.icon(RIC[bk]) + (bk === 1 ? BT.ext : [BT.haste, '', BT.veil, BT.sight][bk] + ' ' + p.bt.toFixed(1)), 'innerHTML'); if (memo.get('bkc') !== bk) { memo.set('bkc', bk); $('buff').style.setProperty('--c', RCS[bk]); } }
     // 自己的債剩 4 秒內：紅框＋心跳加速
-    let low = 9, dl = null; for (const d of p.debts) if (d.t < low) { low = d.t; dl = d; } cls($('edge'), 'liq', !!dl && dl.st === 'liq');
-    const hot = S.phase === 'play' && p.alive && low < 4; if (hot !== In.hot) { In.hot = hot; $('edge').style.display = hot ? 'block' : 'none'; } if (hot) $('edge').style.opacity = ((.25 + .5 * (1 - low / 4)) * (.7 + .3 * Math.sin(performance.now() / 90))).toFixed(2);
+    let low = 9, dl = null; for (const d of p.debts) if (d.t < low) { low = d.t; dl = d; } const lq = !!dl && dl.st === 'liq' && S.phase === 'play' && p.alive; if (lq !== !!In.lq) { In.lq = lq; In.hb = 1; if (!lq) Snd.heartOff(); cls($('edge'), 'liq', lq); }
+    if (lq) choke(dt, clamp(1 - low / LIQ, 0, 1));
+    const hot = S.phase === 'play' && p.alive && low < 4; if (hot !== In.hot) { In.hot = hot; $('edge').style.display = hot ? 'block' : 'none'; } if (hot) $('edge').style.opacity = lq ? 1 : ((.25 + .5 * (1 - low / 4)) * (.7 + .3 * Math.sin(performance.now() / 90))).toFixed(2);
     if (hot && dl.st === 'open' && low > 2 && In.due !== S.round && !drill) { In.due = S.round; Ban.show([TX.lore.due, ET.due[dl.k](Math.ceil(low), CD.LATE)], TN.warn, { d: 1.8, key: 'due' }); }
-    In.bt = (In.bt || 0) - dt; if (hot && In.bt <= 0) { const k = 1 - low / 4; Snd.beat(k); In.bt = .78 - .52 * k; }
+    In.bt = (In.bt || 0) - dt; if (hot && !lq && In.bt <= 0) { const k = 1 - low / 4; Snd.beat(k); In.bt = .78 - .52 * k; }
     const id = idx(S.M, p.cell); if (In.lastCell !== id) { if (S.phase === 'play' && p.alive) Snd.step(); In.lastCell = id; }
   }
   /* 背後警示：對手在視線外開槍（紅），或手機沒瞄準時從背後貼近（橘），畫面邊緣亮起一道朝著他的弧光 */
@@ -3146,6 +3219,9 @@
   /* 天火：長弓命中處從天而降的一道雷 */
   function sky(b, c) { const y = gy(b.x, b.z), t = { x: b.x + rand(-1, 1), y: b.y + 6, z: b.z + rand(-1, 1) }; View.bolt(t, b, 0xffffff, .035, .26, .35, 6); View.bolt(t, b, c, .07, .34, .3, 6); View.rune('scorch', b.x, y, b.z, 0, .5, .8, 2.8, 0, .95); View.rune('rune', b.x, y, b.z, c, .3, 1.9, .7, 1.5); View.fl.position.set(b.x, b.y + .8, b.z); View.fl.color.set(c); View.fl.intensity = 6; }
   function dashFx(q) { Snd.dash(); buzz(12); View.jet(q.pos.x, q.pos.y - .3, q.pos.z, Math.atan2(-q.dz, -q.dx), 0xb8f0a0, 16, 5, 1.2, .3, .4); View.wave(q.pos.x, q.pos.z, 0x2a5a70, 9); }
+  /* 最後一擊：金白色斜切光痕從擊倒的位置掃過去 */
+  function slash(q) { const e = $('cut'); In.cutAt = q; Cue.at(500, () => { In.cutAt = null; }); trackCut(); e.className = ''; void e.offsetWidth; e.className = 'on'; }
+  function trackCut() { const q = In.cutAt, p = View.proj(q.x, q.y + .5, q.z), s = $('cut').style; s.left = p.x.toFixed(1) + 'px'; s.top = p.y.toFixed(1) + 'px'; } // 鏡頭正在推近，光痕要跟著目標走
   function onEvent(e) {
     const S = G(); if (!S) return;
     const quiet = mode === 'menu', fx = !document.hidden, X = quiet ? MUTE : Snd, B = (t, c, o) => { if (!quiet) Ban.show(t, c, Object.assign({ key: /^(go|omen|open|round)$/.test(e.e) ? '' : e.e + (e.k === undefined ? '' : e.k) + (e.p === me ? '+' : '') }, o)); };
@@ -3156,7 +3232,7 @@
       case 'round':
         In.cut = null; In.ping = null; In.echo = {}; In.rear = null; View.cut = true; View.bu.forEach(o => { o.g.visible = false; }); View.pl.forEach(o => { o.imp = false; o.jp = null; });
         if (mode === 'client') for (const k of GOODS2) S.know[me][k] = { st: 'gone' };
-        if (!quiet) { Ban.clear(); Liq.clear(); } break;
+        if (!quiet) { Ban.clear(); calmDown(); } break;
       case 'go': if (e.o) CD.TUNE.open = e.o; if ($('toast').textContent === TX.no.wait) $('toast').classList.remove('on'); // 倒數時按出來的「回合尚未開始」不留到開打後
         X.go(); B([ET.go[0], drill ? '' : (S.M.alts ? ET.goMap : ET.goAt)(CD.TUNE.open)], Y, { d: S.M.alts ? 2 : 1.6 }); if (fx) View.wave(CX, CZ, 0x8a6a30, 10); break;
       case 'shot': {
@@ -3193,7 +3269,7 @@
       }
       case 'short': {
         X.crush(); buzz([80, 60, 160]); const y = gy(c[0], c[2]);
-        if (fx) { View.rune('pact', c[0], y, c[2], COL.rd, 2.6, .12, .5, 2); View.rune('rune', c[0], y, c[2], 0xff8a3a, .3, 3.4, .9, 1); View.rune('scorch', c[0], y, c[2], 0, .8, 1.05, 3.2, 0, .95); View.shard(c[0], y + .8, c[2], COL[e.k], 70, 5.2, 1); View.spark(c[0], y + .8, c[2], COL.rd, 60, 6); View.spark(c[0], y + .8, c[2], 0xffa040, 30, 4, 3, .8); View.wave(c[0], c[2], 0x8a1a10, 12); View.bump(.9); View.hitstop = .06; if (!quiet) View.tint(COL.rd, .32); }
+        if (fx) { View.rune('pact', c[0], y, c[2], COL.rd, 2.6, .12, .5, 2); View.rune('rune', c[0], y, c[2], 0xff8a3a, .3, 3.4, .9, 1); View.rune('scorch', c[0], y, c[2], 0, .8, 1.05, 3.2, 0, .95); View.shard(c[0], y + .8, c[2], COL[e.k], 70, 5.2, 1); View.spark(c[0], y + .8, c[2], COL.rd, 60, 6); View.spark(c[0], y + .8, c[2], 0xffa040, 30, 4, 3, .8); View.wave(c[0], c[2], 0x8a1a10, 12); View.bump(.9); if (quiet) View.hitstop = .06; else if (CALM) View.tint(COL.rd, .32); else View.impact({ at: { x: c[0], z: c[2] }, pull: .45, reach: 2.6, zoom: 1.16, tilt: (c[0] < S.p[me].pos.x ? 1 : -1) * .028, stop: .11, flash: .05, ink: [.74, .12, .09], gray: .7, ab: .011, tear: .022, into: .05, keep: .09, out: .34 }); }
         if (mine) B(ET.shorted(SHORT[e.k]), TN.liq, { pri: 3, alarm: true, d: 2.5 }); else B(ET.shortBy(SHORT[e.k], ai()), TN.short, { pri: 3, d: 2.6, en: E.short, lore: quiet ? '' : TX.lore.short }); break;
       }
       case 'take': X.take(); if (fx) { const q = COL[e.k]; View.rune('rune', P.x, P.y, P.z, q, .3, 1.6, .7, 1); View.column(P.x, P.y, P.z, q, .4, .6); View.spark(P.x, P.y + .6, P.z, q, 30, 3); } B([ET.take(who(e.p), SHORT[e.k]), e.k === 'gun' ? ET.takeGun : ET.takeShield], mine ? A : R); break;
@@ -3214,15 +3290,20 @@
       }
       case 'die': {
         const o = View.pl[e.p], boom = c === 'gun' || c === 'shield'; o.imp = boom; o.dead = 0; if (boom) X.boom(); else X.die(); if (mine) buzz(220); if (!fx) break; const at = { ...P }, col = boom ? COL.rd : COL.p[e.p];
-        const go = () => { View.shard(at.x, at.y + .55, at.z, COL.p[e.p], boom ? 120 : 80, boom ? 7 : 5, 1.1); View.spark(at.x, at.y + .6, at.z, col, 90, boom ? 8 : 6); View.ring(at.x, at.y, at.z, col, boom ? 5 : 2.4, .7, .8); View.rune('rune', at.x, at.y, at.z, boom ? 0xff8a3a : col, .3, boom ? 3.6 : 2, 1, 1); View.rune('scorch', at.x, at.y, at.z, 0, .7, boom ? 1.5 : .8, 3.5, 0, .95); if (boom) { View.column(at.x, at.y, at.z, COL.rd, 1, .9); const ax = View.axes().r; for (let i = -2; i < 3; i++) if (i) setTimeout(() => { const x = at.x + ax[0] * i * .62, z = at.z + ax[1] * i * .62; View.column(x, at.y, z, i & 1 ? 0xff3a28 : COL.rd, .2, .95 - .1 * (i + 2)); View.shard(x, at.y + 1.5 - .25 * (i + 2), z, 0xff4a34, 7, 1.6, .8); }, 60 * (i + 2)); /* 一排往下掉的紅柱 */ View.spark(at.x, at.y + .5, at.z, 0xffa040, 50, 5, 4, 1); } View.wave(at.x, at.z, boom ? 0x8a1a10 : 0x5a4a30, 14); View.bump(1); View.hitstop = .05; if (!drill) View.slow = .9; if (!quiet) { View.tint(boom ? COL.rd : 0xffffff, .3); if (boom) Liq.burn(e.sh ? 'short' : 'late'); else if (mine) Liq.burn(); } };
-        if (boom) { View.rune('pact', at.x, at.y, at.z, COL.rd, 2.4, .1, .46, 3); View.shard(at.x, at.y + .55, at.z, COL.rd, 60, 0, .8, 2.6); setTimeout(go, 430); } else go(); break;
+        const show = !quiet && !drill, go = () => { View.shard(at.x, at.y + .55, at.z, COL.p[e.p], boom ? 120 : 80, boom ? 7 : 5, 1.1); View.spark(at.x, at.y + .6, at.z, col, 90, boom ? 8 : 6); View.ring(at.x, at.y, at.z, col, boom ? 5 : 2.4, .7, .8); View.rune('rune', at.x, at.y, at.z, boom ? 0xff8a3a : col, .3, boom ? 3.6 : 2, 1, 1); View.rune('scorch', at.x, at.y, at.z, 0, .7, boom ? 1.5 : .8, 3.5, 0, .95); if (boom) { View.column(at.x, at.y, at.z, COL.rd, 1, .9); const ax = View.axes().r; for (let i = -2; i < 3; i++) if (i) Cue.at(60 * (i + 2), () => { const x = at.x + ax[0] * i * .62, z = at.z + ax[1] * i * .62; View.column(x, at.y, z, i & 1 ? 0xff3a28 : COL.rd, .2, .95 - .1 * (i + 2)); View.shard(x, at.y + 1.5 - .25 * (i + 2), z, 0xff4a34, 7, 1.6, .8); }); /* 一排往下掉的紅柱 */ View.spark(at.x, at.y + .5, at.z, 0xffa040, 50, 5, 4, 1); } View.wave(at.x, at.z, boom ? 0x8a1a10 : 0x5a4a30, 14); View.bump(1); if (quiet || CALM || !show) { View.hitstop = .05; if (!drill) { View.slow = .9; View.rate = .3; } if (!quiet) View.tint(boom ? COL.rd : 0xffffff, .3); }
+          if (quiet) return; const L = (at.x < View.C.x ? 1 : -1);
+          if (boom) { if (show) Ban.clear(); // 三拍：① 凝結＋閃幀 ② 慢動作脫色、紅線劈過、畫面往下砸 ③ 印章
+            Liq.burn(e.sh ? 'short' : 'late'); if (show) { View.fx(.07); /* 碎片先飛出來一點再定格 */ View.impact({ at, pull: .85, reach: 9, zoom: 1.3, tilt: L * .042, stop: .15, slow: 1.05, rate: .22, flash: .06, ink: [.86, .83, .77], gray: .95, dark: .18, into: .06, keep: .62, out: .55 }); Cue.at(150, () => { View.impact({ drop: 20 }); View.bump(.75); }); }
+            Cue.at(Liq.HIT, () => { View.impact({ drop: 11, ab: .008, into: .02, keep: .02, out: .2 }); View.bump(.5); buzz([50, 30, 30]); });
+          } else { if (mine) Liq.burn(); if (show) { View.impact({ at, pull: .55, reach: 5, zoom: 1.16, stop: .1, slow: .75, rate: .3, gray: mine ? .8 : .25, dark: mine ? .25 : .08, keep: .4, out: .45 }); if (!mine && !CALM) slash(at); } } };
+        if (boom) { View.rune('pact', at.x, at.y, at.z, COL.rd, 2.4, .1, .46, 3); View.shard(at.x, at.y + .55, at.z, COL.rd, 60, 0, .8, 2.9); if (show) Cue.at(200, () => View.impact({ ab: .016, tear: .02, into: .17, keep: .02, out: .06 })); /* 爆開前 0.18 秒：色散越來越重 */ Cue.at(380, go); } else go(); break;
       }
       case 'over': {
         if (e.w < 0) { B(ET.draw, TN.dead, { pri: 4, d: 3, en: E.dead }); break; }
         const L = who(1 - e.w), owe = c === 'gun' || c === 'shield', w = !owe ? (ET.why[c] ? ET.why[c](L) : '') : e.sh ? ET.why.short(L, SHORT[c]) : ET.why.late(L, TX.thing[c]), win = e.w === me;
-        B([win ? ET.won : ET.lost, w], win ? TN.win : TN.dead, { pri: 4, d: 3.1, en: win ? E.win : E.dead, lore: !win && owe ? TX.lore.broke : '' }); break;
+        const say = d => B([win ? ET.won : ET.lost, w], win ? TN.win : TN.dead, { pri: 4, d, en: win ? E.win : E.dead, lore: !win && owe ? TX.lore.broke : '' }); if (owe && !quiet && !drill) Cue.at(1000, () => say(2.3)); else say(3.1); break; // 爆倉：等印章砸下來才宣布結果
       }
-      case 'match': if (!quiet) setTimeout(() => { if (mode !== 'menu' && mode !== 'edit' && G() && G().phase === 'match') showEnd(e.w); }, 350); break;
+      case 'match': if (!quiet) { calmDown(); Fin.run(e.w); } break;
       case 'toast': { const t = mode === 'client' ? CD.local(e.m, Net.quick) : e.m; if (mine && !quiet && t) { toast(t); X.no(); } break; }
       case 'warn': {
         const g = SHORT[e.k]; const w = ai(); if (e.how === 'steal') B(ET.warn.steal(w, g), Y, { pri: 2, d: 2.2 });
@@ -3488,6 +3569,7 @@
     const typing = e => e.target && /INPUT|TEXTAREA/.test(e.target.tagName);
     addEventListener('keydown', e => {
       if (typing(e)) { if (e.key === 'Enter' && e.target.id === 'inCode') $('bGo').click(); return; }
+      if (Fin.on && (e.key === 'Enter' || e.code === 'Escape')) { e.preventDefault(); if (!e.repeat) Fin.skip(); return; }
       if (e.code === 'Escape' && !e.repeat && Ov.id) return Ov.close();
       if (e.code === 'Escape' && !e.repeat && mode !== 'menu' && mode !== 'edit') { if (Lay.on) return Lay.close(false); if (!$('vPause').hidden && !$('menu').hidden) view(null); else if (playing()) pause(); return; }
       if (e.key === 'Enter' && !e.repeat && shown('vEnd') && !Ov.id && document.activeElement.tagName !== 'BUTTON' && !$('bAgain').disabled) { e.preventDefault(); $('bAgain').click(); return; }
@@ -3503,6 +3585,7 @@
       }
       if (readKeys()) order(inCmd());
     });
+    $('fin').addEventListener('pointerup', () => Fin.skip());
     addEventListener('keyup', e => { K[e.code] = false; if (playing() && readKeys()) order(inCmd()); });
     addEventListener('blur', () => { for (const k in K) K[k] = false; In.f = false; if (playing()) { readKeys(); order(inCmd()); } });
 
@@ -3659,7 +3742,7 @@
     const S = G(); if (!S) return;
     if (mode === 'menu') { View.frame(S, 0, dt, null, true); return; }
     updAim(dt); trackBack(S, dt); rearArc(S, dt); if (In.skA) In.skA = In.skd ? skillAt() : null; In.pt -= dt; if (In.pt <= 0) { In.pt = .12; hintPath(S); }
-    View.frame(S, me, dt, In); hud(S, dt); MM.draw(S, dt); worldTags(S, dt); if (guide && sim) Tut.pulse(dt); Ban.tick(Math.min(.5, real)); // 橫幅照實際時間收，畫面再慢也不會賴著不走
+    View.frame(S, me, dt, In); if (In.cutAt) trackCut(); hud(S, dt); MM.draw(S, dt); worldTags(S, dt); if (guide && sim) Tut.pulse(dt); Ban.tick(Math.min(.5, real)); // 橫幅照實際時間收，畫面再慢也不會賴著不走
   }
 
   /* 自訂按鍵（手機）：每顆鍵存成「中心在安全範圍裡的比例＋倍率」，直向、橫向各一套；沒改過就用預設排法。
@@ -3819,8 +3902,8 @@
   }
   function reset() {
     memo.clear(); Ban.clear(); for (const k in K) K[k] = false; Object.assign(In, { x: 0, z: 0, f: false, sel: false, arc: null, aim: null, path: null, cut: null, lock: false, stick: null, shot: null, drag: false, ping: null, echo: {}, rear: null, adv: false, due: 0, dash: null, chg: 0, hold: false, lead: null, far: 0, skd: null, skA: null, hist: [], ht: 0, back: null, look: { x: 0, z: 0 } }); $('bFire').classList.remove('aim'); $('bFireK').style.transform = '';
-    $('stick').classList.remove('on'); $('stickB').style.cssText = $('stickK').style.cssText = ''; again = [false, false]; $('toast').classList.remove('on'); $('edge').style.opacity = 0; Liq.clear();
-    View.hitstop = View.slow = 0; View.zoom = 1; View.panX = View.panY = 0; View.orbit = View.follow = false; View.cut = true; View.turned = false; last = performance.now(); Buf.clear(); Pred.clear(); MM.k = '';
+    $('stick').classList.remove('on'); $('stickB').style.cssText = $('stickK').style.cssText = ''; again = [false, false]; $('toast').classList.remove('on'); $('edge').style.opacity = 0; calmDown(); Snd.cut();
+    View.zoom = 1; View.panX = View.panY = 0; View.orbit = View.follow = false; View.cut = true; View.turned = false; last = performance.now(); Buf.clear(); Pred.clear(); MM.k = '';
   }
   function clearTags() { sweepBars(); sweepBars(); for (const k in tags) tags[k].live = false; sweepTags(); sweepPtrs(); sweepPtrs(); }
 
@@ -3990,13 +4073,13 @@
     }
   };
   function showEnd(w) {
-    const S = G(); const win = w === me; $('endT').textContent = win ? NT.win : NT.lose; $('endE').textContent = win ? TX.en.win : TX.en.lose; cls($('vEnd'), 'lost', !win); $('endS').textContent = S.score[me] + ' : ' + S.score[1 - me];
+    Fin.clear(); const S = G(); const win = w === me; $('endT').textContent = win ? NT.win : NT.lose; $('endE').textContent = win ? TX.en.win : TX.en.lose; cls($('vEnd'), 'lost', !win); $('endS').textContent = S.score[me] + ' : ' + S.score[1 - me];
     $('endP').textContent = win ? '' : TX.lore.lose; $('endP').hidden = win; // 獲勝不加旁白
     { // 因果帳本統計
       const a = S.tally[me], b = S.tally[1 - me], pc = t => t.shot ? NT.pct(t.hit, t.shot, Math.min(100, Math.round(t.hit / t.shot * 100))) : '0'; $('endMe').textContent = Id.me || TX.you; $('endWho').textContent = foe();
       $('endL').innerHTML = [[a.borrow, b.borrow], [a.settle, b.settle], [a.short, b.short], [pc(a), pc(b)], [a.best, b.best], [a.snipe, b.snipe]].map((r, i) => '<tr><th scope="row">' + NT.tally[i] + '</th><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
     }
-    Review.show(); $('stEnd').hidden = true; $('bAgain').disabled = false; $('eEd').hidden = !fromEditor; $('bNext').hidden = mode === 'solo' || !Net.quick; again = [false, false]; view('vEnd');
+    Review.show(); $('stEnd').hidden = true; $('bAgain').disabled = false; $('eEd').hidden = !fromEditor; $('bNext').hidden = mode === 'solo' || !Net.quick; again[me] = false; if (again[1 - me]) status('stEnd', 'ok', NT.rematch); view('vEnd'); // 對手可能在收帳鏡頭時就按了再戰，不能清掉
   }
   /* 比完之後斷線（或分出勝負的那一刻）：結算和回顧照樣看得到，只是不能再戰 */
   function stayEnd(w) {

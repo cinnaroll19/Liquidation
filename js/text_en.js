@@ -34,6 +34,7 @@
       broke: 'You have nothing left to pay with.',
       lose: 'You overdrew your own future.'
     },
+    fin: { win: ['LIQUIDATION', 'The claim stands'], lose: ['BANKRUPT', 'Account closed'] },
     en: { adv: '', debt: '', ok: '', short: '', late: '', dead: '', win: '', lose: '' },
 
     sk: {

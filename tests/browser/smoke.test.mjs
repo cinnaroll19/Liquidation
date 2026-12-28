@@ -62,6 +62,44 @@ test('phone, landscape: touch controls fit on the screen', T, async t => {
   assert.deepEqual(v.errors, []);
 });
 
+/* The staging of a liquidation and of the end of a match. It must leave nothing behind, and must never touch the match itself. */
+const clean = p => p.evaluate(() => { const m = CD.View.im, $ = i => document.getElementById(i); return { cam: [m.z.v, m.p.v, m.g.v, m.k.v, CD.View.hitstop, CD.View.slow].every(v => v <= 0), look: getComputedStyle($('cv')).filter, ink: $('imp').hidden, stamp: $('liq').hidden, wide: $('fin').hidden && !document.body.classList.contains('fin'), beat: $('edge').classList.contains('liq') }; });
+const CLEAN = { cam: true, look: 'none', ink: true, stamp: true, wide: true, beat: false };
+const alone = p => p.evaluate(() => { const s = CD.Game.sim; s.bots = [null, null]; s.warp(s.S.p[0], { x: 9, z: 9 }); s.warp(s.S.p[1], { x: 14, z: 9 }); });
+
+test('staging: a short, the countdown and the liquidation, then a clean next round', T, async t => {
+  const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
+  await p.evaluate(() => { const s = CD.Game.sim, q = s.S.items.gun; s.open(); s.borrow(0, 'gun'); s.warp(s.S.p[1], { x: q.x, z: q.z }); s.cmd(1, { a: 'use' }); });
+  await p.waitForFunction(() => document.getElementById('edge').classList.contains('liq') && +getComputedStyle(document.getElementById('edge')).getPropertyValue('--z') < 1);
+  await p.waitForFunction(() => !document.getElementById('liq').hidden && document.querySelectorAll('#liqV g path').length >= 5 && CD.View.im.z.v > .2);
+  assert.match(await p.textContent('#liqS'), /做空爆倉/);
+  await p.evaluate(() => { CD.Game.sim.S.pt = .05; }); await p.waitForFunction(() => CD.Game.state.round === 2); await p.waitForTimeout(300);
+  assert.deepEqual(await clean(p), CLEAN); assert.deepEqual(v.errors, []);
+});
+
+test('staging: the closing shot leads to the result, can be skipped, and skipping never presses a button', T, async t => {
+  const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
+  const end = w => p.evaluate(w => { const s = CD.Game.sim; s.S.score = w ? [0, 4] : [4, 0]; s.kill(s.S.p[1 - w], 'pistol', false); s.S.pt = .05; }, w), shot = () => p.waitForFunction(() => !document.getElementById('fin').hidden), result = () => p.evaluate(() => !document.getElementById('menu').hidden && !document.getElementById('vEnd').hidden);
+  await end(0); await shot(); assert.equal(await p.textContent('#finB'), '清算成立'); assert.equal(await result(), false);
+  await p.waitForFunction(() => !document.getElementById('vEnd').hidden && !document.getElementById('menu').hidden); await p.waitForFunction(() => CD.View.im.z.v === 0); assert.deepEqual(await clean(p), CLEAN);   // by itself
+  await p.click('#bAgain'); await playing(p); await alone(p);
+  await end(1); await shot(); assert.equal(await p.textContent('#finB'), '宣告破產'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+  assert.deepEqual([await result(), await p.evaluate(() => CD.Game.state.phase)], [true, 'match'], 'Enter shows the result and does not start a rematch');
+  await p.click('#bAgain'); await playing(p); await alone(p);
+  const b = await p.evaluate(() => { const m = CD.Game.sim; m.S.score = [4, 0]; return [innerWidth / 2, innerHeight * .7]; }); await end(0); await shot(); await p.waitForTimeout(300); await p.mouse.click(...b); await p.waitForTimeout(700);
+  assert.deepEqual([await result(), await p.evaluate(() => CD.Game.state.phase)], [true, 'match']);
+  await p.click('#bAgain'); await playing(p); await alone(p); await end(0); await shot(); await p.evaluate(() => CD.Game.menu()); await p.waitForTimeout(1500);   // leaving in the middle
+  assert.deepEqual([await result(), await p.evaluate(() => CD.Game.mode)], [false, 'menu']); assert.deepEqual(await clean(p), CLEAN); assert.deepEqual(v.errors, []);
+});
+
+test('staging: with reduced motion only the stamp and the words are left', T, async t => {
+  const v = await visitor(t, { width: 640, height: 360 }), p = await v.ctx.newPage(); await p.emulateMedia({ reducedMotion: 'reduce' }); p.on('pageerror', e => v.errors.push(e.message)); await p.goto(base); await p.click('#bSolo'); await playing(p); await alone(p);
+  await p.evaluate(() => { window.peak = { z: 0, inv: 0, r: 0, g: 0 }; const f = CD.View.draw; CD.View.draw = function () { const m = this.im; peak.z = Math.max(peak.z, m.z.v); peak.inv = Math.max(peak.inv, m.inv); peak.r = Math.max(peak.r, Math.abs(m.r)); peak.g = Math.max(peak.g, m.g.v); return f.call(this); }; const s = CD.Game.sim; s.S.score = [4, 0]; s.kill(s.S.p[1], 'gun', true); });
+  await p.waitForFunction(() => !document.getElementById('liq').hidden); await p.evaluate(() => { CD.Game.sim.S.pt = .4; });
+  await p.waitForFunction(() => !document.getElementById('vEnd').hidden && !document.getElementById('menu').hidden);
+  assert.deepEqual(await p.evaluate(() => window.peak), { z: 0, inv: 0, r: 0, g: 0 }); assert.deepEqual(v.errors, []);
+});
+
 /* A tester's browser painted `transparent` inside CSS gradients as solid black: the vignette became a black ellipse over the arena and the round
    buttons turned into black discs. Do the same to our style sheet and check that the arena and the button icons can still be seen. */
 const blackGradients = css => css.replace(/\{([^{}]*gradient[^{}]*)\}/g, (m, d) => '{' + d.split(';').filter(q => !/mask/.test(q)).map(q => /gradient/.test(q) ? q.replace(/transparent|rgba\([^)]*,\s*0(\.0+)?\)/g, '#000') : q).join(';') + '}');
@@ -239,7 +277,9 @@ test('two tabs: the review of the rounds, a rematch, and a rival who leaves afte
   assert.equal(h.n, 1); assert.equal(g.n, 1); assert.match(h.k, /勝.*對手遭重擊擊倒/); assert.match(g.k, /敗.*你遭重擊擊倒/); assert.match(h.h, /原契解封前就分出勝負/);
   await guest.click('#bAgain'); await host.waitForFunction(() => !document.getElementById('stEnd').hidden); await host.click('#bAgain');
   await both(P, () => CD.Game.state?.phase !== 'match' && CD.Game.state.score.join() === '0,0' && document.getElementById('menu').hidden);
+  await guest.evaluate(() => { const i = setInterval(() => { if (CD.Game.state.phase === 'match') { clearInterval(i); CD.Net.send({ t: 'again' }); } }, 10); });
   await finish(); assert.equal((await read(guest)).n, 1, 'the review starts afresh');
+  await host.waitForFunction(() => !document.getElementById('stEnd').hidden && /再戰/.test(document.getElementById('stEnd').textContent)); // asked for while the host still watched the closing shot
   await host.evaluate(() => CD.Game.menu());                     // the result stays on the screen, only the rematch is off
   await guest.waitForFunction(() => document.getElementById('bAgain').disabled && !document.getElementById('vEnd').hidden && /離開/.test(document.getElementById('stEnd').textContent));
   assert.deepEqual(v.errors, []);

@@ -96,7 +96,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 .debt .t { font: 700 22px/1.1 var(--sans); font-variant-numeric: tabular-nums; color: var(--t-debt); }
 .debt .bar { height: 3px; margin: 5px 0; border-radius: 2px; background: rgba(234, 227, 210, .14); overflow: hidden; } .debt .bar i { display: block; height: 100%; background: var(--k); transform-origin: 0 0; }
 .debt p { font-size: 12.5px; line-height: 1.35; color: var(--dim); } .debt .do.hot { color: #FF6A5C; font-weight: 700; }
-.debt.low .t, .debt.liq .t { color: #FF5A4C; } .debt.low .bar i, .debt.liq .bar i { background: var(--hot); } .debt.liq b { color: #FF6A5C; }
+.debt.low .t, .debt.liq .t { color: #FF5A4C; } .debt.low .bar i, .debt.liq .bar i { background: var(--hot); } .debt.liq b { color: #FF6A5C; } .touch .debt.liq b span, :lang(en) .debt.liq b span { display: none; }
 .debt.low { animation: low .5s ease-in-out infinite; } @keyframes low { 50% { border-color: var(--hot); border-left-color: var(--c); box-shadow: inset 0 0 0 30px rgba(212, 42, 32, .22); } }
 
 #count { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 700 clamp(72px, 14vw, 160px)/1 var(--serif); color: var(--ink); text-shadow: 0 3px 0 #07090b, 0 0 30px rgba(234, 227, 210, .28); }
@@ -420,16 +420,41 @@ input.code::placeholder { color: #333A43; }
 /* 編輯器在橫屏手機：工具列縮成一排，提示移到左下角 */
 @media (orientation: landscape) and (max-height: 500px) { #edTools { gap: 4px; align-items: flex-start; } #edTools .tb { min-width: 0; padding: 0 7px; font-size: 13px; } #edTools .tb.wide .ic { display: none; } #edTools > .tb:not(.wide) { min-width: 36px; } #edMsg { position: fixed; left: calc(10px + var(--sl)); bottom: calc(12px + var(--sb)); max-width: 60vw; } }
 
-/* ── 爆倉特效：紅線崩落＋戳記。只在違約、做空爆倉時出現；回合已結束，不擋操作。只動 transform、opacity 和一條描線 */
+/* ── 爆倉特效：崩盤紅線劈過畫面、裂紋炸開、印章砸下。只在違約、做空爆倉時出現；回合已結束，不擋操作。只動 transform、opacity 和描線 */
 #liq { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; } #liq[hidden] { display: none; }
 #liq::before { content: ""; position: absolute; inset: 0; background: var(--vigR) 0 0 / 100% 100%; }
-#liq svg { position: absolute; inset: 0; width: 100%; height: 100%; } #liq path { fill: none; stroke: var(--t-dead); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: bevel; stroke-dasharray: 1; stroke-dashoffset: 1; } #liq path + path { stroke: #ff6a5c; stroke-width: 1; }
-#liqS { position: absolute; left: 50%; top: 34%; text-align: center; transform: translate(-50%, -50%); font: 700 clamp(30px, 5.2vw, 62px)/1.1 var(--serif); letter-spacing: .1em; color: var(--t-dead); text-shadow: 0 2px 0 #1a0204, 0 0 26px rgba(190, 20, 24, .5); white-space: nowrap; } #liqS small { display: block; margin-top: 6px; font: 700 clamp(10px, 1.1vw, 13px)/1.3 var(--sans); letter-spacing: .42em; color: #e9a09a; }
-#liq.on { animation: liqA 1.5s ease-out both; } #liq.on path { animation: liqL .52s cubic-bezier(.5, 0, .9, .5) forwards; } #liq.on #liqS { animation: liqS 1.5s cubic-bezier(.2, .9, .3, 1) both; }
-#liq.soft svg, #liq.soft #liqS { display: none; } #liq.soft.on { animation-duration: .8s; }
-@keyframes liqA { 0% { opacity: 0; } 8%, 68% { opacity: 1; } 100% { opacity: 0; } } @keyframes liqL { to { stroke-dashoffset: 0; } }
-@keyframes liqS { 0%, 26% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } 40% { opacity: 1; transform: translate(-50%, -50%) scale(.97); } 48%, 100% { opacity: 1; transform: translate(-50%, -50%); } }
-@media (prefers-reduced-motion: reduce) { #liq.on path { animation: none; stroke-dashoffset: 0; } #liq.on #liqS { animation: none; } }
+#liq svg { position: absolute; inset: 0; width: 100%; height: 100%; } #liq g { opacity: 0; } #liq g path { fill: #D42A20; stroke: #0d0405; stroke-width: 2.4; paint-order: stroke; }
+#liq .ln { fill: none; stroke: #D42A20; stroke-width: 6; stroke-linejoin: miter; stroke-dasharray: 1; stroke-dashoffset: 1; } #liq .bk { stroke: #0d0405; stroke-width: 12; }
+#liqS { position: absolute; left: 50%; top: 40%; box-sizing: border-box; padding: .2em .42em .26em; text-align: center; transform: translate(-50%, -50%) rotate(-2deg); font: 900 clamp(38px, 6.4vw, 88px)/1.08 var(--serif); letter-spacing: .1em; text-indent: .1em; color: #E8402F; background: rgba(12, 5, 6, .86); border: 5px solid #C9281E; outline: 1.5px solid #C9281E; outline-offset: -11px; white-space: nowrap; } #liqS b { font-weight: inherit; }
+#liqS small { display: block; margin-top: .5em; font: 700 clamp(10px, 1.1vw, 14px)/1.3 var(--sans); letter-spacing: .5em; text-indent: .5em; color: #EAE3D2; } :lang(en) #liqS { font-size: clamp(34px, 5.6vw, 78px); letter-spacing: .04em; text-indent: .04em; }
+#liqD { position: absolute; left: 50%; top: 40%; width: min(60vw, 560px); height: 160px; transform: translate(-50%, -50%); } #liqD i { position: absolute; margin-top: 80px; background: #D42A20; opacity: 0; } #liqD i:nth-child(3n) { background: #14060a; }
+#liq.on { animation: liqA 2s ease-out both; } #liq.on .ln { animation: liqL .2s .13s cubic-bezier(.3, 0, .8, .6) forwards; } #liq.on g { animation: liqC .16s .16s cubic-bezier(.08, .9, .2, 1) both; } #liq.on #liqS { animation: liqS .24s .17s both; } #liq.on #liqD i { animation: liqD .8s .3s cubic-bezier(.1, .7, .3, 1) both; }
+#liq.soft svg, #liq.soft #liqS, #liq.soft #liqD { display: none; } #liq.soft.on { animation: liqA .8s ease-out both; }
+@keyframes liqA { 0% { opacity: 0; } 4%, 74% { opacity: 1; } 100% { opacity: 0; } } @keyframes liqL { to { stroke-dashoffset: 0; } } @keyframes liqC { 0% { opacity: 1; transform: scale(.02); } 100% { opacity: 1; transform: none; } }
+@keyframes liqS { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.3) rotate(-6deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 25% { opacity: 1; } 55% { opacity: 1; transform: translate(-50%, -50%) scale(.93) rotate(-2deg); animation-timing-function: ease-out; } 100% { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg); } }
+@keyframes liqD { 0% { opacity: 1; transform: none; } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 34px)) rotate(var(--r)); } }
+/* 被做空的清算倒數：黑色往中央壓、紅色跟著心跳（大小和濃淡由 choke() 每幀給） */
+#edge.liq { box-shadow: none; overflow: hidden; } #edge.liq::before, #edge.liq::after { content: ""; position: absolute; inset: -45%; background: var(--vigK) 0 0 / 100% 100%; opacity: var(--a, .6); transform: scale(var(--z, .84)); will-change: transform, opacity; } #edge.liq::after { background-image: var(--vigH); opacity: var(--b, .4); }
+/* 最後一擊的斜切光痕 */
+#cut { position: absolute; width: 190vmax; height: 7px; margin: -3.5px 0 0 -95vmax; transform: rotate(-24deg) scaleX(0); opacity: 0; pointer-events: none; background: #F4EFE3; border-block: 2px solid #C8A86B; clip-path: polygon(0 50%, 44% 0, 56% 0, 100% 50%, 56% 100%, 44% 100%); } #cut.on { animation: cut .46s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes cut { 0% { opacity: 1; transform: rotate(-24deg) translateX(-60%) scaleX(.1); } 30% { opacity: 1; transform: rotate(-24deg) scaleX(1); } 100% { opacity: 0; transform: rotate(-24deg) scale(1, .08); } }
+/* 沒有後製的裝置：閃幀的亮部顏色 */
+#imp { position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; } #imp[hidden] { display: none; }
+
+/* ── 整場結束的收帳鏡頭：上下黑邊、刀光、一行字。1.25 秒，點一下或 Enter 跳過 */
+#fin { position: fixed; inset: 0; z-index: 7; overflow: hidden; } #fin[hidden] { display: none; } #fin i { position: absolute; pointer-events: none; } .fin #hud, .fin #tags { opacity: 0; transition: opacity .18s; }
+#fin .lb { left: 0; right: 0; top: 0; height: 8.5vh; background: #050608; transform: translateY(-100%); } #fin .lo { top: auto; bottom: 0; transform: translateY(100%); } #fin.on .lb { transform: none; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+#fin .fv { inset: 0; background: var(--vig) 0 0 / 100% 100%; } #fin.lose .fv { background-image: var(--vigR), var(--vigK); } #fin.on .fv { animation: finV .3s both; }
+#finT { position: absolute; left: 50%; top: 65%; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; color: #EAE3D2; text-shadow: 0 2px 14px rgba(5, 6, 8, .8); } #finT b { display: block; font: 900 clamp(44px, 8vw, 116px)/1.12 var(--serif); letter-spacing: .16em; text-indent: .16em; } #finT u { display: block; height: 1px; margin: .9vh auto 1.4vh; width: 118%; margin-left: -9%; background: #D42A20; transform: scaleX(0); } #finT small { display: block; font: 600 clamp(11px, 1.35vw, 18px)/1.3 var(--sans); letter-spacing: .62em; margin-right: -.62em; }
+:lang(en) #finT b { font-size: clamp(38px, 7.4vw, 108px); letter-spacing: .06em; text-indent: .06em; } :lang(en) #finT small { letter-spacing: .34em; margin-right: -.34em; }
+#fin .bl { left: 50%; top: 44%; width: 220vmax; height: 10px; margin: -5px 0 0 -110vmax; background: #F4EFE3; border-block: 3px solid #A98A4E; clip-path: polygon(0 50%, 40% 0, 60% 0, 100% 50%, 60% 100%, 40% 100%); opacity: 0; } #fin.lose .bl { height: 1px; border: 0; background: repeating-linear-gradient(90deg, #C9281E 0 7vw, transparent 7vw 8.4vw, #C9281E 8.4vw 9vw, transparent 9vw 13vw); clip-path: none; margin-top: 0; }
+#fin.win.on .bl { animation: finB .56s .12s cubic-bezier(.2, .8, .3, 1) both; } #fin.win.on b { animation: finW .34s .3s cubic-bezier(.2, .8, .2, 1) both; } #fin.on u { animation: finU .42s .46s cubic-bezier(.2, .8, .2, 1) both; } #fin.win.on small { animation: finV .3s .56s both; }
+#fin.lose.on .bl { animation: finL .9s .1s steps(1) both; } #fin.lose b { padding: .06em .2em .1em; font-size: clamp(38px, 6.6vw, 94px); color: #E0412F; background: rgba(12, 5, 6, .8); border: 5px solid #A8231B; letter-spacing: .12em; text-indent: .12em; } #fin.lose.on b { animation: finS .3s .16s both; } #fin.lose.on small { animation: finV .3s .5s both; }
+@keyframes finV { from { opacity: 0; } } @keyframes finU { to { transform: none; } }
+@keyframes finB { 0% { opacity: 1; transform: rotate(-27deg) translateX(-62%) scaleX(.08); } 34% { opacity: 1; transform: rotate(-27deg) scaleX(1); } 100% { opacity: 0; transform: rotate(-27deg) translateX(22%) scale(.9, .06); } }
+@keyframes finW { 0% { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-18px); } 100% { opacity: 1; clip-path: inset(-10% -10% -10% -10%); transform: none; } }
+@keyframes finS { 0% { opacity: 0; transform: scale(1.9) rotate(-4deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 60% { opacity: 1; transform: scale(.95) rotate(0deg); } 100% { opacity: 1; transform: none; } } @keyframes finL { 0%, 100% { opacity: 0; } 12% { opacity: .7; transform: translateY(-19vh); } 24% { opacity: 0; } 38% { opacity: .5; transform: translateY(17vh); } 50% { opacity: .15; } 60% { opacity: .6; transform: translateY(6vh); } 72% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #liq.on .ln, #liq.on g, #liq.on #liqD i, #fin .bl, #fin.on .bl, #cut.on { animation: none; display: none; } #liq.on #liqS, #fin.on b { animation: finV .35s both; } #fin.on .lb { transition: none; } #fin.on u { animation: none; transform: none; } }
 
 /* 結算：勝利金白、破產暗紅 */
 .ens { margin: 2px 0 0; font: 700 11px/1.4 var(--sans); letter-spacing: .24em; color: var(--t-win); opacity: .8; } #vEnd #endT, #menu #endT { color: var(--t-win); } #vEnd.lost #endT, #vEnd.lost .ens { color: var(--t-lose); } #vEnd.lost .ens { opacity: 1; }

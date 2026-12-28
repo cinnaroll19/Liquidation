@@ -8,7 +8,7 @@
   const VOL = 0.6;
 
   const S = CD.Audio = {
-    ctx: null, out: null, buf: null, mute: false,
+    ctx: null, out: null, mix: null, raw: null, hb: null, to: null, buf: null, mute: false,
 
     unlock() {
       if (!S.ctx) {
@@ -18,7 +18,7 @@
           const c = S.ctx = new AC(), comp = c.createDynamicsCompressor();
           comp.threshold.value = -14; comp.ratio.value = 6;
           S.out = c.createGain(); S.out.gain.value = S.mute ? 0 : VOL;
-          S.out.connect(comp); comp.connect(c.destination);
+          S.out.connect(comp); comp.connect(c.destination); S.wire();
           S.buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
           const d = S.buf.getChannelData(0);
           for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -29,6 +29,14 @@
     },
     setMute(m) { S.mute = !!m; if (S.ctx) S.out.gain.setTargetAtTime(m ? 0 : VOL, S.ctx.currentTime, 0.02); },
     ready() { return S.ctx && !S.mute && S.ctx.state === 'running'; },
+
+    /* 三條支線都接到總音量：mix 平常的聲音（可以整條壓低）、raw 重擊與印章（壓低時照樣聽得到）、hb 心跳（隨時能停） */
+    wire() { for (const k of ['mix', 'raw', 'hb']) { S[k] = S.ctx.createGain(); S[k].connect(S.out); } S.to = null; },
+    /* 剪斷：已經排好、還沒播完的聲音一起停掉。回選單、開新的一場時用 */
+    cut() { if (!S.ctx) return; const t = S.ctx.currentTime, old = [S.mix, S.raw, S.hb]; for (const g of old) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .015); } S.wire(); setTimeout(() => old.forEach(g => g.disconnect()), 150); },
+    via(g, f) { S.to = g; f(); S.to = null; },
+    /* 重擊前後把其他聲音壓下去 len 秒再放開，重擊才顯得重 */
+    duck(at = 0, len = .12, deep = .1) { if (!S.ready()) return; const g = S.mix.gain, t = S.ctx.currentTime + at; g.cancelScheduledValues(t); g.setTargetAtTime(deep, t, .006); g.setTargetAtTime(1, t + len, .11); },
 
     /* 基本零件：包絡、音調、濾波噪音 */
     env(g, t, a, peak, dur) {
@@ -44,7 +52,7 @@
       S.env(g, t, a, vol, dur);
       let n = o;
       if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); n = f; }
-      n.connect(g); g.connect(S.out); o.start(t); o.stop(t + dur + 0.03);
+      n.connect(g); g.connect(S.to || S.mix); o.start(t); o.stop(t + dur + 0.03);
     },
     noise(type, f0, f1, q, dur, vol, at = 0, a = 0.002) {
       if (!S.ready()) return;
@@ -53,8 +61,18 @@
       f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t);
       f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
       S.env(g, t, a, vol, dur);
-      s.connect(f); f.connect(g); g.connect(S.out); s.start(t, Math.random()); s.stop(t + dur + 0.03);
+      s.connect(f); f.connect(g); g.connect(S.to || S.mix); s.start(t, Math.random()); s.stop(t + dur + 0.03);
     },
+    /* 很低的重擊加一點飽和：手機和筆電的小喇叭放不出 30 Hz，靠多出來的泛音才聽得到 */
+    sub(f0, f1, dur, vol, at = 0) {
+      if (!S.ready()) return;
+      const c = S.ctx, t = c.currentTime + at, o = c.createOscillator(), w = c.createWaveShaper(), g = c.createGain();
+      if (!S.crv) { S.crv = new Float32Array(257); for (let i = 0; i < 257; i++) S.crv[i] = Math.tanh((i / 128 - 1) * 2.2); }
+      w.curve = S.crv; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .7);
+      S.env(g, t, .004, vol, dur); o.connect(w); w.connect(g); g.connect(S.to || S.raw); o.start(t); o.stop(t + dur + .03);
+    },
+    /* 印章砸下來 */
+    thump(at = 0, v = 1) { S.via(S.raw, () => { S.tone('sine', 128, 40, .24, .95 * v, at); S.noise('lowpass', 900, 110, 1, .15, .8 * v, at); S.noise('bandpass', 2100, 900, 3, .04, .3 * v, at); }); },
 
     /* ── 武器與傷害 ── */
     pistol() { S.tone('square', 980, 140, .12, .22); S.tone('sawtooth', 420, 60, .09, .18); S.noise('bandpass', 3200, 700, 1.2, .1, .35); },
@@ -85,23 +103,40 @@
       S.tone('sine', 36, 30, 1.2, .6, 0, .04); S.tone('square', 220, 880, .12, .08); S.noise('bandpass', 160, 60, 4, .9, .35, 0, .1);
     },
     beat(k) { S.tone('sine', 74, 42, .13, .75 + .2 * k); S.tone('sine', 64, 38, .15, .55 + .2 * k, .11); S.tone('square', 1250 + 500 * k, 1250 + 500 * k, .025, .05 + .05 * k); },
+    /* 清算倒數的心跳：一下重、一下輕，k 越接近 1 越急越重。只給負債的人聽，heartOff() 立刻停 */
+    heart(k) { if (!S.ready()) return; S.via(S.hb, () => { S.tone('sine', 66, 36, .17, .8 + .2 * k); S.noise('lowpass', 190, 60, 1, .12, .5); S.tone('sine', 56, 32, .15, .5 + .2 * k, .13); }); },
+    heartOff() { if (!S.ctx || !S.hb) return; const g = S.hb; g.gain.setTargetAtTime(0, S.ctx.currentTime, .02); S.hb = S.ctx.createGain(); S.hb.connect(S.out); setTimeout(() => g.disconnect(), 200); },
     settle() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { S.tone('triangle', f, f, .75 - .08 * i, .24, i * .055); S.tone('sine', f * 2, f * 2, .4, .07, i * .055); }); },
-    crush() { // 做空成功：玻璃碎裂 + 警報
-      S.noise('highpass', 2600, 5200, .8, .3, .8); S.noise('highpass', 5200, 8000, .6, .55, .34, .05);
-      for (let i = 0; i < 13; i++) { const f = 1700 + Math.random() * 4300; S.tone('sine', f, f * .96, .12 + Math.random() * .26, .09, .02 + Math.random() * .36); }
-      for (let i = 0; i < 5; i++) { S.tone('square', 880, 880, .085, .17, .16 + i * .2, .004, 2600); S.tone('square', 622, 622, .085, .17, .26 + i * .2, .004, 2600); }
-      S.tone('sine', 120, 34, .6, .8);
+    crush() { // 做空成功：玻璃脆裂，頓幀結束的那一刻（0.11 秒）落下一記重鼓
+      S.duck(0, .12); S.via(S.raw, () => {
+        S.noise('bandpass', 6200, 1500, 2.2, .32, .95); S.noise('highpass', 5200, 8200, .7, .42, .3, .03);
+        for (let i = 0; i < 12; i++) { const f = 2100 + Math.random() * 4600; S.tone('sine', f, f * .97, .1 + Math.random() * .24, .085, .01 + Math.random() * .3); }
+        S.noise('lowpass', 1100, 70, 1, .16, .8, .11);
+      }); S.sub(104, 32, .62, .9, .11);
     },
-    boom() { // 因果自爆：先倒帶吸入，再爆開
-      if (!S.ready()) return;
+    boom() { // 爆倉：0.3 秒倒吸 → 80 毫秒真空 → 爆發（0.38 秒）→ 印章（0.68 秒）
+      if (!S.ready()) return; S.duck(.29, .12, .02);
       const c = S.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       s.buffer = S.buf; s.loop = true; f.type = 'bandpass'; f.Q.value = 1.4;
-      f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(4200, t + .42);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.85, t + .41); g.gain.linearRampToValueAtTime(.0001, t + .43);
-      s.connect(f); f.connect(g); g.connect(S.out); s.start(t); s.stop(t + .46);
-      S.tone('sawtooth', 50, 740, .42, .22, 0, .3);
-      S.tone('sine', 150, 22, 1.25, 1, .43); S.noise('lowpass', 5200, 60, .6, 1.15, .95, .43); S.noise('highpass', 3000, 900, .5, .4, .3, .45);
+      f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(4200, t + .3);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.8, t + .29); g.gain.linearRampToValueAtTime(.0001, t + .3);
+      s.connect(f); f.connect(g); g.connect(S.raw); s.start(t); s.stop(t + .33);
+      S.via(S.raw, () => {
+        S.tone('sawtooth', 50, 620, .29, .16, 0, .24, 1800);
+        S.noise('lowpass', 5200, 60, .6, 1.05, .95, .38); S.noise('highpass', 3000, 900, .5, .3, .26, .39);
+        for (const [f0, v, d] of [[3136, .13, .8], [4720, .08, .55], [6270, .05, .4]]) S.tone('triangle', f0, f0 * .9, d, v, .385); // 金屬斷弦
+      }); S.sub(100, 26, 1.25, .95, .38); S.thump(.68);
     },
+    /* 整場獲勝：低沉銅鐘的和弦，最後一聲金屬落鎖 */
+    winFin() {
+      S.duck(0, .2, .05); S.via(S.raw, () => {
+        for (const [b, v, at] of [[98, .5, 0], [146.8, .3, .05], [196, .24, .1]]) for (const [m, q, d] of [[1, 1, 2.6], [2, .55, 1.9], [2.4, .3, 1.3], [3, .22, 1], [4.2, .12, .6]]) S.tone('sine', b * m, b * m * .998, d, v * q, at, .006);
+        S.noise('bandpass', 1900, 600, 3, .09, .4);
+        S.noise('bandpass', 2900, 2300, 6, .035, .8, .92); S.tone('triangle', 1500, 700, .05, .22, .92); S.noise('bandpass', 1700, 900, 5, .06, .9, 1); S.tone('triangle', 620, 240, .09, .34, 1);
+      });
+    },
+    /* 整場落敗：像斷電一樣往下沉 */
+    loseFin() { S.duck(0, .2, .05); S.sub(92, 22, 1.7, .6); S.via(S.raw, () => { S.tone('sawtooth', 164, 30, 1.6, .26, 0, .02, 420); S.tone('sawtooth', 165.4, 30.6, 1.6, .2, 0, .02, 420); S.noise('lowpass', 1600, 60, .8, 1.2, .3, 0, .03); }); S.thump(.34, .9); },
     shove() { S.noise('lowpass', 420, 150, 1.2, .55, .8, 0, .04); S.noise('bandpass', 900, 500, 4, .4, .28, .06, .03); S.tone('sawtooth', 62, 44, .5, .3); S.tone('sine', 120, 50, .16, .5); },
     jam() { for (let i = 0; i < 6; i++) S.tone('sawtooth', i % 2 ? 190 : 270, i % 2 ? 120 : 380, .1, .36, i * .075, .004, 2200); },
     yank() { S.tone('sawtooth', 900, 45, .55, .32); S.noise('bandpass', 4200, 130, 2, .55, .5); },
