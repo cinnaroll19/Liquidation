@@ -224,12 +224,12 @@ const blackGradients = css => css.replace(/\{([^{}]*gradient[^{}]*)\}/g, (m, d) 
 const APPLE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ', DROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const card = p => p.evaluate(() => ({ open: document.getElementById('vFull').offsetParent !== null, title: document.getElementById('fT').textContent, steps: document.getElementById('fL').innerText, buttons: [...document.querySelectorAll('#vFull button')].filter(b => b.offsetParent).map(b => b.id) }));
 
-test('phone, first visit inside another app: says to use the real browser, once, and a drag never moves the page', T, async t => {
+test('phone, first visit inside another app: how to get to the home screen and full screen, once, and a drag never moves the page', T, async t => {
   const v = await visitor(t, { width: 390, height: 664, touch: true, userAgent: APPLE + 'Mobile/15E148 Barcelona 360.0.0.30.109 (iPhone16,2; iOS 18_1; zh_TW)' });
   await v.ctx.addInitScript(() => { Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = undefined; });   // an iPhone has no full screen for pages
   const p = await v.open();
   await p.waitForFunction(() => document.getElementById('vFull').offsetParent); const c = await card(p);
-  assert.deepEqual(c.buttons, ['fCopy', 'fBack']); assert.match(c.title, /瀏覽器/); assert.match(c.steps, /Safari/);
+  assert.deepEqual(c.buttons, ['fCopy', 'fBack']); assert.match(c.title, /主畫面.*全螢幕/); for (const w of [/右上角的「⋯」/, /瀏覽器中開啟/, /貼到 Safari/, /加入主畫面/]) assert.match(c.steps, w);
   await p.evaluate(() => { CD.copied = ''; navigator.clipboard.writeText = s => { CD.copied = s; return Promise.resolve(); }; }); await p.tap('#fCopy');
   await p.waitForFunction(() => document.getElementById('fCopy').textContent === '連結已複製'); assert.equal(await p.evaluate(() => CD.copied), p.url()); await p.waitForFunction(() => document.getElementById('fCopy').textContent === '複製網址');
   await p.tap('#fBack'); await p.tap('#bSolo'); await p.waitForFunction(() => document.getElementById('vTurn').offsetParent); await p.tap('#turnA'); assert.equal((await card(p)).open, true);   // it will not turn: same card

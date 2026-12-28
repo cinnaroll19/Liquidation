@@ -5,7 +5,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 ## Unreleased
 
 ### Added
-- A phone that opens the game for the first time is told how to put it on the home screen, and how to switch off portrait lock. On Android there is an install button when the browser offers one. Inside Threads, Instagram, LINE and other apps the card says to open the real browser instead, with a button that copies the link
+- A phone that opens the game for the first time is told how to put it on the home screen, and how to switch off portrait lock. On Android there is an install button when the browser offers one. Inside Threads, Instagram, LINE and other apps, which have no full screen, the card first leads to the real browser, with a button that copies the link
 - Key bindings: every action can move to another key or mouse button, in the settings. A key that is already in use is swapped, the hints and labels follow, and the defaults can be restored
 - A fourth AI level, Awake (覺悟). It strafes, steps out of the way of bullets, borrows the bow when two arrows finish the round, keeps away from an opponent who holds arrows, and remembers within a match whether you like to borrow. It sees no more than you do, and has no extra health or damage. The other three levels play exactly as before
 - Result page: a review of every round. How it ended (combat, default or short), the moment that mattered, and when contracts were borrowed, settled or destroyed. Everything comes from what was recorded in the match. Enter starts a rematch, and the button stays in view

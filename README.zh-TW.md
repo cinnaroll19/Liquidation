@@ -38,7 +38,7 @@ python3 -m http.server 8000      # 或 npx serve -l 8000
 2. repo 的 Settings → Pages → Source 選 `Deploy from a branch`，分支 `main`、資料夾 `/ (root)`。
 3. 約一分鐘後，手機開 `https://<帳號>.github.io/<repo>/`。
 
-**手機全螢幕**：Android 開局時會自動進全螢幕。iPhone 的 Safari 沒有網頁全螢幕功能，要按「分享」→「加入主畫面」，再從主畫面的圖示打開，就沒有網址列（需要先放上網站，例如上面的 GitHub Pages）。手機第一次打開時會跳出這個提示。從 Threads、IG、LINE 點連結進來的，用的是 App 內建的瀏覽器，關不掉網址列，也可能轉不成橫向，提示會改成請玩家換到 Safari 或 Chrome，並附上「複製網址」。
+**手機全螢幕**：Android 開局時會自動進全螢幕。iPhone 的 Safari 沒有網頁全螢幕功能，要按「分享」→「加入主畫面」，再從主畫面的圖示打開，就沒有網址列（需要先放上網站，例如上面的 GitHub Pages）。手機第一次打開時會跳出這個提示。從 Threads、IG、LINE 點連結進來的，用的是 App 內建的瀏覽器，關不掉網址列，也可能轉不成橫向，提示會先帶玩家換到 Safari 或 Chrome（附上「複製網址」），再加入主畫面。
 
 第一次開啟需要網路，要從 CDN 下載 Three.js 和 PeerJS。
 

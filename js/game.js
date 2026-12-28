@@ -4570,7 +4570,7 @@ this.seal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), mat(RV, `uniform f
     const inApp = web && (/Barcelona|Instagram|\bFB[\w]+[/;]|\bLine\/|MicroMessenger|musical_ly|Bytedance|Twitter|Snapchat|LinkedInApp|; wv\)/i.test(UA) || (apple && !/Safari\//.test(UA)));
     const kind = inApp ? 'app' : ios ? 'ios' : web && /Android/.test(UA) && mq('(pointer:coarse)') ? 'and' : ''; let from = 'vMain', put = null;
     const guideTo = f => { from = f; view('vFull'); }, key = inApp ? 'cdj-app' : 'cdj-full';
-    if (kind) { const q = NT.home[kind]; $('fT').textContent = q.t; $('fP').textContent = q.p; $('fL').innerHTML = q.l(apple ? 'Safari' : 'Chrome').map(s => '<li>' + s + '</li>').join(''); $('fCopy').hidden = !inApp; $('turnA').hidden = !inApp; }
+    if (kind) { const q = NT.home[kind]; $('fT').textContent = q.t; $('fP').textContent = q.p; $('fL').innerHTML = q.l(apple, apple && /Barcelona/.test(UA)).map(s => '<li>' + s + '</li>').join(''); $('fCopy').hidden = !inApp; $('turnA').hidden = !inApp; }
     tap('fBack', () => { Maps.write(key, 1); view(from); checkTurn(); }); tap('turnA', () => guideTo('vTurn')); tap('fCopy', () => copyText(location.href).then(ok => flash('fCopy', ok, NT.copiedL, TX.ui.fullC)));
     addEventListener('beforeinstallprompt', e => { if (kind !== 'and') return; e.preventDefault(); put = e; $('fPut').hidden = false; }); tap('fPut', () => { if (put) put.prompt(); put = null; $('fPut').hidden = true; }); // Android 可以直接跳出安裝視窗
     if (kind && !Maps.read(key, 0)) setTimeout(() => { if (mode === 'menu' && !$('vMain').hidden) guideTo('vMain'); }, 0);
