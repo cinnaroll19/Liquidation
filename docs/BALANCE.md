@@ -85,15 +85,17 @@ A player said that whoever falls behind is often finished in one go. Counted, th
 | Round length, median | 12.7 s | 14.2 s | 10.3 s | 11.9 s | 11.1 s | 13.0 s |
 | Circuit breakers per round | 0 | 0.83 | 0 | 1.02 | 0 | 1.12 |
 
-| Other maps | Ebb Pier, hard | Ebb Pier, Awake | Half-Built, Awake |
-|---|---|---|---|
-| From 4 or more health to 0 in 2.5 s | 32.3% → 24.5% | 43.8% → 34.3% | 55.0% → 49.2% |
-| 2 health behind, still wins | 32.5% → 36.3% | 39.4% → 40.4% | 44.0% → 48.5% |
-| Decided by a debt | 14.1% → 18.1% | 15.3% → 20.5% | 35.6% → 41.6% |
+| Other maps | Ebb Pier, hard | Ebb Pier, Awake | Half-Built, hard | Half-Built, Awake |
+|---|---|---|---|---|
+| From 4 or more health to 0 in 2.5 s | 32.3% → 24.5% | 43.8% → 34.3% | 42.9% → 41.8% | 55.0% → 49.2% |
+| 2 health behind, still wins | 32.5% → 36.3% | 39.4% → 40.4% | 37.4% → 38.6% | 44.0% → 48.5% |
+| Decided by a debt | 14.1% → 18.1% | 15.3% → 20.5% | 35.3% → 47.5% | 35.6% → 41.6% |
 
-Shares are uncertain by ±3.5 points, so for comebacks only the gain between Awake players on Vault Zero is certain. Fewer players are finished in one go on every map from hard upwards, and debts decide more. On normal it changes little. The price: one player takes both contracts more often, because the halt also protects the way to the second one. How it feels to be stopped in the middle of an attack cannot be measured with AI players.
+Shares are uncertain by ±3.5 points, so for comebacks only the gain between Awake players on Vault Zero is certain. From hard upwards fewer players are finished in one go, except between hard players on Half-Built, where nothing changes, and debts decide more. On normal it changes little. The price: one player takes both contracts more often, because the halt also protects the way to the second one. How it feels to be stopped in the middle of an attack cannot be measured with AI players.
 
 An AI that settles its debts during the halt instead of only taking cover makes debts matter less (Awake 26.9% → 15.8%, normal 32.9% → 25.4%), so the AI does not do that.
+
+Supplies were later kept clear of the other contract. Measured again on Vault Zero with 776 to 1,986 rounds a level, every figure above stayed within its uncertainty.
 
 ## Supplies for the player who was beaten to a contract
 
