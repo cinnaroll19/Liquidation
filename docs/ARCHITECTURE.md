@@ -87,7 +87,7 @@ Commands, sent as `sim.cmd(player, command)`:
 | `fire` | `g`, `p`, `h` | Shoot. `h` asks for a charged shot, granted only if it is charged |
 | `use` | | Context action: settle, short, climb, take, throw a switch… |
 | `grab`, `chop` | | Lift, put down or push; use the axe |
-| `skill` | `s` (0 or 1), often `x`, `z` target | Hero skill |
+| `skill` | `s` (0 or 1), `x`, `z` target for thrown skills, `g` direction in radians for directional ones (left out: where the player aims) | Hero skill |
 | `b` | `k` (0 longbow, 1 shield) | Borrow |
 | `pick` | `k` hero index | Hero for the next round |
 | `mv` | `l`, a list of timed inputs | Only from the network guest, see [Network](NETWORK.md) |
@@ -120,7 +120,7 @@ Settings, maps and the editor draft are in `localStorage` under names that start
 
 **Change a balance number.** Edit the constants at the top of `js/game.js`. Update the README and `tests/rules.test.mjs` if it is one of the published rules, and compare results with `npm run match`.
 
-**Add a skill.** Add its cooldown to `SK`, a function with the same name to the skill object in section 5 (return `false` when it cannot be used, so that no cooldown starts), its text to `sk` in both text files, sounds and effects where events are handled, and a method of the same name in `js/ai.js`, or the AI will crash when it plays that hero. New state that the guest has to see goes into `pack` and `unpack`, which needs a new protocol number.
+**Add a skill.** Add its cooldown to `SK`, with `aim: 'at'` and a range `r` if it is thrown to a spot, or `aim: 'dir'` if it only needs a direction; phones then let players drag to aim it, and `skillPlan` in the interface section draws the preview. Add a function with the same name to the skill object in section 5 (return `false` when it cannot be used, so that no cooldown starts), its text to `sk` in both text files, sounds and effects where events are handled, and a method of the same name in `js/ai.js`, or the AI will crash when it plays that hero. New state that the guest has to see goes into `pack` and `unpack`, which needs a new protocol number.
 
 **Add a hero.** Add an entry to `HEROES`, text to `hero` in both text files, and a model in `heroGeo`. Heroes are referred to by index, so append new ones at the end.
 

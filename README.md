@@ -28,7 +28,7 @@ A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or 
 
 ## How a round works
 
-1. For the first 5 seconds both contracts are sealed. Shoot, dodge, take position. Tap for 1 damage, hold half a second for 2. You have 7 health.
+1. For the first 5 seconds both contracts are sealed. Shoot, dodge, take position. Tap for 1 damage, hold half a second for 1.5. You have 7 health.
 2. The contracts appear. Now you can **borrow**: a longbow with 2 arrows (12 s to repay) or a shield (10 s).
 3. **Settle** by touching the matching contract. You keep the item.
 4. **Default** if the time runs out: you lose 3 health and the item.

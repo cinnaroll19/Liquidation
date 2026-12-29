@@ -182,6 +182,44 @@ test('input: a skill pressed during a short pause fires when the pause ends', T,
 });
 
 /* An ordinary kill is what happens most: half the size, gone in a moment, the controls stay, nothing breaks. Every one of them gets its words: the score already counts the kill when the news of it arrives, and adding it again used to silence the fourth win. */
+/* Fingers on the screen, through the browser's own input path. Each one is [id, x, y]. */
+async function fingers(v, p) {
+  const c = await v.ctx.newCDPSession(p), send = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
+  return { down: (...q) => send('touchStart', q), move: (...q) => send('touchMove', q), up: (...q) => send('touchEnd', q) };
+}
+
+test('phone: skills are aimed by dragging. The finger travels as far for every skill, the preview is where it lands, and dragging back cancels', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390, touch: true }), p = await v.open(); await p.evaluate(() => document.getElementById('bTrain').click()); await playing(p); const f = await fingers(v, p);
+  const ready = k => p.evaluate(k => { const m = CD.Game.sim, S = m.S, q = S.p[0], h = CD.HEROES.findIndex(h => h.k.includes(k)), s = CD.HEROES[h].k.indexOf(k); m.warp(q, { x: 9, z: 8 }); m.warp(S.p[1], { x: 20, z: 16 }); q.hero = h; q.cds = [0, 0]; S.walls[0] = S.pkgs[0] = null; window.cast = []; if (!m.spied) { m.spied = true; const f = m.emit; m.emit = function (e, x) { if (e in CD.SK) cast.push([e, JSON.parse(JSON.stringify(x))]); return f.call(this, e, x); }; } const r = document.getElementById('bSk' + s).getBoundingClientRect(); return { s, x: r.x + r.width / 2, y: r.y + r.height / 2, r: CD.SK[k].r }; }, k);
+  const aim = () => p.evaluate(() => { const P = CD.Game.In.skP, q = CD.Game.sim.S.p[0].pos; return P && { ...P, far: P.at && Math.hypot(P.at.x - q.x, P.at.z - q.z) }; });
+  const drag = async (k, dx, dy, hold) => { const b = await ready(k); await f.down([1, b.x, b.y]); await f.move([1, b.x + dx / 2, b.y + dy / 2]); await f.move([1, b.x + dx, b.y + dy]); await p.waitForFunction(() => CD.Game.In.skP && !CD.Game.In.skP.tap); const a = await aim(), on = await p.evaluate(s => document.getElementById('bSk' + s).classList.contains('aim'), b.s); assert.ok(on, k + ' does not show that it is being aimed'); if (!hold) await f.up(); await p.waitForTimeout(80); return { ...a, r: b.r, b, cast: await p.evaluate(() => cast) }; };
+  const share = {}; for (const k of ['smoke', 'oil', 'parcel']) {
+    const far = await drag(k, 0, -70), half = await drag(k, 0, -37); assert.ok(Math.abs(far.far - far.r) < .05, `${k} reaches ${far.far} of ${far.r}`); share[k] = (half.far - .8) / (half.r - .8);
+    assert.equal(far.cast.length, 1, k); const c = far.cast[0][1]; if ('x' in c) assert.deepEqual([c.x, c.z], [far.at.x, far.at.z], k + ' lands somewhere else than shown');
+  }
+  assert.ok(Math.max(...Object.values(share)) - Math.min(...Object.values(share)) < .02 && share.smoke > .4 && share.smoke < .6, JSON.stringify(share));
+  const wall = await drag('wall', 0, -50), cells = wall.cells.map(c => c.x + ',' + c.z).sort(); assert.deepEqual(await p.evaluate(() => { const S = CD.Game.sim.S, W = S.M.W; return S.walls[0].c.map(k => k % W + ',' + ((k / W) | 0)).sort(); }), cells, 'the wall stands somewhere else than shown');
+  const [up, down] = [await drag('surf', 0, -50), await drag('surf', 0, 45)]; assert.ok(Math.abs(Math.cos(up.cast[0][1].g - down.cast[0][1].g) + 1) < .02, 'opposite drags, opposite directions'); assert.ok(Math.abs(up.fan.g - up.cast[0][1].g) < .002);
+  const back = await drag('smoke', 0, -50, true); await f.move([1, back.b.x, back.b.y]); await p.waitForFunction(s => document.getElementById('bSk' + s).classList.contains('cxl'), back.b.s); await f.up(); await p.waitForTimeout(80);
+  assert.deepEqual(await p.evaluate(s => [cast.length, document.getElementById('bSk' + s).className.includes('cxl'), CD.Game.In.skd], back.b.s), [0, false, null]);
+  const tap = await ready('surf'); await f.down([1, tap.x, tap.y]); await f.up(); await p.waitForFunction(() => cast.length === 1);
+  assert.deepEqual(v.errors, []);
+});
+
+test('phone: two thumbs belong to the game, and a stray back gesture pauses the match instead of leaving it', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390, touch: true }), p = await v.open(); await p.tap('#bSolo'); await playing(p); const f = await fingers(v, p);
+  await p.evaluate(() => { window.free = []; addEventListener('touchstart', e => { if (!e.defaultPrevented) free.push(e.target.id || e.target.tagName); }, { passive: true }); });
+  const mid = id => p.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id), fire = await mid('bFire'), sk = await mid('bSk0');
+  const at = () => p.evaluate(() => ({ ...CD.Game.state.p[0].pos })), a = await at();
+  await f.down([1, 150, 260]); await f.move([1, 150, 225]); await f.down([1, 150, 225], [2, ...fire]); for (let i = 1; i < 9; i++) { await f.move([1, 150 + i, 225 - i], [2, fire[0] - 6 * i, fire[1] - 2 * i]); await p.waitForTimeout(40); }
+  assert.deepEqual(await p.evaluate(() => [!!CD.Game.In.stick, CD.Game.In.drag]), [true, true], 'both thumbs should be dragging'); await f.up(); const b = await at(); assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > .4, 'the player should have moved');
+  await f.down([1, ...sk]); await f.up(); await f.down([1, 422, 120]); await f.up(); assert.deepEqual(await p.evaluate(() => free), [], 'these touches were left to the browser');
+  assert.equal(await p.evaluate(() => { const [x, y] = [innerWidth, innerHeight]; return x > y && scrollX + scrollY + visualViewport.scale; }), 1);
+  await p.evaluate(() => history.back()); await p.waitForSelector('#vPause:not([hidden])'); assert.equal(await p.evaluate(() => !!CD.Game.state), true);
+  await p.tap('#pGo'); await p.waitForFunction(() => document.getElementById('menu').hidden); await f.down([1, 200, 200]); await f.up(); assert.equal(await p.evaluate(() => !!(history.state && history.state.cdj)), true, 'guarded again after going on');
+  assert.deepEqual(v.errors, []);
+});
+
 test('staging: an ordinary kill gets small words for a moment, at any score', T, async t => {
   const v = await visitor(t, { width: 640, height: 360 }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
   const next = async () => { await p.evaluate(() => { CD.Game.sim.S.pt = .05; window.was = CD.Game.state.round; }); await p.waitForFunction(() => CD.Game.state.round > was); assert.deepEqual(await clean(p), CLEAN); await playing(p); await alone(p); };

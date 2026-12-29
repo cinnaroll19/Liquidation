@@ -10,8 +10,8 @@ const beside = (m, i, item) => m.sim.warp(m.p[i], { x: item.x - 1, z: item.z });
 
 /* Written out on purpose: the other tests read these constants, so they would not notice a changed value. */
 test('the numbers match the rules published in the README', () => {
-  assert.deepEqual({ rounds: CD.WIN, health: CD.MAXHP, sealed: CD.TUNE.open, gunDebt: CD.RULE.gun, shieldDebt: CD.RULE.shield, defaultCosts: CD.LATE, reforge: CD.REFORGE, charge: CD.CHG },
-    { rounds: 5, health: 7, sealed: 5, gunDebt: 12, shieldDebt: 10, defaultCosts: 3, reforge: 20, charge: .5 });
+  assert.deepEqual({ rounds: CD.WIN, health: CD.MAXHP, sealed: CD.TUNE.open, gunDebt: CD.RULE.gun, shieldDebt: CD.RULE.shield, defaultCosts: CD.LATE, reforge: CD.REFORGE, charge: CD.CHG, heavy: CD.TUNE.hv, skill: CD.TUNE.cut },
+    { rounds: 5, health: 7, sealed: 5, gunDebt: 12, shieldDebt: 10, defaultCosts: 3, reforge: 20, charge: .5, heavy: 1.5, skill: .5 });
 });
 
 test('both contracts stay sealed for the opening seconds, and nobody can borrow', () => {
@@ -78,7 +78,7 @@ test('a used contract is reforged on its shrine', () => {
   assert.deepEqual([m.S.items.gun.on, m.S.items.gun.x, m.S.items.gun.z], [true, home.x, home.z]);
 });
 
-test('damage: tap 1, charged shot 2, longbow 2; a shield absorbs one hit', () => {
+test('damage: tap 1, charged shot 1.5, longbow 2; a shield absorbs one hit', () => {
   const shoot = (prepare, charge) => {
     const m = setup(); m.sim.warp(m.p[1], { x: 8, z: 9 }); prepare(m);
     m.p[0].ang = 0;
@@ -87,9 +87,48 @@ test('damage: tap 1, charged shot 2, longbow 2; a shield absorbs one hit', () =>
     return [CD.MAXHP - m.p[1].hp, m.p[1].sh];
   };
   assert.deepEqual(shoot(() => {}, false), [1, 0]);
-  assert.deepEqual(shoot(() => {}, true), [2, 0]);
+  assert.deepEqual(shoot(() => {}, true), [1.5, 0]);
   assert.deepEqual(shoot(m => { m.p[0].ammo = 1; }, false), [2, 0]);
   assert.deepEqual(shoot(m => { m.p[1].sh = 1; }, false), [0, 0]);
+  // shields go layer by layer: there is never half a layer left
+  assert.deepEqual(shoot(m => { m.p[1].sh = 1; }, true), [.5, 0]);
+  assert.deepEqual(shoot(m => { m.p[1].sh = 2; }, true), [0, 0]);
+  assert.deepEqual(shoot(m => { m.p[1].sh = 2; }, false), [0, 1]);
+});
+
+test('skills that wound take half a health, and a whole layer from a shield', () => {
+  const foe = 8, cast = { hook: [1, 1, foe], breach: [6, 1, 5], parcel: [9, 1, 6], bull: [4, 1, foe], parry: [12, 0, foe] };
+  for (const k in cast) for (const sh of [0, 1]) {
+    const m = setup(), [p, o] = m.p, [hero, s, x] = cast[k]; assert.equal(CD.HEROES[hero].k[s], k);
+    m.sim.warp(o, { x, z: 9 }); p.hero = hero; o.hero = 3; p.ang = p.face = 0; o.sh = sh; const hp = o.hp;
+    if (k === 'bull') { m.sim.cmd(0, { a: 'skill', s: 0 }); p.sh = 0; m.run(.1); }
+    m.sim.cmd(0, { a: 'skill', s, x: o.pos.x, z: 9 }); if (k === 'parry') m.sim.cmd(1, { a: 'fire', g: Math.PI, p: 0 });
+    m.run(.9); assert.deepEqual([k, hp - o.hp, o.sh], [k, sh ? 0 : .5, 0]);
+  }
+});
+
+test('half a health: healing stops at the maximum, and half is enough to stay alive', () => {
+  const heal = (hero, s, before) => { const m = setup(), p = m.p[0]; p.hero = hero; p.hp = before; if (before) m.sim.cmd(0, { a: 'skill', s, x: p.pos.x, z: p.pos.z }); m.run(1.2); return p.hp; };
+  const name = k => { const h = CD.HEROES.findIndex(q => q.k.includes(k)); return [h, CD.HEROES[h].k.indexOf(k)]; };
+  for (const k of ['smoke', 'stay', 'suture', 'audit']) { assert.equal(heal(...name(k), 6.5), 7, k); assert.equal(heal(...name(k), 5.5), 6.5, k); }
+  const fee = setup(), c = fee.p[0]; beside(fee, 0, fee.S.items.gun); c.hp = 6.5; fee.sim.cmd(0, { a: 'grab' }); fee.run(CD.TUNE.pay + .1); assert.deepEqual([c.carry, c.hp, c.sh], ['gun', 7, 0]);
+  const m = setup(), o = m.p[1]; o.hp = .5; m.run(.5); assert.ok(o.alive); m.sim.gash(o); assert.deepEqual([o.alive, o.hp], [false, 0]);
+  const late = setup(), q = late.p[0]; q.hp = 3.5; late.sim.cmd(0, { a: 'b', k: 0 }); q.debts[0].t = .01; late.run(.1); assert.deepEqual([q.alive, q.hp], [true, .5]);
+});
+
+test('a skill sent with a direction goes there, wherever the player is aiming', () => {
+  const go = (k, g, foe) => { const m = setup(), p = m.p[0], h = CD.HEROES.findIndex(q => q.k.includes(k)); p.hero = h; m.sim.warp(p, { x: 10, z: 9 }); if (foe) m.sim.warp(m.p[1], foe); p.ang = p.face = 0; m.sim.cmd(0, { a: 'skill', s: CD.HEROES[h].k.indexOf(k), x: 0, z: 0, g }); return m; };
+  const back = Math.PI, near = { x: 8, z: 9 };
+  assert.ok(go('hook', back).S.hooks[0].dx < -.99); assert.ok(go('decoy', back).S.fakes[0].dx < -.99); assert.ok(go('fuse', back).S.fuses[0].x < 9.5);
+  assert.ok(go('wall', back).S.walls[0].c.every(k => k % 25 === 8)); assert.equal(go('bull', back).S.walls[0].dx, -1);
+  for (const k of ['surf', 'breach']) { const m = go(k, back, near), o = m.p[1]; assert.ok(k === 'surf' ? o.dash > 0 : o.hp < CD.MAXHP, k); }
+  const bad = go('surf', NaN); assert.equal(bad.p[0].ang, 0, 'a broken direction is ignored');
+});
+
+test('a throw aimed past its range or over the edge of the map stays on the line it was aimed along', () => {
+  const m = setup(), p = m.p[0]; m.sim.warp(p, { x: 10, z: 9 }); const line = (x, z) => { const q = CD.landAt(m.S, p, 'smoke', x, z); return [Math.hypot(q.x - p.pos.x, q.z - p.pos.z), Math.atan2(q.z - p.pos.z, q.x - p.pos.x), q]; };
+  const far = line(30, 19); assert.ok(Math.abs(far[0] - CD.SK.smoke.r) < .02); assert.ok(Math.abs(far[1] - Math.atan2(10, 20)) < .01);
+  m.sim.warp(p, { x: 1, z: 9 }); const edge = line(-5, 5); assert.ok(edge[2].x === 0 && Math.abs(edge[1] - Math.atan2(-4, -6)) < .01, 'landed at ' + JSON.stringify(edge[2]));
 });
 
 test('the first player to win ' + CD.WIN + ' rounds wins the match', () => {
@@ -135,7 +174,7 @@ test('tow hook: drags the rival over first, then slows them', () => {
   m.sim.warp(p, { x: 5, z: 9 }); m.sim.warp(o, { x: 11, z: 9 }); p.ang = 0;
   const hp = o.hp; m.sim.cmd(0, { a: 'skill', s: 1, x: 11, z: 9 });
   let hit = false, drag = 0; for (let i = 0; i < 120; i++) { m.sim.step(DT); hit ||= m.sim.out.some(e => e.e === 'hooked'); m.sim.out.length = 0; if (hit && o.dash > 0) { drag++; assert.equal(o.slow, 0, 'slowed while being dragged'); } if (hit && !(o.dash > 0)) break; }
-  assert.ok(hit && drag > 3); assert.equal(o.hp, hp - 1);
+  assert.ok(hit && drag > 3); assert.equal(o.hp, hp - .5);
   m.sim.step(DT); assert.ok(o.slow > 1 && o.slow <= 1.2, 'slow ' + o.slow);
   assert.ok(Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 2.2, 'not pulled close enough');
 });
@@ -152,12 +191,12 @@ test('fire hose: pushes the rival back and stops them shooting for a moment', ()
 const wallAt = m => m.S.walls[0] && Array.from(m.S.walls[0].c, k => [k % m.S.M.W, (k / m.S.M.W) | 0].join()).sort();
 const builder = (me, foe) => { const m = setup(), [p, o] = m.p; p.hero = 4; o.hero = 3; m.sim.warp(p, { x: me, z: 9 }); m.sim.warp(o, { x: foe, z: 9 }); p.ang = p.face = me < foe ? 0 : Math.PI; return m; };
 
-test('bulldoze: the poured wall runs five tiles, hits for 1 and stays as cover', () => {
+test('bulldoze: the poured wall runs five tiles, hits for half a health and stays as cover', () => {
   const m = builder(7, 13), [p, o] = m.p, hp = o.hp;
   m.sim.cmd(0, { a: 'skill', s: 0 }); m.run(.1); assert.deepEqual(wallAt(m), ['9,10', '9,8', '9,9']);
   m.sim.cmd(0, { a: 'skill', s: 1 }); m.run(.1); assert.deepEqual(wallAt(m), ['9,10', '9,8', '9,9'], 'a short wind-up, so that it can be dodged');
   m.run(1); assert.deepEqual(wallAt(m), ['14,10', '14,8', '14,9']);
-  assert.equal(o.hp, hp - 1); assert.ok(o.pos.x > 14.8, 'pushed only to ' + o.pos.x); assert.ok(p.cds[1] > 8);
+  assert.equal(o.hp, hp - .5); assert.ok(o.pos.x > 14.8, 'pushed only to ' + o.pos.x); assert.ok(p.cds[1] > 8);
 });
 
 test('bulldoze: whoever is pinned against something is stunned, and is never left inside the wall', () => {

@@ -53,6 +53,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 .pp { padding: 2px; background: #07090b; border: 1px solid var(--edge); border-radius: 2px; box-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
 .pp i { width: 17px; height: 12px; background: #241e1a; }
 .pp i.on { background: linear-gradient(var(--c), var(--ck)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 3px rgba(0, 0, 0, .35); }
+.pp i.hf, .hb i.hf { background: linear-gradient(90deg, transparent 50%, #241e1a 50%), linear-gradient(var(--c), var(--ck)); box-shadow: none; } .op .pp i.hf { background: linear-gradient(270deg, transparent 50%, #241e1a 50%), linear-gradient(var(--c), var(--ck)); } /* 半格血 */
 .pp.sh { opacity: 0; } .pp.sh:has(i.on) { opacity: 1; }
 .pp.sh i { width: 20px; } .pp.sh i.on { background: linear-gradient(#fff0b4, #c8952c); }
 .pp.sh.loan i.on { background: linear-gradient(#ff8a6a, #8a1c10); }
@@ -186,6 +187,7 @@ body:not(.laying) #pad :is(#bUse:not(.on):not(.glow):not(.alarm), #bGrab:not(.gl
 .touch #pad .act { border-radius: 50%; border-width: 1.5px; gap: 2px; color: #C9C5B9; box-shadow: var(--lift); }
 .touch #pad .act::before { content: ""; position: absolute; inset: 4px; border: 1px dashed rgba(234, 227, 210, .13); border-radius: 50%; background: none; pointer-events: none; }
 .touch #pad .act i { font-size: 20px; } .touch #pad .act em { border-radius: 50%; background: rgba(8, 11, 14, .5); font-size: 20px; }
+.touch #pad .act.aim { transition: none; transform: none; overflow: visible; border-color: #EAE3D2; } .touch #pad .act.aim::after { content: ""; position: absolute; left: 50%; top: 50%; bottom: auto; z-index: 0; width: 124px; height: 124px; margin: -62px 0 0 -62px; border: 1px solid rgba(234, 227, 210, .34); border-radius: 50%; background: rgba(10, 13, 17, .22); } .touch #pad .act.aim i { z-index: 2; } .touch #pad .act.cxl { border-color: var(--hot); } /* 瞄技能：拖到外圈就是最遠；拖回中心變紅＝取消 */
 .touch #pad #bChop { grid-area: c; width: 58px; height: 58px; }
 .touch #bSk0 { grid-area: s; } .touch #bSk1 { grid-area: t; } .touch #pad #bSk0, .touch #pad #bSk1 { width: 58px; height: 58px; }
 .notree #bChop { display: none; }
