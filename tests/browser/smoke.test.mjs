@@ -104,11 +104,13 @@ test('keys: a charged shot can be held and cancelled, also on a key', T, async t
   const v = await visitor(t, { width: 960, height: 540, saved: { 'cdj-binds': '{"fire":"KeyJ","bogus":"KeyA","use":"F5","chop":7}' } }), p = await v.open(); await p.click('#bSolo'); await playing(p); await alone(p);
   assert.deepEqual(await p.evaluate(() => { const m = CD.Game.Bind.map; return [m.fire, m.use, m.chop, 'bogus' in m]; }), ['KeyJ', 'Space', 'KeyC', false], 'a damaged save only loses the damaged part');
   await p.evaluate(() => { const s = CD.Game.sim, c = s.cmd; window.shots = []; s.cmd = function (i, q) { if (i === 0 && q.a === 'fire') window.shots.push(!!q.h); return c.call(this, i, q); }; });
-  const full = () => p.waitForFunction(() => CD.Game.In.chg >= CD.CHG); await p.mouse.move(700, 250);
+  const full = () => p.waitForFunction(() => CD.Game.In.chg >= CD.CHG); const ready = () => p.waitForFunction(() => CD.Game.In.chg === 0 && CD.Game.sim.S.p[0].cd <= 0); await p.mouse.move(700, 250);
   await p.keyboard.down('j'); await full(); await p.keyboard.up('j'); assert.deepEqual(await p.evaluate(() => window.shots), [false, true]);
-  await p.waitForFunction(() => CD.Game.In.chg === 0); await p.keyboard.down('j'); await full(); await p.mouse.click(700, 250, { button: 'right' }); await p.keyboard.up('j'); assert.deepEqual(await p.evaluate(() => window.shots), [false, true, false], 'the right button cancels the heavy shot');
+  await ready(); await p.keyboard.down('j'); await full(); await p.mouse.click(700, 250, { button: 'right' }); await p.keyboard.up('j'); assert.deepEqual(await p.evaluate(() => window.shots), [false, true, false], 'the right button cancels the heavy shot');
   await p.evaluate(() => { CD.Game.Bind.reset(); window.shots.length = 0; }); await p.mouse.down(); await full(); await p.mouse.up(); assert.deepEqual(await p.evaluate(() => window.shots), [false, true]);
-  await p.waitForFunction(() => CD.Game.In.chg === 0); await p.mouse.down(); await full(); await p.mouse.click(700, 250, { button: 'right' }); await p.mouse.up(); assert.deepEqual(await p.evaluate(() => window.shots), [false, true, false]);
+  await ready(); await p.mouse.down(); await full(); await p.mouse.click(700, 250, { button: 'right' }); await p.mouse.up(); assert.deepEqual(await p.evaluate(() => window.shots), [false, true, false]);
+  // pressed during the cooldown and held: that is a charge, no quick shot may come in between and break it
+  await ready(); await p.evaluate(() => { window.shots.length = 0; CD.Game.sim.S.p[0].cd = 1.2; }); await p.mouse.down(); await full(); await p.waitForFunction(() => CD.Game.sim.S.p[0].cd <= 0); await p.mouse.up(); assert.deepEqual(await p.evaluate(() => window.shots), [true]);
   assert.deepEqual(v.errors, []);
 });
 
