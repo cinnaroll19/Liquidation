@@ -435,6 +435,13 @@ test('two tabs of one browser can play each other without a network', T, async t
   await guest.waitForFunction(() => !document.getElementById('halt').hidden && document.getElementById('bT').textContent === 'Circuit breaker: hold fire'); // read together: after 1.4 s the banner may move on to the next message
   await guest.mouse.click(240, 150); assert.deepEqual(await guest.evaluate(() => [CD.Game.state.halt > 0, CD.Game.state.p[1].hp, window.flash]), [true, 4, 0]);
   await guest.waitForSelector('#halt', { state: 'hidden' }); await guest.waitForTimeout(300); await guest.mouse.click(240, 150); await guest.waitForFunction(() => window.flash === 1);
+  // half a health travels, and a skill the guest aims by dragging goes that way for the host as well, not to where the guest looks
+  await host.evaluate(() => { const m = CD.Game.sim, S = m.S, f = m.emit; window.sent = []; m.emit = function (e, x) { if (e === 'surf' || e === 'dash') sent.push([e, x.g, S.p[1].dx, S.p[1].dz]); return f.call(this, e, x); }; m.bots.length = 0; m.warp(S.p[1], { x: 12, z: 5 }); m.warp(S.p[0], { x: 12, z: 18 }); S.p[1].hp = 4.5; S.p[1].hero = 6; S.p[1].cds = [0, 0]; });
+  await guest.waitForFunction(() => CD.Game.state.p[1].hp === 4.5 && CD.Game.state.p[1].hero === 6 && CD.Game.state.p[1].cds[0] <= 0); assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#hpMe i')].map(e => (e.classList.contains('on') ? 1 : 0) - (e.classList.contains('hf') ? .5 : 0))), [1, 1, 1, 1, .5, 0, 0]);
+  const drag = async dx => { const b = await guest.locator('#bSk0').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await guest.mouse.move(x, y); await guest.mouse.down(); await guest.mouse.move(x + dx, y, { steps: 4 }); await guest.waitForFunction(() => CD.Game.In.skP && !CD.Game.In.skP.tap); const g = await guest.evaluate(() => CD.Game.In.skA.g); await guest.mouse.up(); return g; };
+  const near = (a, b) => Math.cos(a - b) > .995, g1 = await drag(-60); await host.waitForFunction(() => sent.length === 1); const [e1] = await host.evaluate(() => sent); assert.ok(e1[0] === 'surf' && near(e1[1], g1), `aimed at ${g1}, hosted as ${e1}`);
+  await host.evaluate(() => { const p = CD.Game.sim.S.p[1]; p.hero = 0; p.cds = [0, 0]; }); await guest.waitForFunction(() => CD.Game.state.p[1].hero === 0 && CD.Game.state.p[1].cds[0] <= 0);
+  const g2 = await drag(60); await host.waitForFunction(() => sent.length === 2); const e2 = await host.evaluate(() => sent[1]); assert.ok(e2[0] === 'dash' && near(Math.atan2(e2[3], e2[2]), g2), `leapt towards ${e2}, aimed at ${g2}`);
   assert.deepEqual(v.errors, []);
 });
 

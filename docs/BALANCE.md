@@ -9,7 +9,7 @@ node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1         
 node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1 --set open=8 --set cap=0  # the rules before
 ```
 
-To play the old rules, add `?open=8&cap=0&back=0&halt=0` to the address. In an online match the host's values count.
+To play the old rules, add `?open=8&cap=0&back=0&halt=0&hv=2&cut=1` to the address. In an online match the host's values count.
 
 ## Contracts open after 5 seconds instead of 8
 
@@ -71,7 +71,50 @@ About 760 to 813 rounds per column, the same AI on both sides:
 
 A share near 60% is uncertain by ±3.5 points. The length of a round did not change. `tests/maps.test.mjs` keeps every built-in map from getting such a short cut again.
 
+## Charged shots deal 1.5, wounding skills 0.5
+
+A player found rounds too short and asked for weaker charged shots (2 to 1.5) and for half the damage of every skill that wounds: Forced Tow, Bulldoze, Forced Entry, No One Home and the bolts Sent Back returns (1 to 0.5). With that alone a charged shot and a tap add up to 2.5 and no longer set off the circuit breaker, which then came 11 to 47% less often, so its threshold went from 3 to 2.5. Both together, the same AI on both sides, 774 to 1,986 rounds per column:
+
+| Vault Zero | Normal, before | Normal, after | Hard, before | Hard, after | Awake, before | Awake, after |
+|---|---|---|---|---|---|---|
+| Round length, median | 14.1 s | 14.9 s | 11.8 s | 13.2 s | 13.1 s | 14.9 s |
+| Round length, 90% | 22.1 s | 24.8 s | 17.6 s | 20.9 s | 19.8 s | 22.8 s |
+| From 4 or more health to 0 in 2.5 s | 36.2% | 30.7% | 33.4% | 30.0% | 41.0% | 31.1% |
+| 2 health behind, still wins | 42.1% | 35.2% | 34.8% | 35.5% | 42.1% | 37.2% |
+| Decided by a debt | 32.0% | 38.8% | 24.2% | 31.8% | 26.6% | 23.5% |
+| Both contracts used by one player | 22.4% | 27.3% | 14.6% | 21.4% | 15.0% | 17.4% |
+| Circuit breakers per round | 0.81 | 0.92 | 1.00 | 1.14 | 1.10 | 1.25 |
+
+| Other maps, hard, about 290 rounds each | Ebb Pier | Half-Built | Blackout Market | Last Metro |
+|---|---|---|---|---|
+| Round length, median | 12.2 s → 14.7 s | 11.1 s → 12.5 s | 10.5 s → 11.4 s | 11.7 s → 12.5 s |
+| From 4 or more health to 0 in 2.5 s | 25.5% → 19.6% | 43.0% → 40.1% | 36.2% → 39.3% | 34.2% → 38.4% |
+| 2 health behind, still wins | 41.6% → 33.8% | 39.2% → 33.8% | 35.3% → 39.2% | 40.8% → 34.2% |
+| Decided by a debt | 14.9% → 25.3% | 48.5% → 49.1% | 36.8% → 49.5% | 32.9% → 47.0% |
+
+On Vault Zero rounds are 6 to 14% longer, on the other maps 7 to 20%. Shares are uncertain by about ±3.5 points on Vault Zero and ±6 on the others, so fewer players finished in one go is certain only for normal and Awake on Vault Zero. The price: on normal, and by less on Awake, who is 2 health behind wins less often, because the charged shot was also the quickest way back. Between AI players 25 to 38% of the rounds end with a charged shot; how much a person notices depends on how often they charge.
+
+Share of rounds won, all three levels together, Vault Zero, about 540 rounds per hero before and 420 after, ±5 points each:
+
+| | Ranger | Tow | Seer | Lawyer | Builder | Magician | Fireman | Surgeon | Accountant | Courier | Photographer | Lineman | Cook |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Before | 51.3 | 50.1 | 46.2 | 48.3 | 52.9 | 47.4 | 55.6 | 47.3 | 54.2 | 50.4 | 49.3 | 52.2 | 45.2 |
+| After | 49.3 | 48.4 | 49.1 | 40.0 | 55.2 | 47.9 | 55.2 | 52.2 | 57.9 | 46.2 | 50.7 | 48.7 | 49.3 |
+
+The heroes whose skills lost half their damage stayed within the uncertainty. The Lawyer did not: 38 to 41% on each of the three levels, from 47 to 51%. Nothing was changed about that yet.
+
+What would lengthen rounds more, 370 to 400 rounds per level. Neither is in the game:
+
+| Vault Zero, median round | Normal | Hard | Awake |
+|---|---|---|---|
+| Now | 14.9 s | 13.2 s | 14.9 s |
+| 9 health instead of 7 | 19.3 s | 16.8 s | 18.3 s |
+| Longbow 1.5 instead of 2, measured with the breaker still at 3 health (14.0 s, 12.5 s and 14.1 s without it) | 16.3 s | 13.6 s | 15.4 s |
+
 ## Circuit breaker
+
+> The threshold here was still 3 health, and charged shots dealt 2.
+
 
 A player said that whoever falls behind is often finished in one go. Counted, that is true: in 42% of the rounds between hard AI players and 51% between Awake ones, the loser still had 4 or more health 2.5 seconds before the end. Now 3 health lost within 1.5 seconds halts all fire for 2 seconds. `--set halt=0` measures the game without it. About 755 to 805 rounds per column, the same AI on both sides:
 

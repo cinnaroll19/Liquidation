@@ -22,7 +22,7 @@
   const OPEN_T = 3, REFORGE = 20, FORGE_T = 4, ECHO = 3, ECHO_R = 2.5; // 出現前幾秒預告、真貨重鑄、重鑄預告、共鳴波紋的間隔與誤差
   /* 節奏參數：網址加 ?open=8&pay=3 就能換一組來比較（g3.js 的 boot），連線時以房主為準。open 真貨第幾秒解封、pay 保管費幾秒付一次、cap 每人每回合最多領幾次（0 = 不限）、back 搶輸補給（0 = 關）、halt 熔斷停火幾秒（0 = 關）、hv 重擊扣幾血、cut 技能打中扣幾血（普攻固定 1） */
   const TUNE = CD.TUNE = { open: 5, pay: 2, cap: 3, back: 1, halt: 2, hv: 1.5, cut: .5 };
-  const HALTN = 3, HALTW = 1.5; // 熔斷：這麼多秒內連掉這麼多血，全場停火 TUNE.halt 秒，每人每回合最多一次
+  const HALTN = 2.5, HALTW = 1.5; // 熔斷：這麼多秒內連掉這麼多血（一發重擊＋一發快打剛好），全場停火 TUNE.halt 秒，每人每回合最多一次
   const ROOT = 1.2, PUFF = .45, BOOST = 2.5, BOOSTV = 1.18; // 禁位移、煙中開槍暴露、平帳加速
   const BSPD = 30, RANGE = [13, 26], GCD = [.55, 1], CHG = .5, CHGV = .72, HSPD = 45, HCD = .8; // 重擊：瞄住 CHG 秒放開，傷害 TUNE.hv、彈速 HSPD、冷卻 HCD；蓄力時移動剩 CHGV。
     // 手槍彈速、射程（手槍／狙擊）、冷卻
