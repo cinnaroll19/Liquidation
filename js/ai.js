@@ -296,7 +296,7 @@
       if (this.borrowT > 0 || !this.vis || me.carry) return; const own = k => CD.held(S, this.i, k) ? null : know[k], g = own('gun'), s = own('shield'), at = m => m && m.st === 'at', los = this.los(S, me, op), dist = CD.cheb(me.cell, op.cell), gap = me.hp - op.hp, rand = CD.rand; this.borrowT = rand(.25, .5);
       if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && !me.sh && op.ammo > 0 && !me.ammo) { const n = this.cost(S, me, s); if (n < 4.5 && Math.random() < .5 + (me.hp <= 4 ? .3 : 0) && this.sim.borrow(this.i, 'shield')) { this.holdT = 0; return; } }
       if (!CD.borrowBlock(S, this.i, 'gun') && at(g) && !me.ammo && los && dist > 1) {
-        const n = this.cost(S, me, g), his = CD.pathCost(S, op.cell, g) * CD.STEP, kill = op.hp + op.sh <= 4, risk = n > 4.5 || his < n * .7 && his < 1.6 && !kill;
+        const n = this.cost(S, me, g), his = CD.pathCost(S, op.cell, g) * CD.STEP, kill = op.sh + Math.ceil(op.hp / 2) <= 2, risk = n > 4.5 || his < n * .7 && his < 1.6 && !kill;
         const p = kill ? .85 : risk ? 0 : gap >= 1 ? .5 : gap === 0 ? .22 : .06; if (op.sh > 1 && !kill) return;
         if (Math.random() < p && this.sim.borrow(this.i, 'gun')) { this.holdT = 2.5; this.shotT = rand(.42, .6); return; }
       }

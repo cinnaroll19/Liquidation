@@ -83,6 +83,7 @@
       S.noise('lowpass', 7000, 160, .7, .55, .6); S.noise('bandpass', 900, 240, 3, .9, .16, .14, .05);
     },
     hit() { S.noise('bandpass', 1500, 300, 2, .13, .6); S.tone('triangle', 240, 60, .16, .5); },
+    rust() { S.tone('triangle', 620, 170, .34, .24); S.noise('highpass', 2600, 900, .7, .18, .16); }, // 長弓時效到了
     guard() { S.tone('sine', 1500, 2300, .16, .25); S.tone('triangle', 760, 1140, .2, .2); },
     die() { S.tone('sine', 150, 26, .7, .8); S.noise('lowpass', 4200, 90, .6, .7, .7); for (let i = 0; i < 7; i++) S.tone('triangle', 2600 - i * 240, 1200 - i * 100, .13, .08, .03 + i * .035); },
 

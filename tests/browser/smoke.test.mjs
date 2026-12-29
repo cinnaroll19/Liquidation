@@ -203,6 +203,14 @@ test('phone: holding Use goes long, a tap still equips, and walking off does nei
   assert.deepEqual(v.errors, []);
 });
 
+test('phone: the longbow shows how long its arrows last, and they are gone when the time is up', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390, touch: true }), p = await v.open(); await p.evaluate(() => document.getElementById('bTrain').click()); await playing(p);
+  const equip = who => p.evaluate(who => { const m = CD.Game.sim, S = m.S, it = S.items.gun; if (m.bots) m.bots.length = 0; Object.assign(it, { on: true, by: -1 }); m.warp(S.p[1 - who], { x: it.x + 6, z: it.z }); m.warp(S.p[who], { x: it.x - 1, z: it.z }); S.lg = [null, null]; m.cmd(who, { a: 'use' }); }, who), sets = (id, re) => p.waitForFunction(([id, re]) => new RegExp(re).test(document.getElementById(id).textContent), [id, re]);
+  await equip(0); await sets('bFireT', '^3箭・\\d+秒$'); await sets('wpMe', '長弓 3 發・\\d+ 秒'); assert.equal(await p.evaluate(() => document.getElementById('bFire').classList.contains('low')), false);
+  await p.evaluate(() => { CD.Game.sim.S.p[0].at = 2.5; }); await p.waitForFunction(() => document.getElementById('bFire').classList.contains('low')); await sets('toast', '時效已到'); await sets('bFireT', '^(射擊|拖曳瞄準)$'); assert.deepEqual(await p.evaluate(() => { const q = CD.Game.sim.S.p[0]; return [q.ammo, q.at]; }), [0, 0]);
+  await equip(1); await sets('wpOp', '長弓 3 發・\\d+ 秒'); assert.deepEqual(v.errors, []);
+});
+
 test('phone: an early tap is kept, a lost finger blocks nothing, a rival below stays on the screen, and the minimap is top left', T, async t => {
   const v = await visitor(t, { width: 844, height: 390, touch: true }), p = await v.open(); await p.evaluate(() => document.getElementById('bTrain').click()); await playing(p); const f = await fingers(v, p), b = await p.locator('#bFire').boundingBox(), P = [1, b.x + b.width / 2, b.y + b.height / 2];
   const put = (dx, dz) => p.evaluate(([dx, dz]) => { const m = CD.Game.sim, S = m.S, [q, o] = S.p; if (m.bots) m.bots.length = 0; m.warp(q, { x: 9, z: 8 }); m.warp(o, { x: 9 + dx, z: 8 + dz }); o.hp = 7; q.ammo = 3; q.cd = 0; if (!window.shots) { window.shots = []; const f = m.emit; m.emit = function (k, x) { if (k === 'shot' && x.p === 0) shots.push(S.time); return f.call(this, k, x); }; } shots.length = 0; }, [dx, dz]);

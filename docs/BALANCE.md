@@ -9,7 +9,7 @@ node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1         
 node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1 --set open=8 --set cap=0  # the rules before
 ```
 
-To play the old rules, add `?open=8&cap=0&back=0&hv=2&cut=1&long=0` to the address. In an online match the host's values count.
+To play the old rules, add `?open=8&cap=0&back=0&hv=2&cut=1&long=0&bow=0` to the address. In an online match the host's values count.
 
 ## Contracts open after 5 seconds instead of 8
 
@@ -158,6 +158,31 @@ What would lengthen rounds more, 370 to 400 rounds per level. Neither is in the 
 | Now | 14.9 s | 13.2 s | 14.9 s |
 | 9 health instead of 7 | 19.3 s | 16.8 s | 18.3 s |
 | Longbow 1.5 instead of 2, measured with the breaker still at 3 health (14.0 s, 12.5 s and 14.1 s without it) | 16.3 s | 13.6 s | 15.4 s |
+
+## A weaker longbow
+
+A player found the longbow too strong: too many arrows, no time limit on them, and a shield that hardly helps. The figures agree from hard upwards, more so since the circuit breaker is gone. Three things changed:
+
+- **Arrows.** Settling adds 1 arrow, 2 at most. It used to refill to 2, so one debt was worth up to 4 arrows. Now one contract gives 3 at most, borrowed or equipped.
+- **Time.** Arrows of your own last 10 seconds. A new arrow starts the time over. Owed arrows last as long as the debt.
+- **Shield.** One layer stops one arrow. An arrow used to break both layers.
+
+Vault Zero, 156 matches per level and column, about 1,180 rounds, the same seeds:
+
+| | Normal, before | Normal, after | Hard, before | Hard, after | Awake, before | Awake, after |
+|---|---|---|---|---|---|---|
+| One uses the bow, the other the shield: the bow wins | 43.8% | 38.0% | 52.9% | 42.1% | 58.8% | 46.5% |
+| Only the bow is used: its user wins | 67.6% | 60.4% | 68.9% | 54.3% | 74.8% | 64.6% |
+| Only the shield is used: its user wins | 71.1% | 78.8% | 47.9% | 53.3% | 65.9% | 61.6% |
+| Rounds ended by an arrow | 16% | 12% | 34% | 25% | 33% | 25% |
+| 2 health behind, still wins | 33.3% | 37.1% | 32.8% | 33.7% | 33.4% | 38.5% |
+| Round length, median | 13.1 s | 14.2 s | 11.4 s | 12.0 s | 12.0 s | 12.8 s |
+
+The first three rows rest on 104 to 374 rounds each and are uncertain by 5 to 10 points. Normal AI players miss more, so there the bow was the weaker one already.
+
+One change at a time, bow against shield, hard and Awake: fewer arrows 50.6% and 57.0%, the time limit 52.2% and 58.1%, the shield 45.8% and 47.2%. So the shield does most of it. The time limit changes next to nothing between AI players, who shoot at once. It is there for people, who can keep arrows and wait. Equipping 2 arrows instead of 3 on top of all this took the bow to 38.7% on hard, which is too far.
+
+`--set bow=0` measures the game without the time limit.
 
 ## Circuit breaker (removed)
 

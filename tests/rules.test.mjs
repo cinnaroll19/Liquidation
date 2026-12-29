@@ -377,6 +377,33 @@ test('hits in a row all count, and both players can go on shooting', () => {
   m.sim.cmd(0, { a: 'fire', g: 0, p: 0 }); m.run(.2); assert.ok(m.saw('shot')); hit(0, 2); assert.equal(me.alive, false);
 });
 
+/* Player 0 settles or equips at the bow contract. */
+const useBow = m => { beside(m, 0, m.S.items.gun); m.sim.cmd(0, { a: 'use' }); m.run(.3); };
+
+test('longbow: one contract gives 3 arrows at most, borrowed and settled or equipped', () => {
+  for (const [shot, left] of [[0, 2], [1, 2], [2, 1]]) {
+    const m = setup(), me = m.p[0]; m.sim.cmd(0, { a: 'b', k: 0 }); me.ammo -= shot; useBow(m);
+    assert.deepEqual([me.ammo, m.saw('settle').plus, me.gunLoan], [left, shot ? 1 : 0, false], `${shot} shot before settling`); assert.ok(shot + left <= CD.BOWN);
+  }
+  const t = setup(); useBow(t); assert.equal(t.p[0].ammo, CD.BOWN); assert.equal(CD.BOWN, 3);
+});
+
+test('longbow: arrows of your own run out, owed ones follow the debt, a new one starts the time over', () => {
+  assert.equal(CD.TUNE.bow, 10); const T = CD.TUNE.bow, near = (a, b) => assert.ok(Math.abs(a - b) < .06, `${a} should be ${b}`);
+  const m = setup(), me = m.p[0]; m.sim.cmd(0, { a: 'b', k: 0 }); m.run(5); assert.deepEqual([me.ammo, me.at], [2, 0], 'a borrowed bow has no clock of its own'); useBow(m); near(me.at, T - .25);
+  m.run(T - 1); assert.equal(me.ammo, 2); assert.ok(!m.saw('rust')); m.run(1); assert.deepEqual([me.ammo, me.at], [0, 0]); assert.equal(m.saw('rust').p, 0);
+  const n = setup(), q = n.p[0]; useBow(n); n.run(6); n.S.sup[0] = { x: q.cell.x, y: q.cell.y, z: q.cell.z, t: 0 }; q.ammo = 1; n.run(.05); assert.equal(q.ammo, 2); near(q.at, T);
+  q.cd = 0; n.sim.cmd(0, { a: 'fire', g: 0, p: 0 }); n.run(1.2); assert.equal(q.ammo, 1); near(q.at, T - 1.2); n.sim.cmd(0, { a: 'fire', g: 0, p: 0 }); n.run(.1); assert.deepEqual([q.ammo, q.at], [0, 0]); n.run(T); assert.ok(!n.saw('rust'), 'nothing was left to lose');
+  const f = setup(), g = f.p[0]; g.free = 1; f.sim.cmd(0, { a: 'b', k: 0 }); f.run(.05); assert.deepEqual([g.ammo, g.gunLoan, g.debts.length], [2, false, 0]); near(g.at, T);
+  const r = setup(); useBow(r); r.sim.startRound(); assert.deepEqual([r.p[0].ammo, r.p[0].at], [0, 0]);
+  CD.TUNE.bow = 0; try { const z = setup(); useBow(z); z.run(15); assert.equal(z.p[0].ammo, 3); } finally { CD.TUNE.bow = T; }
+});
+
+test('shield: one layer stops one arrow, a heavy shot breaks both', () => {
+  const m = setup(), o = m.p[1], arrow = () => strike(m, 1, 2, 1); o.sh = 2; arrow(); assert.deepEqual([o.sh, o.hp], [1, CD.MAXHP]); arrow(); assert.deepEqual([o.sh, o.hp], [0, CD.MAXHP]); arrow(); assert.equal(o.hp, CD.MAXHP - 2);
+  const n = setup(), q = n.p[1], at = q.pos; q.sh = 2; n.sim.impact(0, 1, { x: at.x, y: at.y + .7, z: at.z }, 0, true, '', CD.TUNE.hv, 0, true); assert.deepEqual([q.sh, q.hp], [0, CD.MAXHP]);
+});
+
 /* Going long: player 0 is hurt and stands at the bow contract. */
 const bet = (hp = 4) => { const m = setup(), me = m.p[0]; me.hp = hp; beside(m, 0, m.S.items.gun); m.sim.cmd(0, { a: 'long' }); m.run(.05); return m; };
 const near2 = m => { const q = m.S.items.gun; m.sim.warp(m.p[1], { x: q.x + 1, z: q.z }); };
