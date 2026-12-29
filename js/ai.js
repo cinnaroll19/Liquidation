@@ -358,7 +358,7 @@
       if (!foe) return this.search(S, me);
       if (this.tacT > 0) { this.goal = this.spot && !CD.same(this.spot, me.cell) ? this.spot : null; return; }
       this.tacT = rush ? .2 : CD.rand(.3, .8);
-      const f = CD.flood3D(S, me.cell, null, { avoid: this.vis ? op.cell : null, risk: this.risk }), ready = me.cd < .25 && S.halt < .3 /* 停火時先找掩護，快復牌才探頭 */, sn = me.ammo > 0, R = rush ? 14 : 7, want = sn ? 7 : this.lv.pro && me.hp > op.hp && op.hp <= 2 ? 3 : this.lv.pro && me.hp + 1 < op.hp ? 6.5 : 4.5, lane = this.lv.jk && S.walls[op.i] && op.cds[1] < 1 ? this.lane(S, op.i) : null;
+      const f = CD.flood3D(S, me.cell, null, { avoid: this.vis ? op.cell : null, risk: this.risk }), ready = me.cd < .25, sn = me.ammo > 0, R = rush ? 14 : 7, want = sn ? 7 : this.lv.pro && me.hp > op.hp && op.hp <= 2 ? 3 : this.lv.pro && me.hp + 1 < op.hp ? 6.5 : 4.5, lane = this.lv.jk && S.walls[op.i] && op.cds[1] < 1 ? this.lane(S, op.i) : null;
       let b = null, bs = -1e9;
       for (let z = Math.max(0, me.cell.z - R); z <= Math.min(M.D - 1, me.cell.z + R); z++) for (let x = Math.max(0, me.cell.x - R); x <= Math.min(M.W - 1, me.cell.x + R); x++) {
         const k = z * M.W + x, c = f.dist[k]; if (c > R) continue;

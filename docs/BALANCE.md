@@ -9,7 +9,7 @@ node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1         
 node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1 --set open=8 --set cap=0  # the rules before
 ```
 
-To play the old rules, add `?open=8&cap=0&back=0&halt=0&hv=2&cut=1&long=0` to the address. In an online match the host's values count.
+To play the old rules, add `?open=8&cap=0&back=0&hv=2&cut=1&long=0` to the address. In an online match the host's values count.
 
 ## Contracts open after 5 seconds instead of 8
 
@@ -159,7 +159,17 @@ What would lengthen rounds more, 370 to 400 rounds per level. Neither is in the 
 | 9 health instead of 7 | 19.3 s | 16.8 s | 18.3 s |
 | Longbow 1.5 instead of 2, measured with the breaker still at 3 health (14.0 s, 12.5 s and 14.1 s without it) | 16.3 s | 13.6 s | 15.4 s |
 
-## Circuit breaker
+## Circuit breaker (removed)
+
+The circuit breaker was taken out again because a player who tried it asked for that. Vault Zero, 156 matches per level and column, about 1,180 rounds, with the new Lawyer and going long in both columns:
+
+| | Normal, with | Normal, without | Hard, with | Hard, without | Awake, with | Awake, without |
+|---|---|---|---|---|---|---|
+| Round length, median | 14.8 s | 13.1 s | 12.8 s | 11.4 s | 14.6 s | 12.0 s |
+| 2 health behind, still wins | 35.0% | 33.3% | 34.9% | 32.8% | 37.6% | 33.4% |
+| From 4 or more health to 0 in 2.5 s | 31.8% | 29.8% | 29.9% | 27.4% | 32.6% | 37.6% |
+
+So rounds are 1.4 to 2.6 seconds shorter without it. The rest is within or just past the uncertainty of ±3 points. What follows is from the day it was added. `--set halt=0` no longer exists.
 
 > The threshold here was still 3 health, and charged shots dealt 2.
 

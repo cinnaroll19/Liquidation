@@ -88,8 +88,6 @@
 
     /* ── 地形機制 ── */
     bell(k) { for (let i = 0; i < 3; i++) { S.tone('sine', k ? 988 : 740, k ? 988 : 740, .34, .2, i * .26); S.tone('triangle', k ? 740 : 555, k ? 740 : 555, .3, .1, i * .26 + .12); } },
-    /* 熔斷與復牌：交易所的銅鐘，停是一聲悶的，開是兩聲亮的 */
-    halt(k) { const f = k ? 784 : 392; for (let i = 0; i < (k ? 2 : 1); i++) for (const [m, v, d] of [[1, .3, 1.1], [2.76, .12, .5], [5.4, .05, .22]]) S.tone('sine', f * m, f * m, k ? d * .6 : d, v, i * .15, .003); if (!k) S.tone('sine', 98, 49, .5, .5); },
     surfy() { S.noise('lowpass', 500, 1700, .5, 1.5, .45, 0, .5); S.noise('bandpass', 1800, 500, .8, 1.2, .2, .4, .3); },
     wade(far) { S.noise('bandpass', far ? 700 : 1100, far ? 300 : 500, 2, .16, far ? .16 : .12); S.tone('sine', far ? 260 : 340, 130, .12, far ? .1 : .06); },
     train() { S.noise('lowpass', 260, 900, .6, 1.5, .8, 0, .35); S.tone('sawtooth', 311, 296, .8, .12, 0, .03, 1400); S.tone('sawtooth', 370, 352, .8, .12, 0, .03, 1400); for (let i = 0; i < 7; i++) S.noise('lowpass', 900, 200, 1, .07, .4, .2 + i * .17); },

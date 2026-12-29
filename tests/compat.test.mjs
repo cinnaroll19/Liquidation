@@ -75,7 +75,6 @@ test('a snapshot restores the same state on the other side', () => {
     assert.deepEqual(plain(CD.Net.pack(other)), wire, `after ${m.S.time.toFixed(1)} s`);
   }
   for (const q of [{ x: 3, y: 1, z: 4, t: .5 }, null]) { m.S.sup = [null, q]; CD.Net.unpack(other, JSON.parse(JSON.stringify(CD.Net.pack(m.S)))); assert.deepEqual(plain(other.sup), [null, q]); }
-  m.S.halt = 1.25; CD.Net.unpack(other, JSON.parse(JSON.stringify(CD.Net.pack(m.S)))); assert.equal(other.halt, 1.25);
   m.S.lg = [null, { k: 'shield', t: 2.5, b: .4 }]; m.p[0].lu = m.p[1].lu = 1; CD.Net.unpack(other, JSON.parse(JSON.stringify(CD.Net.pack(m.S)))); assert.deepEqual(plain(other.lg), [null, { k: 'shield', t: 2.5, b: .4 }]); assert.deepEqual([other.p[0].lu, other.p[1].lu], [1, 1]);
 });
 

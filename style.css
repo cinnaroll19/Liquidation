@@ -75,7 +75,6 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px;
 #mm { position: absolute; left: calc(14px + var(--sl)); top: calc(62px + var(--st)); background: rgba(11, 14, 17, .9); border: 1px solid rgba(234, 227, 210, .24); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 
 #banner { position: absolute; left: 0; right: 0; top: calc(62px + var(--st)); text-align: center; opacity: 0; transform: translateY(-8px); transition: opacity .18s, transform .18s, visibility .18s; }
-#halt { position: absolute; left: 50%; top: calc(59px + var(--st)); width: min(46vw, 480px); margin-left: calc(min(46vw, 480px) / -2); height: 2px; background: linear-gradient(90deg, transparent, #c8a86b 14%, #f0d79a 50%, #c8a86b 86%, transparent); will-change: transform; } #halt[hidden] { display: none; }
 #banner.on { opacity: 1; transform: none; }
 #banner > div { display: inline-block; max-width: min(92vw, 760px); padding: 5px 40px 6px; background: linear-gradient(90deg, transparent, rgba(13, 16, 19, .92) 16%, rgba(13, 16, 19, .92) 84%, transparent); border: solid transparent; border-width: 1px 0; border-image: linear-gradient(90deg, transparent, var(--edge) 25%, var(--edge) 75%, transparent) 1; }
 #bT { font: 700 clamp(18px, 2.3vw, 28px)/1.2 var(--serif); color: var(--bc, #fff); text-shadow: 0 2px 5px #000; text-wrap: balance; }
@@ -171,7 +170,9 @@ body:not(.laying) #pad :is(#bUse:not(.on):not(.glow):not(.alarm), #bGrab:not(.gl
 .touch #stick { display: block !important; }
 .touch .legend, .touch kbd, .touch #prompt kbd { display: none; }
 .touch #stick { position: absolute; left: 0; bottom: 0; width: 50vw; height: 100%; pointer-events: auto; touch-action: none; }
-#stickB { position: absolute; width: 0; height: 0; display: none; } #stick.on #stickB { display: block; } /* 按下才出現，放開就消失 */
+#stickB { position: absolute; width: 0; height: 0; left: calc(max(112px, 13.5vw) + var(--sl)); bottom: calc(max(104px, 26%) + var(--sb) / 2); opacity: .8; } #stick.on #stickB { opacity: 1; } /* 圓心固定在左下角，一直看得到 */
+#stick.fl #stickB { bottom: auto; display: none; } #stick.fl.on #stickB { display: block; } /* 自訂成浮動：按下才出現，放開就消失 */
+@media (orientation: portrait) { #stickB { left: calc(96px + var(--sl)); bottom: calc(128px + var(--sb) / 2); } }
 #stickB::before { content: ""; position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 1.5px solid rgba(234, 227, 210, .45); background: rgba(12, 16, 21, .22); box-shadow: 0 0 0 1px rgba(5, 7, 10, .3); }
 #stickB::after { content: ""; position: absolute; left: -54px; top: -54px; width: 108px; height: 108px; --t: linear-gradient(#EAE3D2, #EAE3D2); background: var(--t) 50% 0/1px 7px no-repeat, var(--t) 50% 100%/1px 7px no-repeat, var(--t) 0 50%/7px 1px no-repeat, var(--t) 100% 50%/7px 1px no-repeat; opacity: .7; }
 #stickK { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; border-radius: 50%; background: rgba(30, 36, 43, .58); border: 1px solid rgba(234, 227, 210, .5); box-shadow: 0 3px 10px rgba(0, 0, 0, .4); z-index: 1; } #stickK::after { content: ""; position: absolute; inset: 0; margin: auto; width: 6px; height: 6px; border-radius: 50%; background: #F4EFE3; }
@@ -231,14 +232,14 @@ body:not(.laying) #pad :is(#bUse:not(.on):not(.glow):not(.alarm), #bGrab:not(.gl
   .touch #books { position: absolute; left: calc(16px + var(--mw, 85px) + var(--sl)); top: calc(52px + var(--st)); width: calc(100% - 100px - var(--mw, 85px)); }
   .touch .panel { position: static; width: min(148px, 100%); } .touch .panel.me:not(.none) + .panel { margin-top: 4px; }
   .touch #toast, .touch #prompt { bottom: calc(286px + var(--sb)); } .touch:has(#buff.on) #toast { bottom: calc(304px + var(--sb)); }
-  .touch #banner { top: calc(186px + var(--st)); } .touch #halt { top: calc(183px + var(--st)); } .touch #hide { top: auto; bottom: calc(242px + var(--sb)); } .touch #buff { top: auto; bottom: calc(272px + var(--sb)); }
+  .touch #banner { top: calc(186px + var(--st)); } .touch #hide { top: auto; bottom: calc(242px + var(--sb)); } .touch #buff { top: auto; bottom: calc(272px + var(--sb)); }
 }
 @media (orientation: landscape) {
   .touch #top { padding-left: calc(12px + var(--sl)); padding-right: calc(218px + var(--sr)); padding-bottom: 4px; }
   .touch #sys { top: calc(6px + var(--st)); right: calc(8px + var(--sr)); }
   .touch #mm { top: calc(47px + var(--st)); left: calc(8px + var(--sl)); }
   .touch .panel { top: calc(52px + var(--st)); width: 132px; } .train.touch #expose { width: 172px; } .train.touch #banner { top: calc(92px + var(--st)); left: calc(232px + var(--lx) + var(--sl)); right: calc(140px + var(--sr)); } .touch .panel#ledger { left: calc(8px + var(--sl)); top: calc(53px + var(--mh, 92px) + var(--st)); } .touch #expose { right: calc(10px + var(--sr)); top: calc(48px + var(--st)); }
-  .touch #banner { top: calc(48px + var(--st)); left: 20vw; right: 20vw; } .touch #halt { top: calc(45px + var(--st)); } .touch #hide { top: auto; bottom: calc(10px + var(--sb)); } .touch #buff { top: auto; bottom: calc(40px + var(--sb)); }
+  .touch #banner { top: calc(48px + var(--st)); left: 20vw; right: 20vw; } .touch #hide { top: auto; bottom: calc(10px + var(--sb)); } .touch #buff { top: auto; bottom: calc(40px + var(--sb)); }
   .touch #toast, .touch #prompt { bottom: calc(40px + var(--sb)); } .touch:has(#buff.on) #toast { bottom: calc(72px + var(--sb)); }
   .touch #banner > div { max-width: 60vw; }
 }
@@ -386,7 +387,7 @@ input.code::placeholder { color: #333A43; }
 #layP { position: fixed; visibility: hidden; pointer-events: none; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 .cus.touch #pad { display: block; left: 0; top: 0; right: 0; bottom: 0; transform: none; } .cus.touch #debts { display: contents; } .cus.touch #pad button { position: absolute; margin: 0; } .cus.touch #pad .bor { width: 58px; }
 .cus.touch #pad { z-index: 4; } .cus.touch #trP { z-index: 5; } .cus.touch #sys { z-index: 5; width: max-content; } .cus.touch #mm { max-width: none; }
-.touch #stick.fix { width: 156px; height: 156px; border-radius: 50%; } .touch #stick.fix #stickB { display: block; left: 50%; top: 50%; opacity: .62; } .touch #stick.fix.on #stickB { opacity: 1; }
+.touch #stick.fix { width: 156px; height: 156px; border-radius: 50%; } .touch #stick.fix::before { content: ""; position: absolute; inset: -60px; border-radius: 50%; } /* 手指按得到的範圍比看起來大 */ .touch #stick.fix #stickB { left: 50%; top: 50%; bottom: auto; }
 #lay { position: fixed; inset: 0; touch-action: none; background: rgba(8, 11, 14, .38); }
 .fr { position: absolute; border: 1.5px dashed rgba(234, 227, 210, .55); touch-action: none; } .fr.sel { z-index: 1; border: 2px solid #F4EFE3; box-shadow: 0 0 0 2px #07090b, 0 0 16px rgba(234, 227, 210, .5); }
 #layT { position: absolute; z-index: 2; left: 50%; top: 40%; transform: translate(-50%, -50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; width: 322px; max-width: calc(100% - 16px); padding: 4px 8px 8px; background: var(--pan); border: 1px solid var(--edge); border-radius: 6px; box-shadow: var(--lift); transition: opacity .12s; }

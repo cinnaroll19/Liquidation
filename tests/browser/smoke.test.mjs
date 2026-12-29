@@ -206,10 +206,24 @@ test('phone: an early tap is kept, a lost finger blocks nothing, a rival below s
   const v = await visitor(t, { width: 844, height: 390, touch: true }), p = await v.open(); await p.evaluate(() => document.getElementById('bTrain').click()); await playing(p); const f = await fingers(v, p), b = await p.locator('#bFire').boundingBox(), P = [1, b.x + b.width / 2, b.y + b.height / 2];
   const put = (dx, dz) => p.evaluate(([dx, dz]) => { const m = CD.Game.sim, S = m.S, [q, o] = S.p; if (m.bots) m.bots.length = 0; m.warp(q, { x: 9, z: 8 }); m.warp(o, { x: 9 + dx, z: 8 + dz }); o.hp = 7; q.ammo = 3; q.cd = 0; if (!window.shots) { window.shots = []; const f = m.emit; m.emit = function (k, x) { if (k === 'shot' && x.p === 0) shots.push(S.time); return f.call(this, k, x); }; } shots.length = 0; }, [dx, dz]);
   await put(4, 0); await f.down(P); await f.up(); await p.waitForFunction(() => shots.length === 1); await p.evaluate(() => { CD.Game.sim.S.p[0].cd = .9; }); await f.down(P); await f.up(); assert.equal(await p.evaluate(() => shots.length), 1); await p.waitForFunction(() => shots.length === 2); await p.waitForTimeout(700); assert.equal(await p.evaluate(() => shots.length), 2, 'one early tap, one shot');
-  await put(4, 0); await p.evaluate(() => { CD.Game.In.shot = { id: 77, x: 0, y: 0, dx: 0, dy: 0, far: false, t: performance.now() - 5000, tr: [] }; CD.Game.In.stick = { id: 78, x: 0, y: 0, ox: 0, oy: 0, px: 0, py: 0, far: 0, t: 0 }; }); await f.down(P); await f.up(); await p.waitForFunction(() => shots.length === 1);
+  await put(4, 0); await p.evaluate(() => { CD.Game.In.shot = { id: 77, x: 0, y: 0, dx: 0, dy: 0, far: false, t: performance.now() - 5000, tr: [] }; CD.Game.In.stick = { id: 78, tid: null, x: 0, y: 0, ox: 0, oy: 0, px: 0, py: 0, cx: 0, cy: 0 }; }); await f.down(P); await f.up(); await p.waitForFunction(() => shots.length === 1);
   await f.down([2, 150, 260]); await f.move([2, 190, 260]); await p.waitForFunction(() => CD.Game.In.x > .5); await f.up(); await p.waitForFunction(() => !CD.Game.In.stick && !CD.Game.In.x);
   await put(0, 6); await p.evaluate(() => { const S = CD.Game.sim.S, q = S.p[0]; q.ang = q.face = Math.PI / 2; S.p[1].rev = 9; }); await p.waitForFunction(() => { const V = CD.Game.view, [q, o] = CD.Game.sim.S.p, on = a => { const s = V.proj(a.pos.x, a.pos.y + .5, a.pos.z); return s.x > 0 && s.x < innerWidth && s.y > 0 && s.y < innerHeight; }; return on(q) && on(o); });
   const mm = await p.locator('#mm').boundingBox(); assert.ok(mm.x < 20 && mm.y < 60, JSON.stringify(mm)); assert.deepEqual(v.errors, []);
+});
+
+test('phone: the joystick stays in its place and holds on to the thumb, whatever other fingers do', T, async t => {
+  const v = await visitor(t, { width: 844, height: 390, touch: true }), p = await v.open(); await p.evaluate(() => document.getElementById('bTrain').click()); await playing(p); const f = await fingers(v, p), one = f.move;   // sending fewer points lifts the missing fingers
+  const base = () => p.evaluate(() => { const r = document.getElementById('stickB').getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; }), go = () => p.evaluate(() => { const I = CD.Game.In; return I.stick ? [Math.sign(Math.round(I.x * 2)), Math.sign(Math.round(I.z * 2))] : null; }), wait = () => p.waitForTimeout(120), B = await base(), T1 = [1, B[0] + 40, B[1]], palm = [2, B[0] + 190, B[1] - 90], fire = await p.locator('#bFire').boundingBox(), F = [3, fire.x + 40, fire.y + 40];
+  assert.ok(B[0] < 200 && B[1] > 230, B.join());
+  await f.down([1, B[0] + 30, B[1] - 20]); await f.move(T1); await wait(); assert.deepEqual([await base(), await go()], [B, [1, 0]]); await f.move([1, B[0] + 150, B[1]]); await wait(); assert.deepEqual([await base(), await go()], [B, [1, 0]], 'the centre does not follow'); await f.move(T1);
+  await f.down(T1, palm); await wait(); assert.deepEqual(await go(), [1, 0], 'a second finger changes nothing'); await one(T1); await wait(); assert.deepEqual(await go(), [1, 0], 'nor does lifting it');
+  await f.down(T1, F); await wait(); await one(T1); await wait(); assert.deepEqual(await go(), [1, 0], 'shooting does not let go either');
+  await p.evaluate(() => { const st = document.getElementById('stick'); st.dispatchEvent(new PointerEvent('pointercancel', { pointerId: CD.Game.In.stick.id, pointerType: 'touch', bubbles: true })); }); await wait(); assert.deepEqual(await go(), [1, 0], 'the browser took the pointer back, the thumb is still there'); await f.move([1, B[0], B[1] + 40]); await wait(); assert.deepEqual(await go(), [0, 1]);
+  await p.evaluate(() => { CD.Game.In.stick = null; CD.Game.In.x = CD.Game.In.z = 0; }); await wait(); assert.deepEqual(await go(), [0, 1], 'a reset picks the thumb up again'); await f.up(); await wait(); assert.equal(await go(), null);
+  await f.down(palm); await wait(); await f.down(palm, T1); await wait(); assert.deepEqual(await go(), [1, 0], 'the thumb on the joystick wins over a palm that was there first'); await f.up(); await wait(); assert.equal(await go(), null);
+  const mode = async fl => p.evaluate(fl => { const L = CD.Game.Lay, k = L.capture().k; localStorage.setItem('cdj-keys', JSON.stringify({ land: { fix: 0, ...(fl ? { fl: 1 } : {}), k }, port: null })); L.load(); L.apply(); const c = document.getElementById('stick').classList; return [c.contains('fix'), c.contains('fl')]; }, fl);
+  assert.deepEqual([await mode(false), await mode(true)], [[true, false], [false, true]], 'an old saved layout gets the fixed joystick; floating is a choice'); assert.deepEqual(v.errors, []);
 });
 
 test('phone: skills are aimed by dragging. The finger travels as far for every skill, the preview is where it lands, and dragging back cancels', T, async t => {
@@ -355,18 +369,6 @@ test('messages stay long enough to be read, a cut-off explanation comes back, an
   assert.deepEqual(v.errors, []);
 });
 
-test('phone: when fire is halted a line counts down, the fire button says so, and pressing it explains why', T, async t => {
-  const v = await visitor(t, { width: 844, height: 390, touch: true, saved: { 'cdj-yq': '1' } }), p = await v.open(); await p.evaluate(() => document.getElementById('bSolo').click()); await playing(p);
-  const r = await p.evaluate(async () => {
-    const m = CD.Game.sim, S = m.S, o = S.p[0], until = async f => { const t = performance.now(); while (!f() && performance.now() - t < 9000) await new Promise(r => setTimeout(r, 15)); }, line = document.getElementById('halt'), fire = document.getElementById('bFireT');
-    m.bots = [null, null]; S.rune.t = 99; S.time = 9; const idle = fire.textContent, before = line.hidden; for (let i = 0; i < 3; i++) m.impact(1, 900 + i, { x: o.pos.x, y: o.pos.y + .7, z: o.pos.z }, 0, true, '', 1);
-    await until(() => !line.hidden); const on = [!line.hidden, fire.textContent, document.getElementById('bT').textContent]; CD.Game.order({ a: 'fire', g: 0, p: 0 }); await until(() => document.getElementById('toast').textContent === CD.TX.no.halt); const why = document.getElementById('toast').textContent;
-    await until(() => line.hidden); return { before, idle, on, why, after: [line.hidden, fire.textContent, S.halt] };
-  });
-  assert.equal(r.before, true); assert.deepEqual(r.on, [true, '停火中', '熔斷・全場停火']); assert.equal(r.why, '熔斷停火中，暫時不能開槍'); assert.deepEqual(r.after, [true, r.idle, 0]);
-  assert.deepEqual(v.errors, []);
-});
-
 test('a computer that draws only five pictures a second: the match keeps real time and notices do not linger', T, async t => {
   const v = await visitor(t, { width: 640, height: 360, saved: { 'cdj-yq': '1' } });
   await v.ctx.addInitScript(() => { const f = requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => setTimeout(() => f(cb), 180); });
@@ -453,12 +455,10 @@ test('two tabs of one browser can play each other without a network', T, async t
   const [x1, seen] = [await guest.evaluate(() => CD.Game.state.p[1].pos.x), await host.evaluate(() => CD.Game.state.p[1].pos.x)];
   assert.ok(Math.abs(x1 - x0) > .5, `guest moved from ${x0} to ${x1}`);
   assert.ok(Math.abs(x1 - seen) < .3, `host sees ${seen}, guest is at ${x1}`);
-  // the circuit breaker is decided by the host; the guest sees the same countdown and does not flash a shot that never happens
+  // three hits in a row decided by the host arrive, and the guest's own shot flashes at once
   await guest.evaluate(() => { window.flash = 0; const V = CD.Game.view, f = V.shoot; V.shoot = function (id, ...q) { if (id === -1) window.flash++; return f.call(this, id, ...q); }; });
-  await host.evaluate(() => { const m = CD.Game.sim, S = m.S, o = S.p[1]; S.time = 9; for (let i = 0; i < 3; i++) m.impact(0, 900 + i, { x: o.pos.x, y: o.pos.y + .7, z: o.pos.z }, 0, true, '', 1); S.halt = 3; });
-  await guest.waitForFunction(() => !document.getElementById('halt').hidden && document.getElementById('bT').textContent === 'Circuit breaker: hold fire'); // read together: after 1.4 s the banner may move on to the next message
-  await guest.mouse.click(240, 150); assert.deepEqual(await guest.evaluate(() => [CD.Game.state.halt > 0, CD.Game.state.p[1].hp, window.flash]), [true, 4, 0]);
-  await guest.waitForSelector('#halt', { state: 'hidden' }); await guest.waitForTimeout(300); await guest.mouse.click(240, 150); await guest.waitForFunction(() => window.flash === 1);
+  await host.evaluate(() => { const m = CD.Game.sim, S = m.S, o = S.p[1]; S.time = 9; for (let i = 0; i < 3; i++) m.impact(0, 900 + i, { x: o.pos.x, y: o.pos.y + .7, z: o.pos.z }, 0, true, '', 1); });
+  await guest.waitForFunction(() => CD.Game.state.p[1].hp === 4); await guest.mouse.click(240, 150); await guest.waitForFunction(() => window.flash === 1);
   // half a health travels, and a skill the guest aims by dragging goes that way for the host as well, not to where the guest looks
   await host.evaluate(() => { const m = CD.Game.sim, S = m.S, f = m.emit; window.sent = []; m.emit = function (e, x) { if (e === 'surf' || e === 'dash') sent.push([e, x.g, S.p[1].dx, S.p[1].dz]); return f.call(this, e, x); }; m.bots.length = 0; m.warp(S.p[1], { x: 12, z: 5 }); m.warp(S.p[0], { x: 12, z: 18 }); S.p[1].hp = 4.5; S.p[1].hero = 6; S.p[1].cds = [0, 0]; });
   await guest.waitForFunction(() => CD.Game.state.p[1].hp === 4.5 && CD.Game.state.p[1].hero === 6 && CD.Game.state.p[1].cds[0] <= 0); assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#hpMe i')].map(e => (e.classList.contains('on') ? 1 : 0) - (e.classList.contains('hf') ? .5 : 0))), [1, 1, 1, 1, .5, 0, 0]);

@@ -24,11 +24,15 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - English README, contribution guide, architecture and module documentation, issue and pull request templates
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
+### Removed
+- The circuit breaker that halted all fire for 2 seconds after a fast loss of health (added with protocol 30, below). `?halt=` in the address does nothing any more
+
 ### Changed
 - Bow fights are fairer on a phone. The camera now moves far enough to keep a rival you can see on the screen; before, one shooting from below you was off the screen more than half of the time. Tapping with the longbow locks on up to 9 tiles instead of 7 and drifts less beyond, about as much as the hard AI
 - An AI blinded by Out of Focus has to find you again afterwards. It used to keep its aim and shoot the moment the effect ended
 - A shot tapped during the cooldown is kept and fired as soon as it can be. Earlier taps were dropped, up to 0.7 seconds of them with the longbow
-- A finger whose release never reached the page no longer blocks the shoot button or the joystick: the next touch takes over
+- A finger whose release never reached the page no longer blocks the shoot button or the joystick. Every finger is checked against the ones really on the screen, so a second finger or a palm cannot take the joystick away from the thumb
+- The joystick has a fixed place at the lower left and no longer moves under the thumb. Anywhere on the left half still works. In the custom layout it can be moved, or set to float as before
 - The joystick follows your thumb more evenly. It only snaps to straight lines within 4 degrees instead of 11, and reaches full speed a little sooner
 - The minimap moved to the top left, with your own debts below it
 - **Protocol 32.** Going long, the opposite of a short: when you are hurt, hold Use at a contract nobody owes and bet that it will hold for 4 seconds. If it does you heal 1.5 and can still equip it. Your rival cannot take it meanwhile, only break the bet by staying next to it for 1 second; shooting, leaving or being hit starts that over. A broken bet costs 1 health, and so does moving the contract yourself, but never the last of it. Once per player and round. A tap still equips, on release while you could go long. The AI uses it from normal upwards. `?long=0` in the address switches it off
