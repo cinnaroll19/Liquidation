@@ -85,7 +85,7 @@ A player found rounds too short and asked for weaker charged shots (2 to 1.5) an
 | Both contracts used by one player | 22.4% | 27.3% | 14.6% | 21.4% | 15.0% | 17.4% |
 | Circuit breakers per round | 0.81 | 0.92 | 1.00 | 1.14 | 1.10 | 1.25 |
 
-| Other maps, hard, about 290 rounds each | Ebb Pier | Half-Built | Blackout Market | Last Metro |
+| Other maps, hard, about 290 rounds each | Ebb Pier | Half-Built | Blackout Market | Last Train Station |
 |---|---|---|---|---|
 | Round length, median | 12.2 s → 14.7 s | 11.1 s → 12.5 s | 10.5 s → 11.4 s | 11.7 s → 12.5 s |
 | From 4 or more health to 0 in 2.5 s | 25.5% → 19.6% | 43.0% → 40.1% | 36.2% → 39.3% | 34.2% → 38.4% |
