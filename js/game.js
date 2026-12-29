@@ -49,8 +49,8 @@
     hook: { cd: 7.5, r: 8, aim: 'dir' },
     surge: { cd: 11 },
     rewind: { cd: 25 },
-    stay: { cd: 23 },
-    mute: { cd: 22 },
+    stay: { cd: 19 },
+    mute: { cd: 18 },
     wall: { cd: 12, aim: 'dir' },
     bull: { cd: 10, aim: 'dir' },
     decoy: { cd: 16, aim: 'dir' },
@@ -72,7 +72,7 @@
   };
   const HEROES = [{ k: ['dash', 'smoke'] }, { k: ['trap', 'hook'] }, { k: ['surge', 'rewind'] }, { k: ['stay', 'mute'] }, { k: ['wall', 'bull'] }, { k: ['decoy', 'swap'] }, { k: ['surf', 'breach'] }, { k: ['suture', 'numb'] }, { k: ['audit', 'freeze'] }, { k: ['ontime', 'parcel'] }, { k: ['blur', 'zoom'] }, { k: ['trip', 'fuse'] }, { k: ['parry', 'oil'] }];
   for (const k in SK) Object.assign(SK[k], TX.sk[k]); HEROES.forEach((h, i) => Object.assign(h, TX.hero[i])); // 名稱、說明、台詞都在 text.js
-  const STAY = 5, HUSH = 2.5, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, FAKET = 3;
+  const STAY = 7, HUSH = 4, HUSHR = 7, LIQSTAY = 2.5, HIDE = .8, WALLT = 5, WALLHP = 2, FAKET = 3;
   const PUSHN = 5, PUSHW = .15, PUSHT = .085, PUSHD = 1.6, PUSHH = 1, PIN = .13, PINT = .6, PUSHL = 1.5, PUSHS = .3; // 一路推平：最多推幾格、起步前停多久（看得到、來得及閃）、每格幾秒、撞到人推開多遠、灌漿牆扣幾血、抵住多久算夾住、夾暈幾秒、停下後牆至少再撐幾秒、短牆撐幾秒
   const SURFR = 5, SURFW = .62, PUSH = 2, SOAK = .8, BREACHR = 2.2, SEW = .7, SUREV = 1.1, DOSE = 6, DROW = 2.5, DROWV = .5, AUDIT = 4, FRZ = 2.5, SURE = 4, BOXF = .32, BOXR = 1, BOXT = 6, BLUR = 1.8, BLURR = 2, BLURD = 11, BLURW = .35, ZOOM = 3, ZOOMR = 5, TRIPR = 2.2, TRIPT = .8, FUSER = 3, FUSET = 8, PARRY = .8, OILR = 1.8, OILT = 5;
   const TIMERS = ['drow', 'cast', 'dose', 'audit', 'sure', 'blur', 'zoom', 'par', 'shv']; // 後七位英雄的計時：昏沉、縫合中、麻醉彈上膛、盤點、如期、失焦、景深、奉還、被推開

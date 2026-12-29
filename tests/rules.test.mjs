@@ -107,6 +107,15 @@ test('skills that wound take half a health, and a whole layer from a shield', ()
   }
 });
 
+test('the Lawyer: debts wait 7 seconds longer, 2.5 under liquidation, and a silenced rival neither borrows nor shorts for 4', () => {
+  assert.deepEqual([CD.STAY, CD.HUSH, CD.SK.stay.cd, CD.SK.mute.cd], [7, 4, 19, 18]);
+  const m = setup(), p = m.p[0], o = m.p[1]; p.hero = 3; m.sim.cmd(0, { a: 'b', k: 0 }); m.run(1); const t = p.debts[0].t; m.sim.cmd(0, { a: 'skill', s: 0 }); assert.ok(Math.abs(p.debts[0].t - t - 7) < .05);
+  p.debts[0].st = 'liq'; p.debts[0].t = 2; p.cds[0] = 0; m.sim.cmd(0, { a: 'skill', s: 0 }); assert.ok(Math.abs(p.debts[0].t - 4.5) < .05);
+  const n = setup(), q = n.p[0], r = n.p[1]; q.hero = 3; const it = n.S.items.gun; beside(n, 1, it); n.sim.warp(q, { x: it.x - 4, z: it.z }); q.ang = q.face = q.in.ang = 0; n.run(.1); n.sim.cmd(0, { a: 'b', k: 0 }); n.sim.cmd(0, { a: 'skill', s: 1 }); assert.equal(r.mute, 4);
+  n.run(3.8); n.sim.cmd(1, { a: 'b', k: 1 }); n.sim.cmd(1, { a: 'use' }); n.run(.1); assert.deepEqual([r.debts.length, !!n.saw('short')], [0, false], 'still silenced');
+  n.run(.2); n.sim.cmd(1, { a: 'b', k: 1 }); assert.equal(r.debts.length, 1, 'and free again after 4 seconds');
+});
+
 test('half a health: healing stops at the maximum, and half is enough to stay alive', () => {
   const heal = (hero, s, before) => { const m = setup(), p = m.p[0]; p.hero = hero; p.hp = before; if (before) m.sim.cmd(0, { a: 'skill', s, x: p.pos.x, z: p.pos.z }); m.run(1.2); return p.hp; };
   const name = k => { const h = CD.HEROES.findIndex(q => q.k.includes(k)); return [h, CD.HEROES[h].k.indexOf(k)]; };

@@ -25,6 +25,7 @@ Written from the commit history. There are no numbered releases yet, so entries 
 - MIT License for the project's own work, a licensing inventory and third-party notices
 
 ### Changed
+- **Protocol 32.** The Lawyer is stronger: Stay of Execution moves debts by 7 seconds instead of 5 (still 2.5 under liquidation), Contempt of Court lasts 4 seconds instead of 2.5, and both are ready 4 seconds sooner (19 and 18 seconds)
 - **Protocol 31.** Charged shots deal 1.5 instead of 2, and every skill that wounds deals 0.5 instead of 1: Forced Tow, Bulldoze, Forced Entry, No One Home, and the bolts Sent Back returns. The circuit breaker now needs 2.5 health within 1.5 seconds instead of 3, so that a charged shot followed by a tap still sets it off. Health bars show half a point. A shield still loses whole layers, so a charged shot breaks two, and healing stops at the maximum. `?hv=2&cut=1` in the address brings the old numbers back for your own matches
 - On a phone every skill with a direction or a landing spot is aimed by dragging its button: Leap, Wall, Bulldoze, Stand-in, the hose, the axe and the fuse box used to go wherever you were looking. The thumb travels the same distance for every skill, full range is at the ring around the button, and near the edge of the screen the way gets shorter. The preview on the ground is computed by the rules themselves, so what it shows is what happens. These skills now go off when the button is let go
 - A skill pressed up to 0.35 seconds before it is ready is kept and goes off as soon as it can
