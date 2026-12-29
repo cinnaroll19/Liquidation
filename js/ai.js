@@ -11,12 +11,13 @@
   const CD = root.CD;
 
   /* 難度：see 看到人後多久敢開槍、err 準度誤差、gap 每槍多等幾秒、owe 多久發現你欠債、turn 轉身速度、skill 用技能的積極度、
+     long 受傷時多常會押多，也會去拆對手押的那件（簡單不會）
      只有「覺悟」才有：dodge 看到子彈後多常會閃、react 隔幾秒才反應過來、pro 會左右晃、算準才借弓、避開手上有箭的對手、記得對手愛不愛借弓 */
   const LV = [
     { see: .8, err: .4, gap: .65, owe: 1.4, turn: 4, skill: .3, fool: .9, chg: .1, jk: 0 },
-    { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1, fool: .65, chg: .4, jk: .45 },
-    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8 },
-    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8, dodge: .75, react: .13, pro: 1 } // 覺悟：反應和準度跟困難一樣，差在打法
+    { see: .34, err: .2, gap: 0, owe: .28, turn: 9, skill: 1, fool: .65, chg: .4, jk: .45, long: .5 },
+    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8, long: .8 },
+    { see: .2, err: .1, gap: -.12, owe: .12, turn: 14, skill: 2, fool: .4, chg: .6, jk: .8, long: .8, dodge: .75, react: .13, pro: 1 } // 覺悟：反應和準度跟困難一樣，差在打法
   ];
 
   class Bot {
@@ -127,8 +128,25 @@
     act(a) { if (this.actT > 0) return; this.actT = .14; this.sim.cmd(this.i, { a }); }
     say(k, how) { if (this.said[k]) return; this.said[k] = true; if (this.talk) this.sim.emit('warn', { k, how }); }
     /* 身邊有想做的事就按下去 */
-    tryUse(S, act, k) { const u = CD.useTarget(S, this.i); if (u && u.act === act && (!k || u.k === k)) { this.act('use'); return true; } return false; }
+    tryUse(S, act, k) { const u = CD.useTarget(S, this.i); if (u && u.act === 'break' && (!k || u.k === k)) { if (!S.lg[1 - this.i].b) this.act('use'); return true; } if (u && u.act === act && (!k || u.k === k)) { this.act('use'); return true; } return false; }
     tryGrab(S, act, k) { const g = CD.grabTarget(S, this.i); if (g && g.act === act && (!k || g.k === k)) { this.act('grab'); return true; } return false; }
+
+    /* 押多：自己押著就守在旁邊；對手押著、來得及就去拆 */
+    long(S, me, op, know) {
+      const a = S.lg[this.i], b = S.lg[1 - this.i], at = z => { const m = z && know[z.k]; return m && m.st === 'at' && S.items[z.k].on ? m : null; };
+      if (!this.lv.long || me.carry) return false; const m = at(a), q = at(b);
+      if (m) {
+        const n = this.cost(S, me, m); if (this.vis) { this.mode = 'fight'; this.fight(S, me, op); if (n > (a.b > 0 ? .3 : .9)) this.goal = m; return true; } // 邊打邊守，別被引開
+        this.mode = 'guard'; this.goal = n > .7 ? m : null; return true;
+      }
+      if (q) { const n = this.cost(S, me, q); if (n + CD.LONGB < b.t) { this.mode = 'grab'; this.goal = b.b > 0 ? null : q; this.tryUse(S, 'take', b.k); return true; } }
+      return false;
+    }
+    /* 站到原契旁邊了：受了傷，而且手上有箭守得住、或對手離得夠遠，就先押多再裝備。每回合只想一次 */
+    goLong(S, me, k, on) {
+      if (!this.lv.long || CD.longSpot(S, this.i) !== k || me.hp > CD.MAXHP - CD.LONGW || !(me.ammo > 0 || on >= (this.vis ? 1.6 : 1.2)) || this.longR === S.round || S.time > 45) return false;
+      this.longR = S.round; if (Math.random() > this.lv.long) return false; this.mode = 'guard'; this.goal = null; this.act('long'); return true;
+    }
 
     /* ── 決策 ── */
     think(S, me, op) {
@@ -198,11 +216,13 @@
       // 搶輸了：身後有補給就去撿，路上照樣射擊
       { const q = S.sup[this.i]; if (q) this.aidR = S.round; if (q && !me.carry && !me.climb) { const n = this.cost(S, me, q); if (n < 4) { this.mode = 'frag'; this.goal = { x: q.x, y: q.y, z: q.z }; return; } } }
 
+      if (this.long(S, me, op, know)) return;
+
       // ④ 主動預支施壓（刻意留出被玩家反做空的空檔）
       if (this.lv.pro) this.lend(S, me, op, know);
       if (this.lv.pro && me.debts.length) { this.mode = 'fight'; return this.fight(S, me, op); }
       if (!this.lv.pro && this.borrowT <= 0 && this.vis) {
-        const g = know.gun, s = know.shield, at = m => m && m.st === 'at', dist = CD.cheb(me.cell, op.cell);
+        const own = k => CD.held(S, this.i, k) ? null : know[k], g = own('gun'), s = own('shield'), at = m => m && m.st === 'at', dist = CD.cheb(me.cell, op.cell);
         if (!CD.borrowBlock(S, this.i, 'gun') && at(g) && !me.ammo && this.los(S, me, op) && dist > 1) {
           const n = this.cost(S, me, g), safe = this.stashed || n < CD.pathCost(S, op.cell, g) * CD.STEP * 1.6;
           this.borrowT = rand(1.4, 3);
@@ -244,6 +264,7 @@
         if (n > 50 || n > on + .4) continue;
         const stash = !this.vis && (k === 'gun' && this.plan === 'stash' || me.hp <= CD.MAXHP - 3 && S.time < 35);
         this.mode = 'grab'; this.goal = m;
+        if (this.goLong(S, me, k, on)) return;
         if (stash) this.tryGrab(S, 'lift', k);
         else this.tryUse(S, 'take', k);
         return;
@@ -272,7 +293,7 @@
 
     /* 會算的借法：兩箭收得掉就借；領先時借來壓；落後又收不掉就不送。對手剛借弓瞄著我，就借盾擋 */
     lend(S, me, op, know) {
-      if (this.borrowT > 0 || !this.vis || me.carry) return; const g = know.gun, s = know.shield, at = m => m && m.st === 'at', los = this.los(S, me, op), dist = CD.cheb(me.cell, op.cell), gap = me.hp - op.hp, rand = CD.rand; this.borrowT = rand(.25, .5);
+      if (this.borrowT > 0 || !this.vis || me.carry) return; const own = k => CD.held(S, this.i, k) ? null : know[k], g = own('gun'), s = own('shield'), at = m => m && m.st === 'at', los = this.los(S, me, op), dist = CD.cheb(me.cell, op.cell), gap = me.hp - op.hp, rand = CD.rand; this.borrowT = rand(.25, .5);
       if (!CD.borrowBlock(S, this.i, 'shield') && at(s) && !me.sh && op.ammo > 0 && !me.ammo) { const n = this.cost(S, me, s); if (n < 4.5 && Math.random() < .5 + (me.hp <= 4 ? .3 : 0) && this.sim.borrow(this.i, 'shield')) { this.holdT = 0; return; } }
       if (!CD.borrowBlock(S, this.i, 'gun') && at(g) && !me.ammo && los && dist > 1) {
         const n = this.cost(S, me, g), his = CD.pathCost(S, op.cell, g) * CD.STEP, kill = op.hp + op.sh <= 4, risk = n > 4.5 || his < n * .7 && his < 1.6 && !kill;
@@ -519,7 +540,7 @@
       if (this.chT > 0) this.chT = me.carry || me.ammo > 0 || !this.vis ? 0 : this.chT - dt; // 蓄力中：太久沒成功（一直被打斷）就放棄
       const full = me.chg >= CD.CHG; if (this.chT > 0) { me.in.h = true; me.in.x *= CD.CHGV; me.in.z *= CD.CHGV; }
       const jk = this.vis && op.chg > CD.CHG * .6; if (jk && !this.jk && !me.climb && Math.random() < this.lv.jk) { this.sideT = .3; this.side = Math.random() < .5 ? 1 : -1; } this.jk = jk; // 看到對手快蓄滿：往旁邊閃
-      if (!this.vis || !this.hist.length) { this.seeT = Math.max(0, this.seeT - dt * .5); me.pit = 0; this.look(S, me, op, dt); return; }
+      if (!this.vis || !this.hist.length) { this.seeT = me.blur > 0 ? -.25 : Math.max(0, this.seeT - dt * .5); me.pit = 0; this.look(S, me, op, dt); return; } // 被閃到失焦：瞄準重來，恢復後要重新找人
       const h = this.hist[0], ok = this.los(S, me, op), sn = me.ammo > 0, d = Math.hypot(h.x - me.pos.x, h.z - me.pos.z);
       this.seeT = ok ? this.seeT + dt : Math.max(0, this.seeT - dt * .5); // 慢慢忘掉，不是歸零：互相探頭時才不會永遠不開槍
       const L = .17 + (sn ? 0 : d / (full ? CD.HSPD : CD.BSPD)), x = h.x + this.fv.x * L * .8, z = h.z + this.fv.z * L * .8;      // 預判：反應延遲＋子彈飛行時間

@@ -25,7 +25,7 @@ export function recordMatch({ seed, map = 0, heroes, level = 1, tune = {}, maxSe
   heroes.forEach((k, i) => sim.cmd(i, { a: 'pick', k }));
   if (setup) setup(CD, sim);
   let r = null, clock = 0;
-  const fresh = () => ({ heroes, halt: 0, down: -1, hpLog: [[], []], len: 0, w: -1, cause: '', short: 0, shot: null, hit: null, loan: null, hpOpen: null, loans: [], free: 0, settle: 0, take: 0, lift: 0, destroyed: 0, lapse: 0, keep: 0, heal: [0, 0], carry: [0, 0], hurt: [0, 0], hurtCarry: [0, 0], unseen: 0, quiet: 0, last: 0, hp: null, ammo: [0, 0], used: [], aid: 0 });
+  const fresh = () => ({ heroes, halt: 0, bets: [], down: -1, hpLog: [[], []], len: 0, w: -1, cause: '', short: 0, shot: null, hit: null, loan: null, hpOpen: null, loans: [], free: 0, settle: 0, take: 0, lift: 0, destroyed: 0, lapse: 0, keep: 0, heal: [0, 0], carry: [0, 0], hurt: [0, 0], hurtCarry: [0, 0], unseen: 0, quiet: 0, last: 0, hp: null, ammo: [0, 0], used: [], aid: 0 });
   while (S().phase !== 'match' && clock < maxSeconds) {
     const hp = S().p.map(p => p.hp), car = S().p.map(p => !!p.carry), was = S().phase;
     sim.step(DT); clock += DT; const s = S(), t = s.time;
@@ -47,7 +47,7 @@ export function recordMatch({ seed, map = 0, heroes, level = 1, tune = {}, maxSe
         else if (e.e === 'short') { r.destroyed++; const d = open(e.p, e.k); if (d) { d.end = 'short'; d.t1 = t; } }
         else if (e.e === 'lapse') { r.lapse++; const d = open(e.p, e.c); if (d) { d.end = 'lapse'; d.t2 = t; } }
         else if (e.e === 'take') { r.take++; r.used.push([e.p, e.k]); }
-        else if (e.e === 'aidGet') r.aid++; else if (e.e === 'halt') r.halt++;
+        else if (e.e === 'aidGet') r.aid++; else if (e.e === 'halt') r.halt++; else if (e.e === 'long') r.bets.push({ p: e.p, t, hp: s.p.map(p => p.hp) }); else if (e.e === 'longEnd') { const d = r.bets.find(d => d.p === e.p); if (d) { d.t2 = t; d.end = e.w ? 'held' : e.by === e.p ? 'own' : 'broken'; } }
         else if (e.e === 'lift') r.lift++;
         else if (e.e === 'keep') { r.keep++; r.heal[e.p]++; }
         else if (e.e === 'die') {
@@ -71,7 +71,7 @@ const share = (n, d) => d ? n / d : 0;
 
 /** Boils the rounds down to the figures used in docs/BALANCE.md. */
 export function summarize(rounds, open) {
-  const R = rounds.filter(r => r.w >= 0), N = R.length, loans = R.flatMap(r => r.loans.map(d => ({ ...d, r }))), L = loans.length, end = k => loans.filter(d => d.end === k).length;
+  const R = rounds.filter(r => r.w >= 0), N = R.length, loans = R.flatMap(r => r.loans.map(d => ({ ...d, r }))), L = loans.length, bets = R.flatMap(r => r.bets || []), end = k => loans.filter(d => d.end === k).length;
   const debt = r => r.short || r.cause === 'gun' || r.cause === 'shield', opened = R.filter(r => r.len >= open), one = R.filter(r => (r.carry[0] > .5) !== (r.carry[1] > .5));
   const carrier = r => r.carry[0] > r.carry[1] ? 0 : 1, sum = f => R.reduce((n, r) => n + f(r), 0), some = R.filter(r => r.used.length), two = some.map(r => [r.used[0], r.used.find(u => u[1] !== r.used[0][1])]).filter(q => q[1]), shorted = loans.filter(d => d.t1 !== undefined).length;
   const swept = r => { const h = r.hpLog[1 - r.w]; return !!h && h.length > 0 && h[h.length - 1][1] <= 0 && h.some(([, v], i) => v >= 4 && (h[i + 1] || [r.len])[0] >= r.len - 2.5); }; // the loser still had 4 or more 2.5 seconds before the end
@@ -84,7 +84,7 @@ export function summarize(rounds, open) {
     'destroyed that killed %': 100 * share(end('short'), shorted), 'decided by a debt %': 100 * share(R.filter(debt).length, N), 'decided by a short %': 100 * share(R.filter(r => r.short).length, N), 'decided by a default %': 100 * share(R.filter(r => debt(r) && !r.short).length, N),
     'borrower wins %': 100 * share(loans.filter((d, i) => loans.findIndex(q => q.r === d.r && q.p === d.p) === i && !d.r.loans.some(q => q.p !== d.p) && d.r.w === d.p).length, loans.filter((d, i) => loans.findIndex(q => q.r === d.r && q.p === d.p) === i && !d.r.loans.some(q => q.p !== d.p)).length),
     'from loan to death, median': quantile(loans.filter(d => d.died).map(d => d.died - d.t)), 'contracts used per round': share(sum(r => r.settle + r.take + r.destroyed), N), 'rounds that use a contract %': 100 * share(R.filter(r => r.settle + r.take + r.destroyed + r.lift + r.loans.length > 0).length, N),
-    'first to use a contract wins %': 100 * share(some.filter(r => r.w === r.used[0][0]).length, some.length), 'both contracts to one player %': 100 * share(two.filter(([a, b]) => a[0] === b[0]).length, N), '2 health behind, still wins %': 100 * share(R.filter(r => r.w === r.down).length, R.filter(r => r.down >= 0).length), 'from 4+ health to 0 in 2.5 s %': 100 * share(R.filter(swept).length, N), 'circuit breakers per round': share(sum(r => r.halt), N), 'supplies picked up per round': share(sum(r => r.aid), N),
+    'first to use a contract wins %': 100 * share(some.filter(r => r.w === r.used[0][0]).length, some.length), 'both contracts to one player %': 100 * share(two.filter(([a, b]) => a[0] === b[0]).length, N), '2 health behind, still wins %': 100 * share(R.filter(r => r.w === r.down).length, R.filter(r => r.down >= 0).length), 'from 4+ health to 0 in 2.5 s %': 100 * share(R.filter(swept).length, N), 'circuit breakers per round': share(sum(r => r.halt), N), 'long bets per round': share(bets.length, N), 'long bets that held %': 100 * share(bets.filter(d => d.end === 'held').length, bets.length), 'long bets broken by the rival %': 100 * share(bets.filter(d => d.end === 'broken').length, bets.length), 'supplies picked up per round': share(sum(r => r.aid), N),
     'side 1 wins %': 100 * share(R.filter(r => r.w === 0).length, N), 'nobody sees anybody, s per round': share(sum(r => r.unseen), N), 'longest pause between shots, median': quantile(R.map(r => r.quiet)),
     'carried per round, s': share(sum(r => r.carry[0] + r.carry[1]), N), 'storage fees per round': share(sum(r => r.keep), N), 'only one carries: carrier wins %': 100 * share(one.filter(r => r.w === carrier(r)).length, one.length), 'rounds where only one carries': one.length,
     'damage per 10 s while carrying': 10 * share(sum(r => r.hurtCarry[0] + r.hurtCarry[1]), sum(r => r.carry[0] + r.carry[1])), 'damage per 10 s otherwise': 10 * share(sum(r => r.hurt[0] + r.hurt[1] - r.hurtCarry[0] - r.hurtCarry[1]), sum(r => 2 * r.len - r.carry[0] - r.carry[1]))

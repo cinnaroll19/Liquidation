@@ -33,6 +33,7 @@ A 3D isometric 1v1 duel for the browser, built around debt. Borrow a longbow or 
 3. **Settle** by touching the matching contract. You keep the item.
 4. **Default** if the time runs out: you lose 3 health and the item.
 5. **Short** your opponent by destroying the contract they owe. They are liquidated 2.5 seconds later at any health.
+6. **Go long** when you are hurt: hold Use at a contract nobody owes and guard it for 4 seconds to heal 1.5. Your opponent breaks the bet by standing there for a second, and you lose 1.
 
 First to 5 rounds wins.
 

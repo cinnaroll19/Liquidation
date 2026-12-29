@@ -9,7 +9,7 @@ node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1         
 node tools/duel-metrics.mjs --map 零號清算所 --games 156 --level 1 --set open=8 --set cap=0  # the rules before
 ```
 
-To play the old rules, add `?open=8&cap=0&back=0&halt=0&hv=2&cut=1` to the address. In an online match the host's values count.
+To play the old rules, add `?open=8&cap=0&back=0&halt=0&hv=2&cut=1&long=0` to the address. In an online match the host's values count.
 
 ## Contracts open after 5 seconds instead of 8
 
@@ -71,6 +71,54 @@ About 760 to 813 rounds per column, the same AI on both sides:
 
 A share near 60% is uncertain by ±3.5 points. The length of a round did not change. `tests/maps.test.mjs` keeps every built-in map from getting such a short cut again.
 
+## Going long
+
+A round that is lost early gives the player behind nothing to do but shoot. Now a hurt player can hold Use at a contract nobody owes and bet that it holds for 4 seconds: +1.5 health if it does, −1 if the rival breaks it by standing next to it for a second.
+
+The first version let the rival simply take the contract, and asked for 6 seconds. The AI tried it 41 times and never won. With 4 seconds, and the rival having to stay for a second, 14 matches each on Hard and Awake:
+
+| Rival has to stay | Bet lasts | Held | Broken |
+|---|---|---|---|
+| 1 s | 4 s | 20 | 13 |
+| 1 s | 5 s | 8 | 24 |
+| 1.5 s | 4 s | almost all | hardly any |
+| 2 s | 4 s | all | 0 |
+
+Vault Zero, 156 matches per level and column, about 1,170 rounds, AI on both sides, the new Lawyer in both columns:
+
+| | Normal, off | Normal, on | Hard, off | Hard, on | Awake, off | Awake, on |
+|---|---|---|---|---|---|---|
+| Median round | 15.2 s | 14.8 s | 13.2 s | 12.8 s | 15.0 s | 14.6 s |
+| Rounds won by the first player to fall 2 behind | 35.4% | 35.0% | 33.9% | 34.9% | 35.8% | 37.6% |
+| Bets per round | – | 0.19 | – | 0.27 | – | 0.25 |
+| Held / broken / round ended first | – | 81 / 69 / 69 | – | 95 / 93 / 132 | – | 175 / 64 / 56 |
+
+The uncertainty of the shares is about ±3 points, so going long does not turn more rounds around, and it does not make them longer. What it adds is a decision: the player behind has something to defend, the player ahead has a reason to come closer. Whether people enjoy it has not been tested.
+
+## The Lawyer
+
+Stay of Execution moved from 5 to 7 seconds, Contempt of Court from 2.5 to 4, and both recharge 4 seconds sooner. The Lawyer against the other twelve, each pairing on both sides, about 720 rounds per level:
+
+| Rounds won | Normal | Hard | Awake | Together |
+|---|---|---|---|---|
+| Before | 47.9% | 43.7% | 46.0% | 45.9% ±2 |
+| After | 43.7% | 46.5% | 47.8% | 46.0% ±2 |
+
+Between AI players nothing changed. A round is over in about 15 seconds, so each skill is used about 1.1 times whatever its cooldown. A person who times the silence may get more out of it; that has not been measured.
+
+## Longbow on a phone
+
+A player reported being hit by the AI's longbow without being able to hit back. The AI does not cheat: in 441 longbow hits it could see its target in all but one. But the phone put the player at a disadvantage. The positions of real AI shots, replayed with a phone screen (844 × 390) from the target's side:
+
+| | Before | After |
+|---|---|---|
+| Shooter below you is on the screen | 43% | 93% |
+| Tapping back hits a target that stands still, 7–9 tiles | 60% | 95% |
+| … 9–11 tiles | 33% | 70% |
+| … farther | 17% | 75% (12 shots) |
+
+The hard AI hits a moving target with 75%, 52% and 36% at those distances. An AI that had been blinded kept its aim, and in 5 of 16 cases shot within a tenth of a second after its sight came back; it now has to find its target again.
+
 ## Charged shots deal 1.5, wounding skills 0.5
 
 A player found rounds too short and asked for weaker charged shots (2 to 1.5) and for half the damage of every skill that wounds: Forced Tow, Bulldoze, Forced Entry, No One Home and the bolts Sent Back returns (1 to 0.5). With that alone a charged shot and a tap add up to 2.5 and no longer set off the circuit breaker, which then came 11 to 47% less often, so its threshold went from 3 to 2.5. Both together, the same AI on both sides, 774 to 1,986 rounds per column:
@@ -101,7 +149,7 @@ Share of rounds won, all three levels together, Vault Zero, about 540 rounds per
 | Before | 51.3 | 50.1 | 46.2 | 48.3 | 52.9 | 47.4 | 55.6 | 47.3 | 54.2 | 50.4 | 49.3 | 52.2 | 45.2 |
 | After | 49.3 | 48.4 | 49.1 | 40.0 | 55.2 | 47.9 | 55.2 | 52.2 | 57.9 | 46.2 | 50.7 | 48.7 | 49.3 |
 
-The heroes whose skills lost half their damage stayed within the uncertainty. The Lawyer did not: 38 to 41% on each of the three levels, from 47 to 51%. Nothing was changed about that yet.
+The heroes whose skills lost half their damage stayed within the uncertainty. The Lawyer did not: 38 to 41% on each of the three levels, from 47 to 51%. That was a small sample; [measured again](#the-lawyer) it was 45.9%.
 
 What would lengthen rounds more, 370 to 400 rounds per level. Neither is in the game:
 

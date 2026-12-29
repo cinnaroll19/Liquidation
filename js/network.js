@@ -290,7 +290,7 @@
     S.fakes.map(f => f ? [r3(f.pos.x), r3(f.pos.y), r3(f.pos.z), r3(f.vx), r3(f.vz), r3(f.ang), r3(f.t), f.air ? 1 : 0] : 0),
     S.frz.map(f => f ? [KI.indexOf(f.k), r3(f.t)] : 0), S.pkgs.map(q => q ? [r3(q.x), r3(q.z), q.a, q.b, q.y, r3(Math.max(0, q.f)), r3(q.t), q.k] : 0), S.fuses.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0), S.oils.map(f => f ? [f.x, f.y, f.z, r3(f.t)] : 0),
     S.alt === undefined ? -1 : S.alt, S.frag.map(f => f.on ? 0 : r3(Math.max(.001, f.t))),
-    [S.hi ? 1 : 0, S.brk.slice(), S.pk.slice(), S.gt, S.zp.slice(), S.pw.map(q => [r3(q.cd), r3(q.g)]), [r3(S.gl.t), S.gl.by, r3(S.gl.cd)], S.tp.map(r3), S.sup.map(q => q ? [q.x, q.y, q.z, r3(q.t)] : 0), r3(S.halt)] // 潮位、斷橋、拆掉的臨時牆、閘門、滑索、抵押祭壇、沙漏祭壇、傳送艙冷卻、補給、停火剩幾秒
+    [S.hi ? 1 : 0, S.brk.slice(), S.pk.slice(), S.gt, S.zp.slice(), S.pw.map(q => [r3(q.cd), r3(q.g)]), [r3(S.gl.t), S.gl.by, r3(S.gl.cd)], S.tp.map(r3), S.sup.map(q => q ? [q.x, q.y, q.z, r3(q.t)] : 0), r3(S.halt), S.lg.map((q, i) => q ? [KI.indexOf(q.k), r3(q.t), r3(q.b)] : S.p[i].lu ? 1 : 0)] // 潮位、斷橋、拆掉的臨時牆、閘門、滑索、抵押祭壇、沙漏祭壇、傳送艙冷卻、補給、停火剩幾秒、押多（1＝這回合押過了）
   ];
 
   /* 就地寫回 Client 的狀態物件（保留地圖與物品記憶） */
@@ -301,12 +301,12 @@
     S.walls = a[17].map(w => w ? { t: w[0], c: w[1], h: w[2], n: w[3] } : null);
     S.fakes = a[18].map(f => f ? { pos: { x: f[0], y: f[1], z: f[2] }, cell: CD.cellAt(M, f[0], f[2]), vx: f[3], vz: f[4], ang: f[5], t: f[6], air: !!f[7], pit: 0 } : null);
     const F4 = f => f ? { x: f[0], y: f[1], z: f[2], t: f[3] } : null; S.frz = a[19].map(f => f ? { k: KI[f[0]], t: f[1] } : null); S.pkgs = a[20].map(q => q ? { x: q[0], z: q[1], a: q[2], b: q[3], y: q[4], f: q[5], t: q[6], k: q[7] } : null); S.fuses = a[21].map(F4); S.oils = a[22].map(F4);
-    { const w = a[25]; S.hi = !!w[0]; S.brk = w[1]; S.pk = w[2]; S.gt = w[3]; S.zp = w[4]; S.pw = w[5].map(q => ({ cd: q[0], g: q[1] })); S.gl = { t: w[6][0], by: w[6][1], cd: w[6][2] }; S.tp = w[7]; S.sup = w[8].map(q => q ? { x: q[0], y: q[1], z: q[2], t: q[3] } : null); S.halt = +w[9] || 0; }
+    { const w = a[25]; S.hi = !!w[0]; S.brk = w[1]; S.pk = w[2]; S.gt = w[3]; S.zp = w[4]; S.pw = w[5].map(q => ({ cd: q[0], g: q[1] })); S.gl = { t: w[6][0], by: w[6][1], cd: w[6][2] }; S.tp = w[7]; S.sup = w[8].map(q => q ? { x: q[0], y: q[1], z: q[2], t: q[3] } : null); S.halt = +w[9] || 0; S.lg = w[10].map(q => Array.isArray(q) ? { k: KI[q[0]], t: q[1], b: q[2] } : null); }
     CD.setTerrain(S, a[9], a[10].map(i => i < 0 ? { x: -9, z: -9 } : { x: i % W, z: (i / W) | 0 }));
     S.p = a[11].map((q, i) => ({
       i, pos: { x: q[0], y: q[1], z: q[2] }, cell: CD.cellAt(M, q[0], q[2]), vx: q[3], vz: q[4], vy: q[5], kx: q[6], kz: q[7], ang: q[8], pit: q[9], face: q[10], faceT: 0,
       hp: q[11], sh: q[12], ammo: q[13], cd: q[14], stun: q[15], axe: q[17], rev: q[18], carry: KI[q[19]] || null,
-      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: CD.HEROES[q[26]] ? q[26] | 0 : 0, cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], fr: q[42], chg: q[43] || 0, ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), free: q[20] & 64 ? 1 : 0, hist: [],
+      alive: !!(q[20] & 1), shLoan: !!(q[20] & 2), gunLoan: !!(q[20] & 4), climb: !!(q[20] & 8), air: !!(q[20] & 16), ack: q[22], bk: CD.RUNES[q[23]] || null, bt: q[24], vt: q[25], hero: CD.HEROES[q[26]] ? q[26] | 0 : 0, cds: [q[27], q[28]], slow: q[29], dash: q[30], dx: q[31], dz: q[32], root: q[33], puff: q[34], boost: q[35], surge: q[36], back: q[37] ? { x: q[37][0], y: q[37][1], z: q[37][2] } : null, mute: q[38], hide: q[39], jam: q[41], lu: a[25][10][i] ? 1 : 0, fr: q[42], chg: q[43] || 0, ...Object.fromEntries(CD.TIMERS.map((k, n) => [k, q[40] ? q[40][n] : 0])), tc: !!(q[20] & 32), free: q[20] & 64 ? 1 : 0, hist: [],
       debts: q[21].map(d => ({ k: KI[d[0]], t: d[1], max: d[2], st: ST[d[3]] }))
     }));
     if (M.alts && M.alts[a[23]]) { S.alt = a[23]; M.items = M.alts[a[23]]; } S.frag = a[24].map(t => ({ on: !t, t }));

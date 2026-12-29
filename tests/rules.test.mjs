@@ -107,6 +107,15 @@ test('skills that wound take half a health, and a whole layer from a shield', ()
   }
 });
 
+test('an AI that was blinded has to find its target again before it shoots', () => {
+  const m = setup({ bots: false }), [me, ai] = m.p, bot = new CD.Bot(m.sim, 1, true, 2), it = m.S.items.gun, dt = 1 / 60;
+  m.sim.warp(me, { x: it.x - 2, z: it.z }); m.sim.warp(ai, { x: it.x + 2, z: it.z }); ai.ang = Math.PI;
+  const look = n => { for (let k = 0; k < n; k++) { bot.perceive(m.S, ai, me, dt); bot.shotT = 9; bot.aim(m.S, ai, me, dt); } return bot.seeT; };
+  assert.ok(look(60) > .9, 'it has been aiming for a second');
+  ai.blur = 1; assert.equal(look(5), -.25, 'blinded: the aim is gone');
+  ai.blur = 0; assert.ok(look(20) < bot.lv.see, 'a third of a second later it still has not found the target'); assert.ok(look(12) > bot.lv.see);
+});
+
 test('the Lawyer: debts wait 7 seconds longer, 2.5 under liquidation, and a silenced rival neither borrows nor shorts for 4', () => {
   assert.deepEqual([CD.STAY, CD.HUSH, CD.SK.stay.cd, CD.SK.mute.cd], [7, 4, 19, 18]);
   const m = setup(), p = m.p[0], o = m.p[1]; p.hero = 3; m.sim.cmd(0, { a: 'b', k: 0 }); m.run(1); const t = p.debts[0].t; m.sim.cmd(0, { a: 'skill', s: 0 }); assert.ok(Math.abs(p.debts[0].t - t - 7) < .05);
@@ -386,4 +395,35 @@ test('circuit breaker: not for slow losses, blocked hits, a default or a death; 
   const e = setup(); strike(e, 3); e.run(2.1); strike(e, 3); assert.deepEqual([e.S.halt, e.p[0].hp], [0, 1]); strike(e, 3, 1, 1); assert.equal(e.S.halt, 2, 'the other player has one too');
   e.sim.startRound(); assert.deepEqual([e.S.halt, e.p[0].hd, e.p[0].hl.length], [0, 0, 0]);
   CD.TUNE.halt = 0; try { const f = setup(); strike(f, 3); assert.equal(f.S.halt, 0); assert.ok(!f.saw('halt')); } finally { CD.TUNE.halt = 2; }
+});
+
+/* Going long: player 0 is hurt and stands at the bow contract. */
+const bet = (hp = 4) => { const m = setup(), me = m.p[0]; me.hp = hp; beside(m, 0, m.S.items.gun); m.sim.cmd(0, { a: 'long' }); m.run(.05); return m; };
+const near2 = m => { const q = m.S.items.gun; m.sim.warp(m.p[1], { x: q.x + 1, z: q.z }); };
+
+test('going long: a contract that holds for 4 seconds heals 1.5 and is still there to equip', () => {
+  assert.deepEqual([CD.TUNE.long, CD.LONGW, CD.LONGL, CD.LONGB], [4, 1.5, 1, 1]);
+  const m = bet(), me = m.p[0]; assert.ok(m.saw('long')); assert.equal(m.S.lg[0].k, 'gun'); m.run(3.8); assert.equal(me.hp, 4); m.run(.3); assert.deepEqual([me.hp, m.S.lg[0], m.S.items.gun.on], [5.5, null, true]); assert.equal(m.saw('longEnd').w, 1);
+  m.sim.cmd(0, { a: 'long' }); m.run(.05); assert.equal(m.S.lg[0], null, 'once a round'); m.sim.cmd(0, { a: 'use' }); m.run(.05); assert.equal(me.ammo, 3);
+  const n = bet(6); n.run(4.1); assert.equal(n.p[0].hp, 7, 'never above the maximum'); m.sim.startRound(); assert.deepEqual([m.p[0].lu, m.S.lg[0]], [0, null]);
+});
+
+test('going long: only when hurt, on a contract nobody owes and that is not carried; can be switched off', () => {
+  assert.equal(bet(CD.MAXHP).S.lg[0], null);
+  const a = setup(); a.p[0].hp = 4; a.sim.cmd(1, { a: 'b', k: 0 }); beside(a, 0, a.S.items.gun); a.sim.cmd(0, { a: 'long' }); a.run(.05); assert.equal(a.S.lg[0], null, 'the rival owes it');
+  const b = setup(); b.p[0].hp = 4; beside(b, 0, b.S.items.gun); b.sim.cmd(0, { a: 'grab' }); b.run(.1); b.sim.cmd(0, { a: 'long' }); b.run(.05); assert.equal(b.S.lg[0], null, 'in your hands');
+  CD.TUNE.long = 0; try { assert.equal(bet().S.lg[0], null); } finally { CD.TUNE.long = 4; }
+});
+
+test('going long: the rival cannot take the contract, only break the bet by staying for a second', () => {
+  const m = bet(), [me, op] = m.p; m.sim.warp(me, { x: 3, z: 9 }); near2(m); for (const a of ['grab', 'use']) m.sim.cmd(1, { a }); m.run(.6); assert.deepEqual([op.carry, op.ammo, me.hp, m.S.items.gun.on], [null, 0, 4, true]); assert.ok(m.S.lg[0].b > .4);
+  m.run(.6); assert.deepEqual([me.hp, m.S.lg[0], m.S.items.gun.on, op.ammo], [3, null, true, 0]); assert.deepEqual([m.saw('longEnd').w, m.saw('longEnd').by], [0, 1]); m.sim.cmd(1, { a: 'use' }); m.run(.05); assert.equal(op.ammo, 3, 'then it can be equipped');
+  const hit = bet(); hit.sim.warp(hit.p[0], { x: 3, z: 9 }); near2(hit); hit.sim.cmd(1, { a: 'use' }); hit.run(.6); strike(hit, 1, 1, 1); assert.equal(hit.S.lg[0].b, 0, 'being hit starts it over'); hit.sim.cmd(1, { a: 'use' }); hit.run(.5); hit.sim.cmd(1, { a: 'fire', g: 0, p: 0 }); hit.run(.05); assert.equal(hit.S.lg[0].b, 0, 'so does shooting');
+  hit.sim.cmd(1, { a: 'use' }); hit.run(.5); hit.sim.warp(hit.p[1], { x: 21, z: 9 }); hit.run(.1); assert.equal(hit.S.lg[0].b, 0, 'and leaving');
+  const owe = bet(); owe.sim.warp(owe.p[0], { x: 3, z: 9 }); owe.sim.cmd(1, { a: 'b', k: 0 }); near2(owe); owe.run(.3); assert.equal(owe.p[1].debts.length, 1, 'a debt cannot be settled with it either');
+});
+
+test('going long: moving the contract yourself loses the bet, and losing never kills', () => {
+  for (const a of ['use', 'grab']) { const m = bet(); m.sim.cmd(0, { a }); m.run(.05); assert.deepEqual([m.p[0].hp, m.S.lg[0], m.saw('longEnd').by], [3, null, 0], a); }
+  const low = bet(1); low.sim.cmd(0, { a: 'use' }); low.run(.1); assert.deepEqual([low.p[0].alive, low.p[0].hp], [true, .5]);
 });

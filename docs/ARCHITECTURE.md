@@ -86,6 +86,7 @@ Commands, sent as `sim.cmd(player, command)`:
 | `in` | `x`, `z` (−1…1), `g` aim angle, `p` pitch, `h` charging | Input, held until the next one |
 | `fire` | `g`, `p`, `h` | Shoot. `h` asks for a charged shot, granted only if it is charged |
 | `use` | | Context action: settle, short, climb, take, throw a switch… |
+| `long` | | Go long on the contract next to the player |
 | `grab`, `chop` | | Lift, put down or push; use the axe |
 | `skill` | `s` (0 or 1), `x`, `z` target for thrown skills, `g` direction in radians for directional ones (left out: where the player aims) | Hero skill |
 | `b` | `k` (0 longbow, 1 shield) | Borrow |
